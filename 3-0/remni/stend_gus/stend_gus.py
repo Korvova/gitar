@@ -185,6 +185,78 @@ def telezhka(xc=0.0):
     return t
 
 
+# === 29.11 (владелец): разомкнутый ремень — оба конца крепятся к тележке винтами М2 (как на 3D-принтере) ===
+SLOT2 = 1.9                                  # прорезь ±1.9 — сквозь неё проходят концы ремня (ширина 3)
+T_PL2 = 3.0                                  # площадка тележки толще — резьба под винты М2
+Z_C2 = Z_C0 + T_PL2                          # верх площадки
+CH0, CH1 = 0.5, 2.3                          # каналы под концы ремня: x от ±0.5 до ±2.3 (ремень 1.6 + 0.2)
+FIN = 3.1                                    # наружные рёбра до ±3.1
+FIN_Y = 1.6                                  # рёбра по y ±1.6 (прорезь ±1.9)
+Z_FIN0 = Z_BACK + 0.3                        # низ рёбер — над ремнём
+Y_SCR = 3.6                                  # винты М2 прижима: (0, ±3.6)
+T_PR = 2.0                                   # прижимная пластина
+G_BELT = 1.4                                 # зажатый ремень (1.6 с зубом, обжат)
+
+
+def klavisha2():
+    k = BB(-27.0, 27.0, WL0, WL1, 1.0, Z_PL1)
+    k += BB(-XP, XP, PW0, HG0, Z_PL0, Z_PL1)
+    k += BB(-XP, XP, HG0 - 0.01, WL0 + 0.01, Z_PL1 - 1.0, Z_PL1)
+    k -= BB(-(21.0 + FIN + 0.2), 21.0 + FIN + 0.2, -SLOT2, SLOT2, Z_PL0 - 1, Z_PL1 + 1)   # прорезь под рёбра тележки и концы ремня
+    return k
+
+
+def telezhka2(xc=0.0):
+    t = BB(xc - 4.25, xc + 4.25, -5.0, 5.0, Z_C0, Z_C2)                                # площадка 3.0
+    for x0, x1 in ((-FIN, -CH1), (-CH0, CH0), (CH1, FIN)):                              # три ребра, между ними каналы
+        t += BB(xc + x0, xc + x1, -FIN_Y, FIN_Y, Z_FIN0, Z_C0 + 0.01)
+    for sd in (-1, 1):
+        t -= BB(*sorted((xc + sd * CH0, xc + sd * CH1)), -FIN_Y - 0.1, FIN_Y + 0.1, Z_C0 - 1, Z_C2 + 1)   # каналы насквозь через площадку
+        t -= CZ(0.85, Z_C0 - 1, Z_C2 + 1, xc, sd * Y_SCR)                              # резьба М2 (Ø1.7)
+    return t
+
+
+def prizhim(xc=0.0):
+    z0 = Z_C2 + G_BELT
+    pr = BB(xc - 4.25, xc + 4.25, -5.0, 5.0, z0, z0 + T_PR)
+    for sd in (-1, 1):
+        pr -= CZ(1.15, z0 - 1, z0 + T_PR + 1, xc, sd * Y_SCR)                          # под винт М2 свободно
+        for k in range(2):                                                             # пазы под зубья загнутых концов
+            xg = xc + sd * (CH1 + 0.3 + 0.55 + k * P)
+            if abs(xg - xc) + 0.55 < 4.25:
+                pr -= BB(xg - 0.55, xg + 0.55, -1.7, 1.7, z0 - 1, z0 + 0.8)
+    return pr
+
+
+L_STRIP = 145.0                              # полоска с запасом: петля + подъём в каналы + загибы; лишнее отрезать
+
+
+def remen_polosa(w=W):
+    """прямая полоска, зубья с одной стороны; печать на ребро (ширина ремня — высота печати)"""
+    b = BB(0, L_STRIP, 0, TB, 0, w)
+    n = int((L_STRIP - 1.0) / P)
+    for k in range(n):
+        x = 0.5 + (k + 0.5) * P
+        b += BB(x - WT / 2, x + WT / 2, -H, 0.01, 0, w)
+    return b
+
+
+def belt_open_vis(xc=0.0):
+    """для показа и проверки: петля без верхней ветви под тележкой + концы вверх в каналы и загибы на площадке"""
+    def stadium(r):
+        return BB(-X_R, X_R, -W / 2, W / 2, Z_M - r, Z_M + r) + CY(r, -W / 2, W / 2, -X_R, Z_M) + CY(r, -W / 2, W / 2, X_R, Z_M)
+    b = stadium(R_D + TB) - stadium(R_D)
+    b -= BB(xc - CH1, xc + CH1, -5, 5, Z_TOP - 1, Z_BACK + 1)                         # разрыв под тележкой
+    for sd in (-1, 1):
+        xa, xb = sorted((xc + sd * CH0 + sd * 0.1, xc + sd * CH1 - sd * 0.1))
+        b += BB(xa, xb, -W / 2, W / 2, Z_TOP, Z_C2 + 0.01)                              # конец вверх по каналу
+        xf0, xf1 = sorted((xc + sd * CH0 + sd * 0.1, xc + sd * 4.2))
+        b += BB(xf0, xf1, -W / 2, W / 2, Z_C2, Z_C2 + G_BELT)                           # загиб на площадке
+        xg0, xg1 = sorted((xc + sd * CH1 - sd * 0.1, xc + sd * (CH1 + 0.6)))
+        b -= BB(xg0, xg1, -5, 5, Z_TOP - 1, Z_BACK + 0.25)                              # (ремень заходит снизу в канал)
+    return b
+
+
 def belt_loop(xc=0.0):
     """ремень на роликах для проверки: петля (спинка) + ушки-пилы на верхней ветви у тележки xc"""
     def stadium(r):
@@ -228,18 +300,33 @@ if __name__ == "__main__":
         if iv(t, bl) > 0.01: bad += 1; print("  x=%+d тележка × ремень/ушки %.3f" % (xc, iv(t, bl)))
     t0 = telezhka(0)
     if iv(Pos(0, 0, 0.3) * t0, klavisha()) < 0.01: bad += 1; print("  тележка поднимается выше 0.3 — лапки не держат")
+    # разомкнутый ремень: тележка 2 + прижим на всём ходу
+    k2 = klavisha2(); st2 = {**{k: v for k, v in allp.items() if k != "клавиша"}, "клавиша2": k2}
+    for xc in (-21, -15, -8, 0, 8, 15, 21):
+        t2, pr2, bo = telezhka2(xc), prizhim(xc), belt_open_vis(xc)
+        for n, q in st2.items():
+            for nm, part in (("тележка2", t2), ("прижим", pr2)):
+                v = iv(part, q)
+                if v > 0.01: bad += 1; print("  x=%+d %s × %s %.3f" % (xc, nm, n, v))
+            if n not in ("ведущий", "свободный", "натяжной", "трубка"):
+                v = iv(bo, q)
+                if v > 0.01: bad += 1; print("  x=%+d ремень(разомкн.) × %s %.3f" % (xc, n, v))
+        for nm, part in (("тележка2", t2), ("прижим", pr2)):
+            v = iv(part, bo)
+            if v > 0.05: bad += 1; print("  x=%+d %s × ремень(разомкн.) %.3f" % (xc, nm, v))
+    print("  разомкнутый ремень: прорезь ±%.1f, верх площадки %.1f, верх прижима %.1f (было %.1f); полоска %.0f мм" % (SLOT2, Z_C2, Z_C2 + G_BELT + T_PR, Z_C1, L_STRIP))
     print("СТЕНД ГУСЕНИЦЫ: %s | ролики Ø%.2f на ±%.2f, ремень %d зубьев (длина %.2f, кольцо Ø%.1f); ось мотора %.1f; верх площадки %.1f" % (
         "ЧИСТО" if not bad else "%d проблем" % bad, 2 * R_D, X_R, N, L, 2 * (R_ROOT + TB), Z_M, Z_C1))
     print("  натяжной ролик: центр касания z = %.2f, прорезь %.1f..%.1f (поднять на 2–5 мм = ремень длиннее на 0.25–1.6)" % (Z_T0, SLOT_Z0, SLOT_Z1))
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
         m = trimesh.load(f); print("  %-26s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     A = os.path.join(HERE, "asm"); os.makedirs(A, exist_ok=True)
-    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0))):
+    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0))):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
