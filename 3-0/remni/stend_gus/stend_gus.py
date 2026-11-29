@@ -442,6 +442,67 @@ def belt_vis4(xc=0.0):
     return b
 
 
+# === 29.11 v5 (владелец): тележка — плоская пластина-«вилка» 1.5 мм: ремень снизу через канал, поверх язычка, обратно вниз
+# (как ремешок через пряжку); пластина лежит на низких полках направляющих, сверху края держат козырьки; прижимает её сам ремень.
+# Стакан кнопки на первом дне владелец срезает (кнопку отложили).
+ZP0 = Z_BACK + 0.3                           # низ пластины (20.28) = верх полок
+TP5 = 1.5                                    # пластина
+ZP1 = ZP0 + TP5                              # верх пластины = верх язычка (21.78)
+PY5 = 4.6                                    # пластина по y ±4.6
+LEDGE0 = 2.6                                 # полки от |y| = 2.6 (бортики роликов до 2.3)
+LZ0 = ZP0 - 1.0                              # полка толщиной 1.0
+CAP0, CAPZ = 4.0, ZP1 + 0.15                 # козырёк над краем пластины: |y| от 4.0, низ над пластиной 0.15
+CAPZ1 = CAPZ + 0.7
+N5 = 45                                      # кольцо 45 зубьев (путь 121.1 — натяг ~1.2 % без натяжного)
+PATH_IN5 = LOOP + 2 * ((ZP1 + H) - Z_TOP)
+
+
+def relsy5(uzkij=True):
+    r = BB(-XB1, XB1, WL0, WL1, 1.0, CAPZ1)                                            # стенка
+    r += BB(-XB1, XB1, LEDGE0, WL0 + 0.01, LZ0, ZP0)                                   # полка +y
+    r += BB(-XB1, XB1, CAP0, WL0 + 0.01, CAPZ, CAPZ1)                                  # козырёк +y
+    r += BB(-XB1, XB1, -WL1, -WL0, LZ0, CAPZ1)                                         # бортик −y
+    r += BB(-XB1, XB1, -WL0 - 0.01, -LEDGE0, LZ0, ZP0)                                 # полка −y
+    r += BB(-XB1, XB1, -WL0 - 0.01, -CAP0, CAPZ, CAPZ1)                                # козырёк −y
+    r += BB(-XB1, -XB0, -WL1, WL0 + 0.01, LZ0, CAPZ1)                                  # перемычка-упор −x (заодно)
+    if uzkij:
+        r -= BB(-XB1 - 1, XB1 + 1, WL0 + 0.8, WL1 + 0.1, 0.9, T_B)                     # шип 0.8 в узкий паз первого дна
+    return r
+
+
+def zaglushka5():
+    z = BB(XB0, XB0 + 1.2, -LEDGE0 + 0.05, LEDGE0 - 0.05, LZ0, ZP0 + 0.01)               # язык между полками
+    z += BB(XB0, XB0 + 1.2, -CAP0 + 0.05, CAP0 - 0.05, ZP0, CAPZ1 + 0.01)               # упор пластины, между козырьками
+    z += BB(XB0, XB0 + 1.2, -WL0, WL0, CAPZ1, CAPZ1 + 1.0)                              # полка поверх козырьков — не провалится
+    return z
+
+
+def vilka5(xc=0.0):
+    v = BB(xc - CX4, xc + CX4, -PY5, PY5, ZP0, ZP1)
+    for sd in (-1, 1):
+        v -= BB(*sorted((xc + sd * FX4, xc + sd * CHX4)), -PY5 - 1, YBW4, ZP0 - 1, ZP1 + 1)   # каналы, открыты на −y
+    return v
+
+
+def kolco5(w=W):
+    L5 = N5 * P; r5 = L5 / (2 * math.pi)
+    u, c = WT / 2, 0.1
+    tooth = [(-u, -0.05), (-u, H - c), (-u + c, H), (u - c, H), (u, H - c), (u, -0.05)]
+    ring = Cylinder(r5 + TB, w, align=(Align.CENTER, Align.CENTER, Align.MIN)) - Pos(0, 0, -1) * Cylinder(r5, w + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return ring + Part() + ring_teeth(r5, N5, tooth, w)
+
+
+def belt_vis5(xc=0.0):
+    def stadium(r):
+        return BB(-X_R, X_R, -W / 2, W / 2, Z_M - r, Z_M + r) + CY(r, -W / 2, W / 2, -X_R, Z_M) + CY(r, -W / 2, W / 2, X_R, Z_M)
+    b = stadium(R_D + TB) - stadium(R_D)
+    b -= BB(xc - CHX4, xc + CHX4, -5, 5, Z_TOP - 1, Z_BACK + 1)
+    for sd in (-1, 1):
+        b += BB(*sorted((xc + sd * (FX4 + 0.05), xc + sd * (FX4 + 0.05 + 1.6))), -W / 2, W / 2, Z_TOP, ZP1 + G_BELT)
+    b += BB(xc - FX4 - 1.65, xc + FX4 + 1.65, -W / 2, W / 2, ZP1 + 0.02, ZP1 + G_BELT)
+    return b
+
+
 def belt_loop(xc=0.0):
     """ремень на роликах для проверки: петля (спинка) + ушки-пилы на верхней ветви у тележки xc"""
     def stadium(r):
@@ -535,18 +596,35 @@ if __name__ == "__main__":
     if iv(telezhka4(21.3), zg) < 0.01: bad += 1; print("  заглушка не держит ход")
     if iv(telezhka4(-21.3), r4) < 0.01: bad += 1; print("  упор −x не держит ход")
     print("  v4: кольцо %d зубьев (%.2f) на путь %.2f; верх накладки %.1f" % (N4, L4, PATH_IN4, ZT4 + T_PAD4))
+    # v5: пластина-вилка на низких направляющих (стакан кнопки срезан до 18.6)
+    osn_cut = osnova() - BB(-6, 6, -11, 0, 18.6, 30)
+    r5 = relsy5(); z5 = zaglushka5()
+    st5 = {**{k: v for k, v in allp.items() if k not in ("клавиша", "основа")}, "основа(срезан стакан)": osn_cut, "направляющие5": r5, "заглушка5": z5}
+    if iv(r5, z5) > 0.05: bad += 1; print("  заглушка5 × направляющие %.3f" % iv(r5, z5))
+    if iv(r5, osn_cut) > 0.3: bad += 1; print("  направляющие5 × дно %.3f" % iv(r5, osn_cut))
+    for xc in (-21.2, -15, -8, 0, 8, 15, 21.2):
+        v5, b5 = vilka5(xc), belt_vis5(xc)
+        for n, q in st5.items():
+            v = iv(v5, q)
+            if v > 0.01: bad += 1; print("  x=%+.1f вилка × %s %.3f" % (xc, n, v))
+            if n not in ("ведущий", "свободный", "натяжной", "трубка"):
+                v = iv(b5, q)
+                if v > 0.01: bad += 1; print("  x=%+.1f ремень5 × %s %.3f" % (xc, n, v))
+    if iv(Pos(0, 0, 0.3) * vilka5(0), r5) < 0.01: bad += 1; print("  вилка поднимается")
+    if iv(vilka5(21.3), z5) < 0.01: bad += 1; print("  заглушка5 не держит ход")
+    print("  v5: вилка, верх пластины %.2f, ремень поверх язычка до %.2f (с плитой грифа так же); кольцо %d зубьев (%.2f) на путь %.2f" % (ZP1, ZP1 + G_BELT, N5, N5 * P, PATH_IN5))
     print("СТЕНД ГУСЕНИЦЫ: %s | ролики Ø%.2f на ±%.2f, ремень %d зубьев (длина %.2f, кольцо Ø%.1f); ось мотора %.1f; верх площадки %.1f" % (
         "ЧИСТО" if not bad else "%d проблем" % bad, 2 * R_D, X_R, N, L, 2 * (R_ROOT + TB), Z_M, Z_C1))
     print("  натяжной ролик: центр касания z = %.2f, прорезь %.1f..%.1f (поднять на 2–5 мм = ремень длиннее на 0.25–1.6)" % (Z_T0, SLOT_Z0, SLOT_Z1))
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_relsy4_uzkij": (relsy4_uzkij(), (180, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_relsy4_uzkij": (relsy4_uzkij(), (180, 0, 0)), "gus_relsy5_uzkij": (relsy5(True), (180, 0, 0)), "gus_relsy5": (relsy5(False), (180, 0, 0)), "gus_zaglushka5": (zaglushka5(), (180, 0, 0)), "gus_vilka5": (vilka5(), (0, 0, 0)), "gus_kolco45": (kolco5(), (0, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
         m = trimesh.load(f); print("  %-26s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     A = os.path.join(HERE, "asm"); os.makedirs(A, exist_ok=True)
-    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0))):
+    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0)), ("relsy5", relsy5()), ("zaglushka5", zaglushka5()), ("vilka5", vilka5(0)), ("remen5", belt_vis5(0)), ("osnova_srez", osnova() - BB(-6, 6, -11, 0, 18.6, 30))):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
