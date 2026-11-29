@@ -270,7 +270,7 @@ GZ = 0.15                                    # зазор в пазах
 ZB0 = Z_BACK + 0.3                           # низ корпуса — над ремнём
 ZB1 = 25.5                                   # верх корпуса
 CH3_0, CH3_1 = 0.4, 2.2                      # каналы под концы ремня
-XS3 = 3.6                                    # болты прижима (±3.6, 0) — через дырки в ремне
+XS3 = 3.6                                    # винты прижима (±3.6, 0) — через дырки в ремне; 29.11: очковые М1.4 × 6 (дырки в ремне Ø1.6 чаще, чем под М2)
 T_PR3 = 2.0
 
 
@@ -290,7 +290,7 @@ def telezhka3(xc=0.0):
         t -= BB(xc - CX3 - 1, xc + CX3 + 1, *sorted((sy * (RL0 - GZ), sy * (CY3 + 1))), RZ0 - GZ, RZ1 + GZ)   # С-паз под направляющую
     for sd in (-1, 1):
         t -= BB(*sorted((xc + sd * CH3_0, xc + sd * CH3_1)), -1.7, 1.7, ZB0 - 1, ZB1 + 1)   # каналы под концы ремня
-        t -= CZ(0.85, ZB1 - 4.0, ZB1 + 1, xc + sd * XS3, 0)                            # резьба М2 (Ø1.7), глубина 4
+        t -= CZ(0.55, ZB1 - 4.0, ZB1 + 1, xc + sd * XS3, 0)                            # под очковый М1.4 как саморез (Ø1.1), глубина 4
     return t
 
 
@@ -298,7 +298,7 @@ def prizhim3(xc=0.0):
     z0 = ZB1 + G_BELT
     pr = BB(xc - CX3, xc + CX3, -CY3, CY3, z0, z0 + T_PR3)
     for sd in (-1, 1):
-        pr -= CZ(1.15, z0 - 1, z0 + T_PR3 + 1, xc + sd * XS3, 0)
+        pr -= CZ(0.85, z0 - 1, z0 + T_PR3 + 1, xc + sd * XS3, 0)                      # М1.4 свободно (Ø1.7), головка Ø2.5
     return pr
 
 
@@ -312,6 +312,49 @@ def remen_polosa2(w=W):
     return b
 
 
+L_STRIP3 = 146.0                             # 29.11: длина под путь (между рабочими дырками ~132 + дырки в 3–11 мм от краёв)
+FLAT3 = 14.0                                 # ровный хвост без зубьев на концах (идёт вверх по каналу и под прижим)
+T_FLAT3 = 1.4                                # хвост толще спинки — крепче вокруг дырок
+
+
+def remen_polosa3(w=W):
+    """полоска: зубья только в рабочей части; на концах ровные хвосты 14 мм толщиной 1.4 с 4 дырками Ø1.6 (очковый винт М1.4) через шаг зуба"""
+    b = BB(0, L_STRIP3, 0, TB, 0, w)
+    for x0, x1 in ((0, FLAT3), (L_STRIP3 - FLAT3, L_STRIP3)):
+        b += BB(x0, x1, TB - T_FLAT3, TB, 0, w)                                         # хвост 1.4 (утолщение в сторону зубьев)
+    n0 = int(math.ceil((FLAT3 + 0.3) / P)); n1 = int((L_STRIP3 - FLAT3 - 0.3) / P)
+    for k in range(n0, n1):
+        x = (k + 0.5) * P
+        b += BB(x - WT / 2, x + WT / 2, -H, 0.01, 0, w)
+    for k in range(4):                                                                 # дырки Ø1.6 под М1.4 через шаг зуба; на правом конце сдвиг на полшага —
+        for x in (3.0 + k * P, L_STRIP3 - 3.0 - P / 2 - k * P):                        # натяг выбирается шагом 1.33, остальное — натяжным роликом
+            b -= Pos(x, TB / 2, w / 2) * Rot(90, 0, 0) * Cylinder(0.8, 5)
+    return b
+
+
+# 29.11 (владелец): одна дырка на каждом конце, натяг — только натяжным роликом. Путь ремня по внутренней стороне между дырками:
+# петля N·P − участок под тележкой (между внешними стенками каналов) + 2 × (вверх по каналу + по верху до винта)
+PATH4 = LOOP - 2 * CH3_1 + 2 * ((ZB1 - Z_TOP) + (XS3 - CH3_1))
+HOLE4 = PATH4 * (1 - 0.005) - 0.9            # между дырками: натяг 0.5 % и ещё 0.9 — их выбирает натяжной ролик (подъём ~4 мм из 5.5)
+TIP4 = 4.0                                   # дырка в 4 мм от края
+L_STRIP4 = HOLE4 + 2 * TIP4
+FLAT4 = TIP4 + (XS3 - CH3_1) + (ZB1 - Z_TOP) + 0.3   # ровный хвост: до низа канала
+
+
+def remen_polosa4(w=W):
+    """полоска с одной дыркой Ø1.6 (очковый М1.4) на каждом конце; хвосты без зубьев 1.4 толщиной; натяг — натяжным роликом"""
+    b = BB(0, L_STRIP4, 0, TB, 0, w)
+    for x0, x1 in ((0, FLAT4), (L_STRIP4 - FLAT4, L_STRIP4)):
+        b += BB(x0, x1, TB - T_FLAT3, TB, 0, w)
+    n0 = int(math.ceil((FLAT4 + 0.3) / P)); n1 = int((L_STRIP4 - FLAT4 - 0.3) / P)
+    for k in range(n0, n1):
+        x = (k + 0.5) * P
+        b += BB(x - WT / 2, x + WT / 2, -H, 0.01, 0, w)
+    for x in (TIP4, L_STRIP4 - TIP4):
+        b -= Pos(x, TB / 2, w / 2) * Rot(90, 0, 0) * Cylinder(0.8, 5)
+    return b
+
+
 def belt_open_vis3(xc=0.0):
     def stadium(r):
         return BB(-X_R, X_R, -W / 2, W / 2, Z_M - r, Z_M + r) + CY(r, -W / 2, W / 2, -X_R, Z_M) + CY(r, -W / 2, W / 2, X_R, Z_M)
@@ -322,7 +365,7 @@ def belt_open_vis3(xc=0.0):
         b += BB(xa, xb, -W / 2, W / 2, Z_TOP, ZB1 + 0.01)
         xf0, xf1 = sorted((xc + sd * (CH3_0 + 0.1), xc + sd * (CX3 - 0.2)))
         b += BB(xf0, xf1, -W / 2, W / 2, ZB1, ZB1 + G_BELT)
-        b -= CZ(1.1, ZB1 - 1, ZB1 + G_BELT + 1, xc + sd * XS3, 0)                      # дырка в ремне под болт
+        b -= CZ(0.8, ZB1 - 1, ZB1 + G_BELT + 1, xc + sd * XS3, 0)                      # дырка в ремне под винт
     return b
 
 
@@ -401,6 +444,7 @@ if __name__ == "__main__":
     t0 = telezhka3(0)
     if iv(Pos(0, 0, 0.3) * t0, r3) < 0.01: bad += 1; print("  тележка3 поднимается — пазы не держат")
     if iv(Pos(21.5, 0, 0) * t0, r3) < 0.01: bad += 1; print("  упоры не держат ход")
+    print("  ремень с одной дыркой: путь между дырками %.2f, дырки через %.2f, полоска %.2f, хвосты %.1f" % (PATH4, HOLE4, L_STRIP4, FLAT4))
     print("  v3: тележка по направляющим, ход до упоров ±%.1f; верх прижима %.1f" % (XB0 - CX3, ZB1 + G_BELT + T_PR3))
     print("СТЕНД ГУСЕНИЦЫ: %s | ролики Ø%.2f на ±%.2f, ремень %d зубьев (длина %.2f, кольцо Ø%.1f); ось мотора %.1f; верх площадки %.1f" % (
         "ЧИСТО" if not bad else "%d проблем" % bad, 2 * R_D, X_R, N, L, 2 * (R_ROOT + TB), Z_M, Z_C1))
@@ -408,7 +452,7 @@ if __name__ == "__main__":
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
