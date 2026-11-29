@@ -269,7 +269,8 @@ plates = [
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_ved_rolik_pin17", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_ved_rolik_pin175"], 2, 18), "grid"),
     ("132_stend_gusenica", p012_j,        # стенд «гусеницы» на один мотор (3-0/remni/stend_gus): дно с кронштейном мотора и столбиками, стенка+крышка-клавиша (крышкой на стол), ведущий и свободный ролики Ø10, 2 тележки; PLA/PETG, сопло 0.4
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_osnova"], 1, 10, cy=160) + grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_klavisha"], 1, 10, cy=118) +
-     grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_ved_rolik", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_svob_rolik", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_telezhka", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_telezhka"], 4, 17, cy=96), "grid"),
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_ved_rolik", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_svob_rolik", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_telezhka", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_telezhka"], 4, 17, cy=96) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_nat_rolik", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_nat_trubka", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_nat_rolik", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_nat_trubka"], 4, 12, cy=80), "grid"),   # 29.11: натяжной ролик + трубка (×2, запас); стенка 2.0, язычок 1.0
     ("133_gus_remen_TPU", p012_j,         # ремни к стенду гусеницы: 43 зуба, ширина 3; слева с ушками-пилами, справа без; TPU
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_remen_3mm", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_remen_3mm_bez_ushek"], 2, 48), "grid"),
     ("131_stend_3mm_m14", p012_j,             # то же, что 129, но оси концевых роликов — очковые винты М1.4 × 6: палуба с отверстиями Ø1.1, ролики Ø1.8; ровно один комплект: основа, палуба, ведущий ролик (штыри 1.6), рельс, тележка, 2 концевых ролика (оси — винты М1.4 × 6); PLA/PETG, сопло 0.4

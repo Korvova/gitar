@@ -100,17 +100,24 @@ Z_C0 = Z_PL1 + 0.2; Z_C1 = Z_C0 + 1.2        # площадка тележки
 SLOT = 0.9                                   # прорезь ±0.9
 PW0 = -8.4                                   # свободный край крышки (кнопка под ним)
 HG0, HG1 = 3.6, 5.0                          # язычок
-WL0, WL1 = 5.0, 5.8                          # стенка
+WL0, WL1 = 5.0, 7.0                          # стенка 2.0 (29.11, владелец: была 0.8 — толще наружу)
 XP = 25.7                                    # крышка по x
 X_KEY0, X_KEY1, KEY_W = 23.0, 25.0, 2.2      # расширение прорези для лапок (за ходом ±21)
 BTN_D, BTN_H, BTN_HP = 6.4, 3.5, 1.5          # 28.11 (владелец): круглая кнопка Ø6 в стакане («ваза», как в модулях 19.x): корпус Ø6.4 × 3.5, шток 1.5
 R_SOCK, CUP_W = 3.35, 0.8                      # гнездо Ø6.7, стенка стакана
 Y_BTN = -6.0                                  # центр кнопки: стакан не задевает ремень и ушки (до y = −1.5 зазор 0.35)
 FREE_POST = (-X_R, -6.6, -2.6)               # столбик свободного ролика: x, y0, y1
+# натяжной ролик (29.11, владелец): подпирает нижнюю ветвь снаружи (по спинке); болт М2 × 12 в вертикальной прорези стойки + гайка
+X_T = -10.0                                  # между свободным роликом и кнопкой
+Z_BELT_BOT = Z_M - R_D - TB                  # низ нижней ветви (спинка) 8.02
+R_T, R_TF = 3.0, 4.0                         # ролик Ø6, бортики Ø8
+Z_T0 = Z_BELT_BOT - R_T                      # центр, когда ролик только касается ремня; поднимать на 2–5 мм
+SLOT_Z0, SLOT_Z1 = Z_T0 - 0.2, Z_T0 + 5.5    # прорезь в стойке под болт
+T_POST = (X_T, -6.6, -2.6)
 
 
 def osnova():
-    b = BB(-28.0, 34.5, Y_CAP1 - T_BR, 8.0, 0, T_B)
+    b = BB(-28.0, 34.5, Y_CAP1 - T_BR, 9.0, 0, T_B)
     br = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - T_BR, Y_CAP1, 0, Z_M + 12.0)           # кронштейн за стаканом
     for a in range(0, 360, 60):
         x, z = X_R + 9 * math.cos(math.radians(a + 30)), Z_M + 9 * math.sin(math.radians(a + 30))
@@ -129,13 +136,17 @@ def osnova():
     b -= CZ(R_SOCK, z_floor, z_body + 1, 0, Y_BTN)                                     # гнездо Ø6.7
     b -= BB(-0.6, 0.6, Y_BTN - R_SOCK - CUP_W - 1, Y_BTN + R_SOCK + CUP_W + 1, z_floor - 2.0, z_body + 1)   # прорезь выводов (насквозь поперёк, вниз на 2)
     b -= BB(-27.2, 27.2, WL0 - 0.05, WL1 + 0.05, 1.0, T_B + 1)                         # паз под стенку
+    x, y0, y1 = T_POST                                                                 # стойка натяжного ролика с вертикальной прорезью
+    tp = BB(x - 3.0, x + 3.0, y0, y1, T_B - 0.01, SLOT_Z1 + 2.5)
+    tp -= BB(x - 1.15, x + 1.15, y0 - 1, y1 + 1, SLOT_Z0 - 1.15, SLOT_Z1 + 1.15)       # прорезь 2.3 под болт М2
+    b += tp
     return b
 
 
 def klavisha():
     k = BB(-27.0, 27.0, WL0, WL1, 1.0, Z_PL1)                                          # стенка (низ в пазу дна)
     k += BB(-XP, XP, PW0, HG0, Z_PL0, Z_PL1)                                           # крышка
-    k += BB(-XP, XP, HG0 - 0.01, WL0 + 0.01, Z_PL1 - 0.5, Z_PL1)                       # язычок 0.5
+    k += BB(-XP, XP, HG0 - 0.01, WL0 + 0.01, Z_PL1 - 1.0, Z_PL1)                       # язычок 1.0 (29.11: был 0.5 — кнопке хватает поворота 1.4°)
     k -= BB(-24.2, X_KEY1, -SLOT, SLOT, Z_PL0 - 1, Z_PL1 + 1)                          # прорезь
     k -= BB(X_KEY0, X_KEY1, -KEY_W, KEY_W, Z_PL0 - 1, Z_PL1 + 1)                       # расширение — вставить тележку
     return k
@@ -150,6 +161,16 @@ def ved_rolik(pin=1.6, marks=0):            # 29.11 (владелец, дома�
         a_ = math.radians(45 + 25 * k)
         p -= Pos(X_R + 4.0 * math.cos(a_), (Y_ROT - (W + 0.4) / 2 - T_FL) / 2, Z_M + 4.0 * math.sin(a_)) * Rot(0, -math.degrees(a_), 0) * Box(0.9, 3.0, 0.6)
     return p
+
+
+def trubka_nat(lift=0.0):                    # неподвижная трубка-распорка на болте: от стойки до гайки
+    return CY(1.7, T_POST[2], (W + 0.4) / 2 + 0.6, X_T, Z_T0 + lift) - CY(1.1, T_POST[2] - 1, 5, X_T, Z_T0 + lift)
+
+
+def rolik_nat(lift=0.0):                     # полый ролик Ø6 с бортиками Ø8 — крутится на трубке
+    z = Z_T0 + lift
+    r = CY(R_T, -1.7, 1.7, X_T, z) + CY(R_TF, -2.1, -1.7 + 0.01, X_T, z) + CY(R_TF, 1.7 - 0.01, 2.1, X_T, z)
+    return r - CY(1.8, -3, 3, X_T, z)
 
 
 def svob_rolik():
@@ -181,7 +202,7 @@ def belt_loop(xc=0.0):
 if __name__ == "__main__":
     import trimesh
     mot = CY(R_M, Y_CAP1, Y_ROT, X_R, Z_M)
-    stat = {"основа": osnova(), "клавиша": klavisha(), "мотор": mot, "свободный": svob_rolik()}
+    stat = {"основа": osnova(), "клавиша": klavisha(), "мотор": mot, "свободный": svob_rolik(), "трубка": trubka_nat(2.0), "натяжной": rolik_nat(2.0)}
     rot = {"ведущий": ved_rolik()}
     bad = 0
     def iv(a, b):
@@ -190,7 +211,7 @@ if __name__ == "__main__":
         except Exception:
             return 0.0
     allp = {**stat, **rot}
-    ok_pairs = [{"основа", "клавиша"}, {"основа", "мотор"}, {"мотор", "ведущий"}]
+    ok_pairs = [{"основа", "клавиша"}, {"основа", "мотор"}, {"мотор", "ведущий"}, {"основа", "трубка"}]
     names = list(allp)
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
@@ -201,7 +222,7 @@ if __name__ == "__main__":
         t, bl = telezhka(xc), belt_loop(xc)
         for n, q in allp.items():
             for nm, part in (("тележка", t), ("ремень", bl)):
-                if nm == "ремень" and n in ("ведущий", "свободный"): continue
+                if nm == "ремень" and n in ("ведущий", "свободный", "натяжной", "трубка"): continue      # натяжной подпирает ремень — так и надо
                 v = iv(part, q)
                 if v > 0.01: bad += 1; print("  x=%+d %s × %s %.3f" % (xc, nm, n, v))
         if iv(t, bl) > 0.01: bad += 1; print("  x=%+d тележка × ремень/ушки %.3f" % (xc, iv(t, bl)))
@@ -209,15 +230,16 @@ if __name__ == "__main__":
     if iv(Pos(0, 0, 0.3) * t0, klavisha()) < 0.01: bad += 1; print("  тележка поднимается выше 0.3 — лапки не держат")
     print("СТЕНД ГУСЕНИЦЫ: %s | ролики Ø%.2f на ±%.2f, ремень %d зубьев (длина %.2f, кольцо Ø%.1f); ось мотора %.1f; верх площадки %.1f" % (
         "ЧИСТО" if not bad else "%d проблем" % bad, 2 * R_D, X_R, N, L, 2 * (R_ROOT + TB), Z_M, Z_C1))
+    print("  натяжной ролик: центр касания z = %.2f, прорезь %.1f..%.1f (поднять на 2–5 мм = ремень длиннее на 0.25–1.6)" % (Z_T0, SLOT_Z0, SLOT_Z1))
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
         m = trimesh.load(f); print("  %-26s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     A = os.path.join(HERE, "asm"); os.makedirs(A, exist_ok=True)
-    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0))):
+    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0))):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
