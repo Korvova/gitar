@@ -369,6 +369,73 @@ def belt_open_vis3(xc=0.0):
     return b
 
 
+# === 29.11 v4 (владелец): тележка-«пряжка» — кольцо ремня проходит через тележку: вверх по каналу, через верх центральной
+# перемычки, вниз по другому; зубья всё время смотрят на перемычку; крепление — накладка + один очковый винт М1.4 × 6 сквозь
+# дырку в кольце в центр перемычки. Каналы открыты на сторону −y (кольцо заводится сбоку), перемычку держит задняя стенка (+y).
+# Направляющие v4: на конце +x перемычка-упор — отдельная заглушка (тележку надевают с этого конца, потом ставят заглушку).
+FX4 = 1.6                                    # центральная перемычка x ±1.6
+CHX4 = 3.5                                   # каналы x 1.6…3.5 (ремень 1.6 + 0.3)
+CX4 = 5.0                                    # корпус x ±5
+YBW4 = 1.8                                   # задняя стенка с y = 1.8 (ремень y ±1.5)
+ZF4 = 24.0                                   # верх перемычки
+ZT4 = ZF4 + G_BELT                           # верх наружных блоков = верх ремня над перемычкой (25.4)
+T_PAD4 = 1.5
+N4 = 47                                      # кольцо: 47 зубьев
+L4 = N4 * P                                  # 124.97 по внутренней стороне (путь 125.6 — натяг 0.5 %, дальше натяжной ролик)
+R_ROOT4 = L4 / (2 * math.pi)
+PATH_IN4 = LOOP - 2 * (FX4 + H) + 2 * ((ZF4 + H) - Z_TOP) + 2 * (FX4 + H)      # путь по внутренней стороне через пряжку
+
+
+def telezhka4(xc=0.0):
+    t = BB(xc - CX4, xc + CX4, -CY3, CY3, ZB0, ZT4)
+    for sy in (-1, 1):
+        t -= BB(xc - CX4 - 1, xc + CX4 + 1, *sorted((sy * (RL0 - GZ), sy * (CY3 + 1))), RZ0 - GZ, RZ1 + GZ)     # С-пазы на направляющие
+    for sd in (-1, 1):
+        t -= BB(*sorted((xc + sd * FX4, xc + sd * CHX4)), -CY3 - 1, YBW4, ZB0 - 1, ZT4 + 1)   # каналы, открыты на −y
+    t -= BB(xc - FX4 - 0.01, xc + FX4 + 0.01, -CY3 - 1, -YBW4, ZB0 - 1, ZT4 + 1)         # перемычка не доходит до −y края (только −1.8…)
+    t -= BB(xc - FX4 - 0.01, xc + FX4 + 0.01, -YBW4, YBW4, ZF4, ZT4 + 1)                 # над перемычкой — место под ремень
+    t -= CZ(0.55, ZF4 - 3.5, ZF4 + 0.01, xc, 0)                                         # под винт М1.4 (саморез)
+    return t
+
+
+def nakladka4(xc=0.0):
+    pd = BB(xc - CX4, xc + CX4, -CY3, CY3, ZT4, ZT4 + T_PAD4)
+    return pd - CZ(0.85, ZT4 - 1, ZT4 + T_PAD4 + 1, xc, 0)
+
+
+def remen_kolco4(w=W):
+    u, c = WT / 2, 0.1
+    tooth = [(-u, -0.05), (-u, H - c), (-u + c, H), (u - c, H), (u, H - c), (u, -0.05)]
+    ring = Cylinder(R_ROOT4 + TB, w, align=(Align.CENTER, Align.CENTER, Align.MIN)) - Pos(0, 0, -1) * Cylinder(R_ROOT4, w + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    b = ring + Part() + ring_teeth(R_ROOT4, N4, tooth, w)
+    a = math.pi / N4                                                                    # дырка Ø1.6 между зубьями
+    b -= Pos((R_ROOT4 + TB / 2) * math.cos(a), (R_ROOT4 + TB / 2) * math.sin(a), w / 2) * Rot(0, 90, math.degrees(a)) * Cylinder(0.8, 4)
+    return b
+
+
+def relsy4():
+    r = relsy()
+    r -= BB(XB0 - 0.01, XB1 + 1, -WL1 - 1, WL0 + 0.02, RZ0 - 0.01, RZ1 + 1)            # убрать перемычку на конце +x
+    return r
+
+
+def zaglushka4():
+    z = BB(XB0, XB0 + 1.2, -RL0 + 0.05, RL0 - 0.05, ZB0 + 0.6, RZ1)                     # язык-упор между губами (плотно)
+    z += BB(XB0, XB0 + 1.2, -RL1, RL1, RZ1, RZ1 + 1.0)                                  # полка поверх губ — не провалится
+    return z
+
+
+def belt_vis4(xc=0.0):
+    def stadium(r):
+        return BB(-X_R, X_R, -W / 2, W / 2, Z_M - r, Z_M + r) + CY(r, -W / 2, W / 2, -X_R, Z_M) + CY(r, -W / 2, W / 2, X_R, Z_M)
+    b = stadium(R_D + TB) - stadium(R_D)
+    b -= BB(xc - CHX4, xc + CHX4, -5, 5, Z_TOP - 1, Z_BACK + 1)
+    for sd in (-1, 1):
+        b += BB(*sorted((xc + sd * (FX4 + 0.05), xc + sd * (FX4 + 0.05 + 1.6))), -W / 2, W / 2, Z_TOP, ZT4)
+    b += BB(xc - FX4 - 1.65, xc + FX4 + 1.65, -W / 2, W / 2, ZF4 + 0.02, ZT4)
+    return b
+
+
 def belt_loop(xc=0.0):
     """ремень на роликах для проверки: петля (спинка) + ушки-пилы на верхней ветви у тележки xc"""
     def stadium(r):
@@ -446,18 +513,34 @@ if __name__ == "__main__":
     if iv(Pos(21.5, 0, 0) * t0, r3) < 0.01: bad += 1; print("  упоры не держат ход")
     print("  ремень с одной дыркой: путь между дырками %.2f, дырки через %.2f, полоска %.2f, хвосты %.1f" % (PATH4, HOLE4, L_STRIP4, FLAT4))
     print("  v3: тележка по направляющим, ход до упоров ±%.1f; верх прижима %.1f" % (XB0 - CX3, ZB1 + G_BELT + T_PR3))
+    # v4: тележка-пряжка + направляющие с заглушкой
+    r4 = relsy4(); zg = zaglushka4(); st4 = {**{k: v for k, v in allp.items() if k != "клавиша"}, "направляющие4": r4, "заглушка": zg}
+    if iv(r4, zg) > 0.05: bad += 1; print("  заглушка × направляющие %.3f" % iv(r4, zg))
+    for xc in (-21.2, -15, -8, 0, 8, 15, 21.2):
+        t4, pd4, b4 = telezhka4(xc), nakladka4(xc), belt_vis4(xc)
+        for n, q in st4.items():
+            for nm, part in (("тележка4", t4), ("накладка", pd4)):
+                v = iv(part, q)
+                if v > 0.01: bad += 1; print("  x=%+.1f %s × %s %.3f" % (xc, nm, n, v))
+            if n not in ("ведущий", "свободный", "натяжной", "трубка"):
+                v = iv(b4, q)
+                if v > 0.01: bad += 1; print("  x=%+.1f ремень4 × %s %.3f" % (xc, n, v))
+    if iv(Pos(0, 0, 0.3) * telezhka4(0), r4) < 0.01: bad += 1; print("  тележка4 поднимается")
+    if iv(telezhka4(21.3), zg) < 0.01: bad += 1; print("  заглушка не держит ход")
+    if iv(telezhka4(-21.3), r4) < 0.01: bad += 1; print("  упор −x не держит ход")
+    print("  v4: кольцо %d зубьев (%.2f) на путь %.2f; верх накладки %.1f" % (N4, L4, PATH_IN4, ZT4 + T_PAD4))
     print("СТЕНД ГУСЕНИЦЫ: %s | ролики Ø%.2f на ±%.2f, ремень %d зубьев (длина %.2f, кольцо Ø%.1f); ось мотора %.1f; верх площадки %.1f" % (
         "ЧИСТО" if not bad else "%d проблем" % bad, 2 * R_D, X_R, N, L, 2 * (R_ROOT + TB), Z_M, Z_C1))
     print("  натяжной ролик: центр касания z = %.2f, прорезь %.1f..%.1f (поднять на 2–5 мм = ремень длиннее на 0.25–1.6)" % (Z_T0, SLOT_Z0, SLOT_Z1))
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
         m = trimesh.load(f); print("  %-26s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     A = os.path.join(HERE, "asm"); os.makedirs(A, exist_ok=True)
-    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0))):
+    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0))):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
