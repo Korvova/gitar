@@ -141,11 +141,14 @@ def klavisha():
     return k
 
 
-def ved_rolik():
+def ved_rolik(pin=1.6, marks=0):            # 29.11 (владелец, домашний принтер): штыри 1.6 вошли слишком легко — варианты 1.7 / 1.75 с насечками
     p = Pos(X_R, 0, Z_M) * Rot(90, 0, 0) * Pos(0, 0, -(T_FL * 2 + W + 0.4) / 2) * pulley(W)   # ролик по оси y, центр на y = 0
     p += CY(4.0, Y_ROT, -(W + 0.4) / 2 - T_FL + 0.01, X_R, Z_M)                        # проставка до ротора
     for a in (0, 90, 180, 270):
-        p += CY(0.8, Y_ROT - 1.5, Y_ROT + 0.01, X_R + 3 * math.cos(math.radians(a)), Z_M + 3 * math.sin(math.radians(a)))
+        p += CY(pin / 2, Y_ROT - 1.5, Y_ROT + 0.01, X_R + 3 * math.cos(math.radians(a)), Z_M + 3 * math.sin(math.radians(a)))
+    for k in range(marks):                                                             # насечки-метки на проставке (между штырями)
+        a_ = math.radians(45 + 25 * k)
+        p -= Pos(X_R + 4.0 * math.cos(a_), (Y_ROT - (W + 0.4) / 2 - T_FL) / 2, Z_M + 4.0 * math.sin(a_)) * Rot(0, -math.degrees(a_), 0) * Box(0.9, 3.0, 0.6)
     return p
 
 
@@ -208,7 +211,7 @@ if __name__ == "__main__":
         "ЧИСТО" if not bad else "%d проблем" % bad, 2 * R_D, X_R, N, L, 2 * (R_ROOT + TB), Z_M, Z_C1))
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
-             "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
+             "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
              "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
