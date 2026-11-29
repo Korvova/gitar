@@ -470,6 +470,18 @@ def relsy5(uzkij=True):
     return r
 
 
+WIN6 = CX4 + 0.25                            # окно в козырьках посередине — вилку опускают сверху
+
+
+def relsy6(uzkij=True):
+    """29.11 (владелец): упоры на обоих концах заодно (заглушка не нужна); вилку ставят сверху в окно козырьков посередине,
+    дальше её прижимает ремень; на остальном ходу края держат козырьки"""
+    r = relsy5(uzkij)
+    r += BB(XB0, XB1, -WL1, WL0 + 0.01, LZ0, CAPZ1)                                    # упор +x
+    r -= BB(-WIN6, WIN6, -WL0 + 0.01, WL0 - 0.01, CAPZ - 0.01, CAPZ1 + 0.01)            # окно в обоих козырьках
+    return r
+
+
 def zaglushka5():
     z = BB(XB0, XB0 + 1.2, -LEDGE0 + 0.05, LEDGE0 - 0.05, LZ0, ZP0 + 0.01)               # язык между полками
     z += BB(XB0, XB0 + 1.2, -CAP0 + 0.05, CAP0 - 0.05, ZP0, CAPZ1 + 0.01)               # упор пластины, между козырьками
@@ -644,12 +656,12 @@ if __name__ == "__main__":
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_relsy4_uzkij": (relsy4_uzkij(), (180, 0, 0)), "gus_relsy5_uzkij": (relsy5(True), (180, 0, 0)), "gus_relsy5": (relsy5(False), (180, 0, 0)), "gus_zaglushka5": (zaglushka5(), (180, 0, 0)), "gus_vilka5": (vilka5(), (0, 0, 0)), "gus_vilka6": (vilka6(), (0, 0, 0)), "gus_kolco45": (kolco5(), (0, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_relsy4_uzkij": (relsy4_uzkij(), (180, 0, 0)), "gus_relsy5_uzkij": (relsy5(True), (180, 0, 0)), "gus_relsy5": (relsy5(False), (180, 0, 0)), "gus_relsy6_uzkij": (relsy6(True), (180, 0, 0)), "gus_relsy6": (relsy6(False), (180, 0, 0)), "gus_zaglushka5": (zaglushka5(), (180, 0, 0)), "gus_vilka5": (vilka5(), (0, 0, 0)), "gus_vilka6": (vilka6(), (0, 0, 0)), "gus_kolco45": (kolco5(), (0, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
         m = trimesh.load(f); print("  %-26s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     A = os.path.join(HERE, "asm"); os.makedirs(A, exist_ok=True)
-    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0)), ("relsy5", relsy5()), ("zaglushka5", zaglushka5()), ("vilka5", vilka5(0)), ("vilka6", vilka6(0)), ("remen5", belt_vis5(0)), ("osnova_srez", osnova() - BB(-6, 6, -11, 0, 18.6, 30))):
+    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0)), ("relsy5", relsy5()), ("relsy6", relsy6()), ("zaglushka5", zaglushka5()), ("vilka5", vilka5(0)), ("vilka6", vilka6(0)), ("remen5", belt_vis5(0)), ("osnova_srez", osnova() - BB(-6, 6, -11, 0, 18.6, 30))):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
