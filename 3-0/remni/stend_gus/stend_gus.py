@@ -477,10 +477,35 @@ def zaglushka5():
     return z
 
 
-def vilka5(xc=0.0):
+WALL5_H, WALL5_T, WALL5_Y = 4.0, 1.0, 3.8      # 29.11 (владелец): стенки для пальца по краям хода — палец толкает тележку, сгибаясь и разгибаясь
+
+
+def vilka5(xc=0.0, steny=True):
     v = BB(xc - CX4, xc + CX4, -PY5, PY5, ZP0, ZP1)
+    if steny:
+        for sd in (-1, 1):
+            v += BB(*sorted((xc + sd * (CX4 - WALL5_T), xc + sd * CX4)), -WALL5_Y, WALL5_Y, ZP1 - 0.01, ZP1 + WALL5_H)   # не заходят под козырьки (|y| от 4.0)
     for sd in (-1, 1):
         v -= BB(*sorted((xc + sd * FX4, xc + sd * CHX4)), -PY5 - 1, YBW4, ZP0 - 1, ZP1 + 1)   # каналы, открыты на −y
+    return v
+
+
+# 29.11 (владелец): «края тележки могут заходить за гриф» — площадка для пальца шире вилки: накладка 16 вдоль хода на 4 столбиках,
+# выше всех упоров и козырьков (может нависать за гриф на краях хода), по её концам стенки 4 мм — палец толкает, сгибаясь и разгибаясь.
+PAD6_X, PAD6_Y = 8.0, 5.5                    # накладка ±8 × ±5.5
+ZPAD6 = CAPZ1 + 1.0 + 0.2                    # низ накладки — над полкой заглушки (+0.2)
+T_PAD6 = 1.0
+WALL6_H, WALL6_T = 4.0, 1.2
+
+
+def vilka6(xc=0.0):
+    v = vilka5(xc, steny=False)
+    for sx in (-1, 1):
+        for sy in (-1, 1):                                                              # столбики на наружных зубцах вилки, вне каналов и под козырьками не заходят
+            v += BB(*sorted((xc + sx * (CHX4 + 0.3), xc + sx * CX4)), *sorted((sy * 2.0, sy * 3.8)), ZP1 - 0.01, ZPAD6 + 0.01)
+    v += BB(xc - PAD6_X, xc + PAD6_X, -PAD6_Y, PAD6_Y, ZPAD6, ZPAD6 + T_PAD6)           # накладка под палец
+    for sx in (-1, 1):
+        v += BB(*sorted((xc + sx * (PAD6_X - WALL6_T), xc + sx * PAD6_X)), -PAD6_Y, PAD6_Y, ZPAD6 + T_PAD6 - 0.01, ZPAD6 + T_PAD6 + WALL6_H)
     return v
 
 
@@ -619,12 +644,12 @@ if __name__ == "__main__":
     print("  крышка: низ %.2f, шток кнопки Ø6 — верх %.2f; стакан Ø%.1f до y = %.2f (ремень с −1.5)" % (Z_PL0, Z_PL0 - 0.05, 2 * (R_SOCK + CUP_W), Y_BTN + R_SOCK + CUP_W))
     parts = {"gus_osnova": (osnova(), (0, 0, 0)), "gus_klavisha": (klavisha(), (180, 0, 0)),
              "gus_ved_rolik": (ved_rolik(), (-90, 0, 0)), "gus_ved_rolik_pin17": (ved_rolik(1.7, 1), (-90, 0, 0)), "gus_ved_rolik_pin175": (ved_rolik(1.75, 2), (-90, 0, 0)), "gus_svob_rolik": (svob_rolik(), (-90, 0, 0)),   # наружной юбкой на стол, штыри вверх
-             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_relsy4_uzkij": (relsy4_uzkij(), (180, 0, 0)), "gus_relsy5_uzkij": (relsy5(True), (180, 0, 0)), "gus_relsy5": (relsy5(False), (180, 0, 0)), "gus_zaglushka5": (zaglushka5(), (180, 0, 0)), "gus_vilka5": (vilka5(), (0, 0, 0)), "gus_kolco45": (kolco5(), (0, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
+             "gus_telezhka": (telezhka(), (180, 0, 0)), "gus_nat_rolik": (rolik_nat(), (-90, 0, 0)), "gus_nat_trubka": (trubka_nat(), (-90, 0, 0)), "gus_remen_3mm": (belt_ring(W), (0, 0, 0)), "gus_klavisha2": (klavisha2(), (180, 0, 0)), "gus_telezhka2": (telezhka2(), (180, 0, 0)), "gus_prizhim": (prizhim(), (180, 0, 0)), "gus_remen_polosa": (remen_polosa(), (0, 0, 0)), "gus_relsy": (relsy(), (180, 0, 0)), "gus_telezhka3": (telezhka3(), (0, 0, 0)), "gus_prizhim3": (prizhim3(), (0, 0, 0)), "gus_remen_polosa_dyrki": (remen_polosa2(), (0, 0, 0)), "gus_remen_polosa3": (remen_polosa3(), (0, 0, 0)), "gus_remen_polosa4": (remen_polosa4(), (0, 0, 0)), "gus_relsy4": (relsy4(), (180, 0, 0)), "gus_relsy4_uzkij": (relsy4_uzkij(), (180, 0, 0)), "gus_relsy5_uzkij": (relsy5(True), (180, 0, 0)), "gus_relsy5": (relsy5(False), (180, 0, 0)), "gus_zaglushka5": (zaglushka5(), (180, 0, 0)), "gus_vilka5": (vilka5(), (0, 0, 0)), "gus_vilka6": (vilka6(), (0, 0, 0)), "gus_kolco45": (kolco5(), (0, 0, 0)), "gus_zaglushka4": (zaglushka4(), (180, 0, 0)), "gus_telezhka4": (telezhka4(), (0, 0, 0)), "gus_nakladka4": (nakladka4(), (0, 0, 0)), "gus_remen_kolco4": (remen_kolco4(), (0, 0, 0)), "gus_remen_3mm_bez_ushek": (belt_ring(W, False), (0, 0, 0))}
     for n, (p, r) in parts.items():
         q = Rot(*r) * p; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
         f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
         m = trimesh.load(f); print("  %-26s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     A = os.path.join(HERE, "asm"); os.makedirs(A, exist_ok=True)
-    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0)), ("relsy5", relsy5()), ("zaglushka5", zaglushka5()), ("vilka5", vilka5(0)), ("remen5", belt_vis5(0)), ("osnova_srez", osnova() - BB(-6, 6, -11, 0, 18.6, 30))):
+    for n, p in (("osnova", osnova()), ("klavisha", klavisha()), ("motor", mot), ("ved", ved_rolik()), ("svob", svob_rolik()), ("tel", telezhka(0)), ("remen", belt_loop(0)), ("nat_rolik", rolik_nat(0)), ("nat_trubka", trubka_nat(0)), ("klavisha2", klavisha2()), ("tel2", telezhka2(0)), ("prizhim", prizhim(0)), ("remen_razomkn", belt_open_vis(0)), ("relsy", relsy()), ("tel3", telezhka3(0)), ("prizhim3", prizhim3(0)), ("remen3", belt_open_vis3(0)), ("relsy4", relsy4()), ("zaglushka4", zaglushka4()), ("tel4", telezhka4(0)), ("nakladka4", nakladka4(0)), ("remen4", belt_vis4(0)), ("relsy5", relsy5()), ("zaglushka5", zaglushka5()), ("vilka5", vilka5(0)), ("vilka6", vilka6(0)), ("remen5", belt_vis5(0)), ("osnova_srez", osnova() - BB(-6, 6, -11, 0, 18.6, 30))):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")

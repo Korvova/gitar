@@ -33,7 +33,7 @@ ved = imp("ved", "ведущий ролик Ø10 (на роторе)", (0.95, 0.
 svob = imp("svob", "свободный ролик Ø10", (0.55, 0.55, 0.6, 1)); recenter(svob, -X_R, Z_M)
 nat = imp("nat_rolik", "натяжной ролик", (0.1, 0.75, 0.2, 1)); recenter(nat, -10.0, Z_M - R_D - TB - 3.0)
 cart = bpy.data.objects.new("тележка-вилка", None); sc.collection.objects.link(cart)
-imp("vilka5", "пластина-вилка 1.5 (ремень через язычок)", (0.95, 0.8, 0.15, 1)).parent = cart
+imp("vilka6", "тележка: вилка 1.5 + накладка 16 под палец со стенками", (0.95, 0.8, 0.15, 1)).parent = cart
 
 
 def path_pts(xc):
