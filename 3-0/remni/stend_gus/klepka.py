@@ -57,7 +57,7 @@ def rolik(x, bore=1.1):
     p = CY(R_D, -hub / 2, hub / 2, x, Z_M)
     for k in range(NP):                      # пазы под зубья ремня
         a = 2 * math.pi * k / NP
-        p -= Pos(x + (R_D - 0.3) * math.cos(a), 0, Z_M + (R_D - 0.3) * math.sin(a)) * Rot(0, -math.degrees(a), 0) * Box(2 * (H + 0.32), hub + 2, WT + 2 * CLR)
+        p -= Pos(x + (R_D + 0.14) * math.cos(a), 0, Z_M + (R_D + 0.14) * math.sin(a)) * Rot(0, -math.degrees(a), 0) * Box(H + 1.02, hub + 2, WT + 2 * CLR)
     p += CY(R_FL, -hub / 2 - T_FL, -hub / 2, x, Z_M) + CY(R_FL, hub / 2, hub / 2 + T_FL, x, Z_M)
     return p - CY(bore, -10, 10, x, Z_M)
 
@@ -100,6 +100,10 @@ def napravl():
     for s in (-1, 1):
         r += BB(-PX1, PX1, *sorted((s * RY0, s * LIP0)), RZ0, RZ1)                        # планка
         r += BB(-PX1, PX1, *sorted((s * LIP0, s * YW)), T_B, LIPZ)                        # боковая стенка до дна (сверху — кромка)
+        dy = LIP0 - RY0                                                                   # скос 45° под планкой (печать без поддержек; юбки роликов ниже)
+        wedge = extrude(Pos(0, 0, 0) * make_face(Polyline((RY0, RZ0), (LIP0 + 0.01, RZ0), (LIP0 + 0.01, RZ0 - dy), (RY0, RZ0))), 2 * PX1)
+        wedge = Pos(-PX1, 0, 0) * Rot(0, 0, 90) * Rot(90, 0, 0) * wedge                   # профиль (y, z) → вдоль x
+        r += wedge if s > 0 else Rot(0, 0, 180) * wedge
         for sy in (-1, 1):                                                                # торцы — только по бокам от ремня (юбки роликов |y| ≤ 3.3 проходят между)
             r += BB(*sorted((s * PX0, s * PX1)), *sorted((sy * PY0, sy * YW)), T_B, LIPZ)
             r += BB(*sorted((s * PX0, s * PX1)), *sorted((sy * RY0, sy * PY0)), RZ0, LIPZ)   # над юбками (они до z 20.3) — упор тележки
@@ -110,9 +114,34 @@ def napravl():
 
 def osnova():
     b = BB(-31.0, 34.5, Y_CAP1 - 2.5, 8.0, 0, T_B)
-    b += BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, 0, Z_M + 12.0)                  # кронштейн мотора за стаканом
-    b += BB(-X_R - 2.5, -X_R + 2.5, -8.6, -W / 2 - 0.4 - T_FL - 0.3, T_B - 0.01, Z_M + 3.0)   # столбик свободного ролика
+    br = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, 0, Z_M + 12.0)                  # кронштейн мотора за стаканом
+    for a in range(0, 360, 60):                                                            # 6 × М2 на Ø18 (стакан — на 4 из них), потай под головку снаружи
+        x, z = X_R + 9 * math.cos(math.radians(a + 30)), Z_M + 9 * math.sin(math.radians(a + 30))
+        br -= CY(1.1, Y_CAP1 - 3.5, Y_CAP1 + 1, x, z) + CY(2.0, Y_CAP1 - 3.5, Y_CAP1 - 2.5 + 1.2, x, z)
+    br -= CY(3.0, Y_CAP1 - 3.5, Y_CAP1 + 1, X_R, Z_M)                                      # провода стакана
+    b += br
+    for xg in (X_R - 13.5, X_R + 13.5 - 2.0):                                              # косынки
+        b += BB(xg, xg + 2.0, Y_CAP1 - 2.5 - 5.0, Y_CAP1 - 2.5 + 0.01, T_B - 0.01, T_B + 6.0)
+    post = BB(-X_R - 2.5, -X_R + 2.5, -8.6, -W / 2 - 0.4 - T_FL - 0.3, T_B - 0.01, Z_M + 3.0)   # столбик свободного ролика
+    b += post - CY(0.85, -9.6, 0, -X_R, Z_M)                                               # М2 × 12 саморезом
     return b
+
+
+L_RING = N * P * (1 - 0.005); R_ROOT = L_RING / (2 * math.pi)       # ремень-кольцо 41 зуб, на 0.5 % короче петли
+
+
+def remen_kolco():
+    """ремень TPU для печати: кольцо (ось z = ширина 5), 41 зуб внутрь (0.9 × 0.7, спинка 0.9), снаружи — выступ-гнездо"""
+    ro = R_ROOT + TB
+    b = Cylinder(ro, W, align=(Align.CENTER, Align.CENTER, Align.MIN)) - Pos(0, 0, -1) * Cylinder(R_ROOT, W + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    u, c = WT / 2, 0.1
+    tooth = make_face(Polyline((-u, 0.05), (-u, -(H - c)), (-u + c, -H), (u - c, -H), (u, -(H - c)), (u, 0.05), (-u, 0.05)))
+    for kk in range(N):
+        a = 360.0 * kk / N
+        b += Rot(0, 0, a) * Pos(R_ROOT, 0, 0) * Rot(0, 0, -90) * extrude(tooth, W)          # зуб внутрь
+    g = Pos(0, 0, -Z_BACK) * (gnezdo(0) + BB(-BX, BX, -W / 2, W / 2, Z_BACK - 0.5, Z_BACK))          # выступ + подложка под кривизну кольца
+    g = Pos(ro, 0, W / 2) * Rot(0, 0, 90) * Rot(90, 0, 0) * g
+    return b + (g - Pos(0, 0, -1) * Cylinder(R_ROOT + 0.3, W + 2, align=(Align.CENTER, Align.CENTER, Align.MIN)))
 
 
 def motor():
@@ -173,4 +202,15 @@ if __name__ == "__main__":
                  ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty", pv["винты"]), ("fiksator", pv["фиксатор"] + pv["винт фиксатора"]),
                  ("gnezdo", gnezdo(0)), ("tel", telezhka(0)), ("napravl", napravl())):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
+    OUT = os.path.join(HERE, "stl_klepka"); os.makedirs(OUT, exist_ok=True)
+    import trimesh
+    pz = {"kl_osnova": (osnova(), (0, 0, 0)), "kl_korob": (napravl(), (0, 0, 0)),                   # короб — стенками на стол
+          "kl_telezhka": (telezhka(0), (180, 0, 0)),                                                # бортиками на стол, лапка вверх
+          "kl_svob_rolik": (rolik(-X_R, 1.1), (90, 0, 0)), "kl_ved_shesternya": (nd.shesternya3(), (0, 0, 0)),
+          "kl_perehodnik": (nd.perehodnik(), (0, 0, 0)), "kl_platforma": (nd.platforma(SQ_L, SH_L, SH, 5.5), (0, 0, 0)),
+          "kl_fiksator": (nd.fiksator(0), (180, 0, 0)), "kl_remen_kolco41_TPU": (remen_kolco(), (0, 0, 0))}
+    for n, (prt, r) in pz.items():
+        q = Rot(*r) * prt; bb = q.bounding_box(); q = Pos(-(bb.min.X + bb.max.X) / 2, -(bb.min.Y + bb.max.Y) / 2, -bb.min.Z) * q
+        f = os.path.join(OUT, n + ".stl"); export_stl(q, f, tolerance=0.004, angular_tolerance=0.05)
+        m = trimesh.load(f); print("  %-22s %5.1f × %5.1f × %4.1f герм %s" % (n, *m.extents, m.is_watertight))
     print("готово")

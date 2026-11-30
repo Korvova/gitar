@@ -44,7 +44,7 @@ def shesternya():
     t = CZ(R_D, zt, zt + hub)
     for k in range(NP):
         a = 2 * math.pi * k / NP
-        t -= Pos((R_D - 0.3) * math.cos(a), (R_D - 0.3) * math.sin(a), zt + hub / 2) * Rot(0, 0, math.degrees(a)) * Box(2 * (H + 0.32), WT + 2 * CLR, hub + 2)
+        t -= Pos((R_D + 0.14) * math.cos(a), (R_D + 0.14) * math.sin(a), zt + hub / 2) * Rot(0, 0, math.degrees(a)) * Box(H + 1.02, WT + 2 * CLR, hub + 2)
     g += t + CZ(R_FL, zt + hub, zt + hub + 0.6)                      # верхняя юбка
     for x, y in HOLES: g -= CZ(HEAD_R + 0.15, z0 - 1, z0 + HEAD_H + 0.2, x, y)   # гнёзда под шляпки
     g += CZ(0.95, -1.5, z0 + 0.01)           # штырь в центр ротора — сквозь шайбу
@@ -89,7 +89,7 @@ def shesternya2():
     t = CZ(R_D, zt, zt + hub)
     for k in range(NP):
         a = 2 * math.pi * k / NP
-        t -= Pos((R_D - 0.3) * math.cos(a), (R_D - 0.3) * math.sin(a), zt + hub / 2) * Rot(0, 0, math.degrees(a)) * Box(2 * (H + 0.32), WT + 2 * CLR, hub + 2)
+        t -= Pos((R_D + 0.14) * math.cos(a), (R_D + 0.14) * math.sin(a), zt + hub / 2) * Rot(0, 0, math.degrees(a)) * Box(H + 1.02, WT + 2 * CLR, hub + 2)
     g += t + CZ(R_FL, zt + hub, zt + hub + 0.6)
     g += CZ(0.95, -1.5, z0 + 0.01)            # штырь-центровка в центр ротора
     return g
@@ -141,15 +141,18 @@ def vint_pot(z_e, L=6.0):                    # потайной М2 (DIN 965): �
     return v - Pos(0, 0, z1) * Box(0.5, 2.6, 1.0)
 
 
-def shesternya3(z0=None):                    # z0 — низ нижней юбки от торца ротора
+def shesternya3(z0=None, d_hole=None):       # z0 — низ нижней юбки от торца ротора; d_hole=(r, flat) — D-отверстие вместо квадрата
     z0 = T3 + T_PL3 + 0.2 if z0 is None else z0
     hub = W + 0.4
     g = CZ(R_FL, z0, z0 + T_FL)
     t = CZ(R_D, z0 + T_FL, z0 + T_FL + hub)
     for k in range(NP):
         a = 2 * math.pi * k / NP
-        t -= Pos((R_D - 0.3) * math.cos(a), (R_D - 0.3) * math.sin(a), z0 + T_FL + hub / 2) * Rot(0, 0, math.degrees(a)) * Box(2 * (H + 0.32), WT + 2 * CLR, hub + 2)
+        t -= Pos((R_D + 0.14) * math.cos(a), (R_D + 0.14) * math.sin(a), z0 + T_FL + hub / 2) * Rot(0, 0, math.degrees(a)) * Box(H + 1.02, WT + 2 * CLR, hub + 2)
     g += t + CZ(R_FL, z0 + T_FL + hub, z0 + 2 * T_FL + hub)
+    if d_hole:
+        r, fl = d_hole
+        return g - (CZ(r, z0 - 1, z0 + 20) - Pos(fl + 5, 0, z0 + 5) * Box(10, 10, 40))
     return g - Pos(0, 0, z0 + 3) * Box(SQ + 2 * SQ_CLR, SQ + 2 * SQ_CLR, 20)
 
 
