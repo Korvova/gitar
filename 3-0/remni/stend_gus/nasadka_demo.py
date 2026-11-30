@@ -117,13 +117,28 @@ def vint3(x, y, z_head, L=6.0):
     return v - Pos(x, y, z_head + HEAD_H) * Box(0.5, 2.6, 1.2)
 
 
-def platforma(sq_l=SQ_L, sh_l=0.0, sh=6.0):  # sq_l — длина штыка; sh_l — толстая часть sh × sh у основания: упор, шестерня дальше не идёт (владелец, 30.11)
+def platforma(sq_l=SQ_L, sh_l=0.0, sh=6.0, tip_hole=0.0):   # tip_hole — глубина Ø1.7 в торце штыка под винт фиксатора  # sq_l — длина штыка; sh_l — толстая часть sh × sh у основания: упор, шестерня дальше не идёт (владелец, 30.11)
     z0 = T3
     pl = CZ(R3, z0, z0 + T_PL3) + CZ(REC3_R - 0.15, z0 - 0.6, z0 + 0.01)   # центрирующий поясок в выемку переходника
     for x, y in HOLES3: pl -= CZ(1.1, z0 - 1, z0 + T_PL3 + 1, x, y) + CZ(HEAD_R + 0.2, z0 + T_PL3 - CB3, z0 + T_PL3 + 1, x, y)
     pl += Pos(0, 0, z0 + T_PL3 + sq_l / 2 - 0.01) * Box(SQ, SQ, sq_l)
     if sh_l: pl += Pos(0, 0, z0 + T_PL3 + sh_l / 2 - 0.01) * Box(sh, sh, sh_l)
+    if tip_hole: pl -= CZ(0.85, z0 + T_PL3 + sq_l - tip_hole, z0 + T_PL3 + sq_l + 1)
     return pl
+
+
+T_FIX, R_FIX = 1.2, 4.0                      # фиксатор с другой стороны (владелец, 30.11): шайба Ø8 × 1.2 + потайной М2 × 6 в торец штыка
+
+
+def fiksator(z_e):                           # z_e — наружный торец шестерни
+    f = CZ(R_FIX, z_e, z_e + T_FIX) - CZ(1.1, z_e - 1, z_e + T_FIX + 1)
+    return f - Pos(0, 0, z_e + T_FIX - 0.9) * Cone(1.1, 2.0, 0.91, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def vint_pot(z_e, L=6.0):                    # потайной М2 (DIN 965): головка Ø3.8 × 0.9 вровень с шайбой
+    z1 = z_e + T_FIX
+    v = Pos(0, 0, z1 - 0.9) * Cone(1.0, 1.9, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)) + CZ(1.0, z1 - L, z1 - 0.89)
+    return v - Pos(0, 0, z1) * Box(0.5, 2.6, 1.0)
 
 
 def shesternya3(z0=None):                    # z0 — низ нижней юбки от торца ротора

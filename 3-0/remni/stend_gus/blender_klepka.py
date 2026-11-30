@@ -22,7 +22,8 @@ for o, x in ((rs, -X_R), (rv, X_R)):
     o.data.transform(mathutils.Matrix.Translation((-x, 0, -Z_M))); o.location = (x, 0, Z_M)
 for f, nm, c in (("perehodnik", "переходник Ø22 × 5 (4 × М2 × 6 в ротор)", (0.3, 0.55, 0.95, 1)),
                  ("platforma", "платформа Ø22 со штыком 4.6 × 4.6 (сквозь заднюю стенку)", (0.2, 0.75, 0.4, 1)),
-                 ("vinty", "винты М2 × 6 (8 шт.)", (0.8, 0.8, 0.82, 1))):     # крутятся вместе с шестернёй
+                 ("vinty", "винты М2 × 6 (8 шт.)", (0.8, 0.8, 0.82, 1)),
+                 ("fiksator", "фиксатор шестерни: шайба Ø8 + потайной М2 × 6 в торец штыка", (0.85, 0.3, 0.25, 1))):     # крутятся вместе с шестернёй
     o = imp(f, nm, c); o.parent = rv; o.matrix_parent_inverse = rv.matrix_world.inverted()
 for f in range(1, 241, 3):
     s = 21.0 * math.sin(2 * math.pi * (f - 1) / 120); sc.frame_set(f)

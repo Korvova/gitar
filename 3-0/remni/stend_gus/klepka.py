@@ -123,7 +123,7 @@ def na_os(p):                                # деталь насадки (ос
     return Pos(X_R, Y_ROT, Z_M) * Rot(-90, 0, 0) * p
 
 
-SQ_L = (Y_PL1 + 0.2 * 0 - Y_PLAT) + 2 * T_FL + W + 0.4      # штык от платформы сквозь стенку на всю шестерню
+SQ_L = (Y_PL1 - Y_PLAT) + 2 * T_FL + W + 0.4 - 0.1           # штык от платформы сквозь стенку; торец на 0.1 короче шестерни — фиксатор прижимает её к уступу
 
 
 SH = 6.0                                     # уступ штыка 6 × 6: шестерня упирается в него (зазор 0.05)
@@ -133,7 +133,9 @@ SH_L = (Y_PL1 - 0.05) - Y_PLAT
 def privod():
     """ведущий узел: переходник, платформа со штыком, 8 винтов М2 × 6, шестерня с квадратным пазом"""
     zg = Y_PL1 - Y_ROT
-    d = {"переходник": na_os(nd.perehodnik()), "платформа": na_os(nd.platforma(SQ_L, SH_L, SH)), "шестерня": na_os(nd.shesternya3(zg))}
+    d = {"переходник": na_os(nd.perehodnik()), "платформа": na_os(nd.platforma(SQ_L, SH_L, SH, 5.5)), "шестерня": na_os(nd.shesternya3(zg))}
+    z_e = zg + 2 * T_FL + W + 0.4                                     # наружный торец шестерни (y = +3.3)
+    d["фиксатор"] = na_os(nd.fiksator(z_e)); d["винт фиксатора"] = na_os(nd.vint_pot(z_e))
     d["винты"] = na_os(Part() + [nd.vint3(x, y, nd.T3 - nd.REC3_H) for x, y in nd.HOLES] + [nd.vint3(x, y, nd.T3 + nd.T_PL3 - nd.CB3) for x, y in nd.HOLES3])
     return d
 
@@ -147,7 +149,7 @@ if __name__ == "__main__":
     pv = privod()
     stat = {"основа": osnova(), "мотор": motor(), "ролик-": rolik(-X_R), "направляющие": napravl(), **pv}
     bad = 0
-    ok = [{"основа", "направляющие"}, {"основа", "мотор"}, {"основа", "ролик-"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"}]
+    ok = [{"основа", "направляющие"}, {"основа", "мотор"}, {"основа", "ролик-"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"}, {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}]
     nm = list(stat)
     for i in range(len(nm)):
         for j in range(i + 1, len(nm)):
@@ -168,7 +170,7 @@ if __name__ == "__main__":
         "ЧИСТО" if not bad else "%d проблем" % bad, W, BZ1, TZ0, TZ1, TZ1 + 2.5, PX0 - TX))
     print("  привод: торец ротора y = %.2f, платформа до %.2f (стенка с −6.95), штык %.1f × %.1f длиной %.2f" % (Y_ROT, Y_PLAT, nd.SQ, nd.SQ, SQ_L))
     for n, p in (("osnova", osnova()), ("motor", motor()), ("rol_svob", rolik(-X_R)), ("rol_ved", pv["шестерня"]), ("remen", remen()),
-                 ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty", pv["винты"]),
+                 ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty", pv["винты"]), ("fiksator", pv["фиксатор"] + pv["винт фиксатора"]),
                  ("gnezdo", gnezdo(0)), ("tel", telezhka(0)), ("napravl", napravl())):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
