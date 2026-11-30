@@ -103,7 +103,7 @@ def napravl():
         for sy in (-1, 1):                                                                # торцы — только по бокам от ремня (юбки роликов |y| ≤ 3.3 проходят между)
             r += BB(*sorted((s * PX0, s * PX1)), *sorted((sy * PY0, sy * YW)), T_B, LIPZ)
             r += BB(*sorted((s * PX0, s * PX1)), *sorted((sy * RY0, sy * PY0)), RZ0, LIPZ)   # над юбками (они до z 20.3) — упор тележки
-    for x, w in ((X_R, 2 * 3.9 + 0.8), (-X_R, 5.0 + 0.8)):                                # пазы снизу в задней стенке
+    for x, w in ((X_R, SH * math.sqrt(2) + 0.9), (-X_R, 5.0 + 0.8)):     # паз под вращающийся уступ 6 × 6 (диагональ 8.5)                                # пазы снизу в задней стенке
         r -= BB(x - w / 2, x + w / 2, -YW - 1, -LIP0 + 0.01, T_B - 1, Z_M + 4.6)
     return r
 
@@ -126,10 +126,14 @@ def na_os(p):                                # деталь насадки (ос
 SQ_L = (Y_PL1 + 0.2 * 0 - Y_PLAT) + 2 * T_FL + W + 0.4      # штык от платформы сквозь стенку на всю шестерню
 
 
+SH = 6.0                                     # уступ штыка 6 × 6: шестерня упирается в него (зазор 0.05)
+SH_L = (Y_PL1 - 0.05) - Y_PLAT
+
+
 def privod():
     """ведущий узел: переходник, платформа со штыком, 8 винтов М2 × 6, шестерня с квадратным пазом"""
     zg = Y_PL1 - Y_ROT
-    d = {"переходник": na_os(nd.perehodnik()), "платформа": na_os(nd.platforma(SQ_L)), "шестерня": na_os(nd.shesternya3(zg))}
+    d = {"переходник": na_os(nd.perehodnik()), "платформа": na_os(nd.platforma(SQ_L, SH_L, SH)), "шестерня": na_os(nd.shesternya3(zg))}
     d["винты"] = na_os(Part() + [nd.vint3(x, y, nd.T3 - nd.REC3_H) for x, y in nd.HOLES] + [nd.vint3(x, y, nd.T3 + nd.T_PL3 - nd.CB3) for x, y in nd.HOLES3])
     return d
 
