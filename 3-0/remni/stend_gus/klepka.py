@@ -84,7 +84,7 @@ def gnezdo(xc=0.0):
 def telezhka(xc=0.0):
     t = BB(xc - TX, xc + TX, -TY, TY, TZ0, TZ1)
     for s in (-1, 1):                        # бортики для пальца на концах
-        t += BB(*sorted((xc + s * (TX - 1.0), xc + s * TX)), -TY, TY, TZ1 - 0.01, TZ1 + 2.5)
+        t += BB(*sorted((xc + s * (TX - 1.0), xc + s * TX)), -(CAPY0 - G), CAPY0 - G, TZ1 - 0.01, TZ1 + 2.5)   # 30.11: уже — проходят между козырьками
     t += BB(xc - STEM_X, xc + STEM_X, -FOOT_Y, FOOT_Y, CAV_Z1 - 0.2, TZ0 + 0.01)        # ножка сквозь горло
     foot = BB(xc - FOOT_X, xc + FOOT_X, -FOOT_Y, FOOT_Y, CAV_Z0 + 0.15, CAV_Z1 - 0.05)  # Т-лапка
     for s in (-1, 1):                        # скосы снизу — защёлкивается сверху
@@ -94,6 +94,10 @@ def telezhka(xc=0.0):
 
 TONG, G_PAZ = 1.4, 0.1                       # 30.11 (владелец): стенки короба уходят выступом 1.4 в пазы дна (глубина 1.5, зазор 0.1) — ставится только как надо
 WALL_T = 1.6                                 # 30.11 (владелец): «чтобы не хлюпало» — стенки вместо тонких стоек
+# 30.11 (владелец): тележку качало вокруг лапки — козырьки сверху стенок над краями корпуса тележки (зазор 0.15).
+# Ставить: тележку защёлкнуть в гнездо, потом половинки короба в пазы дна — козырьки ложатся над краями.
+CAPY0 = TY - 0.8                             # козырёк внутрь до |y| = 4.4
+CAPZ0 = TZ1 + G; CAPZ1 = CAPZ0 + 0.8
 SLOT_W = 4.6                                 # пазы снизу в задней стенке: проставка ведущего (r 3.9) и столбик свободного
 
 
@@ -104,7 +108,8 @@ def napravl():
     r = Part()
     for s in (-1, 1):
         r += BB(-PX1, PX1, *sorted((s * RY0, s * LIP0)), RZ0, RZ1)                        # планка
-        r += BB(-PX1, PX1, *sorted((s * LIP0, s * YW)), T_B - TONG, LIPZ)                 # боковая стенка до дна + выступ в паз (сверху — кромка)
+        r += BB(-PX1, PX1, *sorted((s * LIP0, s * YW)), T_B - TONG, CAPZ1)                # боковая стенка до дна + выступ в паз (сверху — кромка и козырёк)
+        r += BB(-PX1, PX1, *sorted((s * CAPY0, s * (LIP0 + 0.01))), CAPZ0, CAPZ1)        # козырёк над краем тележки
         dy = LIP0 - RY0                                                                   # скос 45° под планкой (печать без поддержек; юбки роликов ниже)
         wedge = extrude(Pos(0, 0, 0) * make_face(Polyline((RY0, RZ0), (LIP0 + 0.01, RZ0), (LIP0 + 0.01, RZ0 - dy), (RY0, RZ0))), 2 * PX1)
         wedge = Pos(-PX1, 0, 0) * Rot(0, 0, 90) * Rot(90, 0, 0) * wedge                   # профиль (y, z) → вдоль x
@@ -239,6 +244,10 @@ if __name__ == "__main__":
         v = iv(t, g)
         if v > 0.01: bad += 1; print("  x=%+.1f тележка × гнездо %.3f" % (xc, v))
     if iv(Pos(0, 0, 0.5) * telezhka(0), gnezdo(0)) < 0.01: bad += 1; print("  лапка не держит вверх")
+    import math as _m
+    for xc in (0, 15):                                                                       # качание: поднять один конец — упрётся в козырёк?
+        tilt = Pos(xc, 0, TZ0) * Rot(0, -3, 0) * Pos(-xc, 0, -TZ0) * telezhka(xc)
+        if iv(tilt, napravl()) < 0.01: bad += 1; print("  x=%+d: тележку качает на 3° — козырьки не держат" % xc)
     if iv(telezhka(21.3), napravl()) < 0.01: bad += 1; print("  упоры не держат ход")
     for dy in (-SK_TR, SK_TR):
         v = iv(salazki(dy), osnova())
