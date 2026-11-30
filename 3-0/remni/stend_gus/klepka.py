@@ -21,7 +21,7 @@ W = 5.0                                      # ремень 5 мм (владел
 T_B = 2.5; R_M = 11.0; Z_M = T_B + R_M + 0.5 # ось мотора и роликов 14.0
 import nasadka_demo as nd                    # насадка на ротор: переходник → платформа со штыком 4.6 → шестерня с квадратным пазом (21.30)
 Y_PL1 = -(W / 2 + 0.4 / 2 + T_FL) - 0.0      # низ нижней юбки ведущей шестерни (−3.3)
-Y_PLAT = -7.15                               # верх платформы — снаружи задней стенки (её наружная грань −6.95)
+Y_PLAT = -7.95                               # верх платформы — снаружи задней стенки (её наружная грань −6.95); 30.11 (владелец): было −7.15 — зазор 0.2, закусывало; теперь 1.0, штык и уступ длиннее на 0.8
 Y_ROT = Y_PLAT - nd.T3 - nd.T_PL3; Y_CAP1 = Y_ROT - 13.0 - 7.5    # торец ротора (−15.65), конец стакана
 Z_BACK = Z_M + R_D + TB                      # спинка верхней ветви 19.98
 
@@ -46,6 +46,10 @@ PY0 = 3.6
 
 def BB(x0, x1, y0, y1, z0, z1):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
+
+
+def CZ(r, z0, z1, x=0.0, y=0.0):
+    return Pos(x, y, z0) * Cylinder(r, z1 - z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
 
 def CY(r, y0, y1, x, z):
@@ -120,16 +124,40 @@ def korob_half(s):
     return napravl() & BB(-40, 40, *sorted((0, s * (YW + 1))), -5, 40)
 
 
-def osnova():
-    b = BB(-31.0, 34.5, Y_CAP1 - 2.5, 8.0, 0, T_B)
-    br = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, 0, Z_M + 12.0)                  # кронштейн мотора за стаканом
-    for a in range(0, 360, 60):                                                            # 6 × М2 на Ø18 (стакан — на 4 из них), потай под головку снаружи
+# 30.11 (владелец): кронштейн мотора — на салазках: ездит по пазу дна вперёд-назад (±3), ушки с прорезями на 2 × М2 × 6;
+# под неподвижным стаканом — подкладка (едет вместе с салазками). Подбирать зазор платформа — задняя стенка короба.
+SK_X = 8.0                                   # нога салазок в пазу: x ±8 от оси мотора
+SK_D = 1.5                                   # паз в дне глубиной 1.5 (под ним 1.0)
+SK_G = 0.15                                  # зазор в пазу
+SK_TR = 3.0                                  # ход салазок ±3
+SK_Y1 = Y_CAP1 + 7.5 - 0.6                   # нога до конца стакана (дальше крутится корпус)
+SK_Y0 = Y_CAP1 - 2.5 - 9.0                   # нога назад за кронштейн (там ушки)
+SK_EX = 10.25                                # ушки: прорези на x = ±10.25 от оси
+SK_SCR_Y = SK_Y0 + 4.5                       # винты в дне (середина прорезей)
+
+
+def salazki(dy=0.0):
+    zb = T_B - SK_D
+    s_ = BB(X_R - SK_X, X_R + SK_X, SK_Y0, SK_Y1, zb, Z_M - R_M)                         # нога в пазу; сверху — подкладка под стакан (касается)
+    pl = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, T_B, Z_M + 12.0)                # кронштейн за стаканом (вне паза — на дне)
+    for a in range(0, 360, 60):                                                            # 6 × М2 на Ø18, потай под головку снаружи
         x, z = X_R + 9 * math.cos(math.radians(a + 30)), Z_M + 9 * math.sin(math.radians(a + 30))
-        br -= CY(1.1, Y_CAP1 - 3.5, Y_CAP1 + 1, x, z) + CY(2.0, Y_CAP1 - 3.5, Y_CAP1 - 2.5 + 1.2, x, z)
-    br -= CY(3.0, Y_CAP1 - 3.5, Y_CAP1 + 1, X_R, Z_M)                                      # провода стакана
-    b += br
-    for xg in (X_R - 13.5, X_R + 13.5 - 2.0):                                              # косынки
-        b += BB(xg, xg + 2.0, Y_CAP1 - 2.5 - 5.0, Y_CAP1 - 2.5 + 0.01, T_B - 0.01, T_B + 6.0)
+        pl -= CY(1.1, Y_CAP1 - 3.5, Y_CAP1 + 1, x, z) + CY(2.0, Y_CAP1 - 3.5, Y_CAP1 - 2.5 + 1.2, x, z)
+    pl -= CY(3.0, Y_CAP1 - 3.5, Y_CAP1 + 1, X_R, Z_M)                                      # провода стакана
+    s_ += pl
+    for sx in (-1, 1):                                                                     # ушки на дне по бокам паза, с прорезями
+        ear = BB(*sorted((X_R + sx * (SK_X - 0.01), X_R + sx * (SK_EX + 2.25))), SK_Y0, Y_CAP1 - 2.5 + 0.01, T_B, T_B + 3.5)   # ушки лежат на дне
+        ear -= BB(X_R + sx * SK_EX - 1.15, X_R + sx * SK_EX + 1.15, SK_SCR_Y - SK_TR - 1.15, SK_SCR_Y + SK_TR + 1.15, zb - 1, T_B + 5)
+        s_ += ear
+        s_ += BB(*sorted((X_R + sx * 4.0, X_R + sx * 6.0)), SK_Y0 + 0.5, Y_CAP1 - 2.5 + 0.01, zb, T_B + 7.0)   # косынки
+    return Pos(0, dy, 0) * s_
+
+
+def osnova():
+    b = BB(-31.0, 34.5, SK_Y0 - SK_TR - 3.0, 8.0, 0, T_B)
+    b -= BB(X_R - SK_X - SK_G, X_R + SK_X + SK_G, SK_Y0 - SK_TR - SK_G, SK_Y1 + SK_TR + SK_G, T_B - SK_D, T_B + 1)   # паз под салазки мотора
+    for sx in (-1, 1):
+        b -= CZ(0.85, -1, T_B + 1, X_R + sx * SK_EX, SK_SCR_Y)                               # М2 × 6 саморезом (сквозь ушки салазок)
     YW = LIP0 + WALL_T; g, zp = G_PAZ, T_B - TONG - 0.1                                   # пазы под выступы стенок короба
     slots = [(X_R, SH * math.sqrt(2) + 0.9), (-X_R, 5.0 + 0.8)]
     b -= BB(-PX1 - g, PX1 + g, LIP0 - g, YW + g, zp, T_B + 1)                                 # передняя стенка — во всю длину
@@ -193,9 +221,9 @@ if __name__ == "__main__":
         except Exception:
             return 0.0
     pv = privod()
-    stat = {"основа": osnova(), "мотор": motor(), "ролик-": rolik(-X_R), "направляющие": napravl(), **pv}
+    stat = {"основа": osnova(), "салазки": salazki(), "мотор": motor(), "ролик-": rolik(-X_R), "направляющие": napravl(), **pv}
     bad = 0
-    ok = [{"основа", "мотор"}, {"основа", "ролик-"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"}, {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}]
+    ok = [{"основа", "мотор"}, {"салазки", "мотор"}, {"основа", "ролик-"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"}, {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}]
     nm = list(stat)
     for i in range(len(nm)):
         for j in range(i + 1, len(nm)):
@@ -212,17 +240,21 @@ if __name__ == "__main__":
         if v > 0.01: bad += 1; print("  x=%+.1f тележка × гнездо %.3f" % (xc, v))
     if iv(Pos(0, 0, 0.5) * telezhka(0), gnezdo(0)) < 0.01: bad += 1; print("  лапка не держит вверх")
     if iv(telezhka(21.3), napravl()) < 0.01: bad += 1; print("  упоры не держат ход")
+    for dy in (-SK_TR, SK_TR):
+        v = iv(salazki(dy), osnova())
+        if v > 0.01: bad += 1; print("  салазки dy=%+.0f × дно %.3f" % (dy, v))
+    if iv(salazki(0), motor()) > 0.05: bad += 1; print("  подкладка врезается в мотор %.3f" % iv(salazki(0), motor()))
     if iv(Pos(0.3, 0, 0) * napravl(), osnova()) < 0.01 or iv(Pos(0, 0.3, 0) * napravl(), osnova()) < 0.01: bad += 1; print("  короб не держится в пазах")
     print("КЛЁПКА: %s | ремень %g мм, верх выступа %.2f, низ тележки %.2f, верх корпуса %.2f, верх бортиков %.2f; ход до упоров ±%.1f" % (
         "ЧИСТО" if not bad else "%d проблем" % bad, W, BZ1, TZ0, TZ1, TZ1 + 2.5, PX0 - TX))
     print("  привод: торец ротора y = %.2f, платформа до %.2f (стенка с −6.95), штык %.1f × %.1f длиной %.2f" % (Y_ROT, Y_PLAT, nd.SQ, nd.SQ, SQ_L))
     for n, p in (("osnova", osnova()), ("motor", motor()), ("rol_svob", rolik(-X_R)), ("rol_ved", pv["шестерня"]), ("remen", remen()),
                  ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty", pv["винты"]), ("fiksator", pv["фиксатор"] + pv["винт фиксатора"]),
-                 ("gnezdo", gnezdo(0)), ("tel", telezhka(0)), ("napravl", napravl())):
+                 ("gnezdo", gnezdo(0)), ("tel", telezhka(0)), ("napravl", napravl()), ("salazki", salazki())):
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     OUT = os.path.join(HERE, "stl_klepka"); os.makedirs(OUT, exist_ok=True)
     import trimesh
-    pz = {"kl_osnova": (osnova(), (0, 0, 0)), "kl_korob": (napravl(), (0, 0, 0)),                   # короб — стенками на стол
+    pz = {"kl_osnova": (osnova(), (0, 0, 0)), "kl_salazki": (salazki(), (0, 0, 0)), "kl_korob": (napravl(), (0, 0, 0)),                   # короб — стенками на стол
           "kl_korob_pered": (korob_half(1), (-90, 0, 0)), "kl_korob_zad": (korob_half(-1), (90, 0, 0)),   # 30.11: половинки плашмя, наружной стенкой на стол
           "kl_telezhka": (telezhka(0), (180, 0, 0)),                                                # бортиками на стол, лапка вверх
           "kl_svob_rolik": (rolik(-X_R, 1.1), (90, 0, 0)), "kl_ved_shesternya": (nd.shesternya3(), (0, 0, 0)),

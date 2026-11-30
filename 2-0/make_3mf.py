@@ -268,7 +268,8 @@ plates = [
     ("142_gus_vilka", p012_j,             # стенд гусеницы v5 (29.11): низкие направляющие с шипом 0.8 под первое дно (стакан кнопки срезать на ~1.5), упоры на обоих концах, без козырьков (тележку прижимает ремень); 2 тележки (вилка 1.5 + накладка 16 под палец со стенками 4 мм); PLA/PETG
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_relsy7_uzkij"], 1, 10, cy=145) + grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_vilka7", "C:/App/gitar/3-0/remni/stend_gus/stl/gus_vilka7"], 2, 20, cy=120), "grid"),
     ("144_klepka_stend", p012_j,          # «клёпка» (21.29–21.30): стенд на одну тележку и один мотор — дно с кронштейном, короб 52 двумя половинками плашмя, переходник, платформа со штыком 4.6, ведущая шестерня, свободный ролик, 2 тележки, 2 фиксатора; PLA/PETG
-     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_osnova"], 1, 10, cy=195) + grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_pered", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_zad"], 2, 56, cy=148) +   # 30.11: короб двумя половинками плашмя
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_osnova", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_salazki"], 2, 52, cy=198) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_pered", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_zad"], 2, 56, cy=148) +   # короб двумя половинками плашмя; салазки — поддержка под ушки (только от стола)
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/" + n for n in ("kl_perehodnik", "kl_platforma", "kl_ved_shesternya", "kl_svob_rolik", "kl_telezhka", "kl_telezhka", "kl_fiksator", "kl_fiksator")], 8, 26, cy=105), "grid"),
     ("145_klepka_remen_TPU", p012_j,      # «клёпка»: ремень-кольцо 41 зуб, ширина 5, с выступом-гнездом под Т-лапку тележки; ×2; TPU
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_remen_kolco41_TPU"] * 2, 2, 50), "grid"),
