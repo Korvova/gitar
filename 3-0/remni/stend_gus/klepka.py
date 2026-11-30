@@ -1,0 +1,170 @@
+# -*- coding: utf-8 -*-
+r"""Гусеница v6 «клёпка» (30.11.2026, владелец: «всё максимально просто — как автомат Калашникова»). КОНЦЕПТ для просмотра.
+Ремень 5 мм (стабильнее), на спинке — выступ-гнездо с Т-пазом поперёк ремня (TPU, стенки пружинят);
+тележка снизу — ножка с Т-лапкой: ставится сверху и защёлкивается в гнездо, как клёпка. Тележка лежит на двух направляющих
+(планки по бокам, выступ проходит между ними), кромки направляющих не дают ей проворачиваться; концевые стойки направляющих — упоры хода.
+У края хода выступ держит ремень прямым — ремень чуть отходит от ролика (ролик ниже линии, ничего не цепляет).
+Запуск: ..\..\..\2-0\.venv-b123d\Scripts\python klepka.py  → asm_klepka/*.stl, потом blender -b -P blender_klepka.py
+"""
+import math, os
+from build123d import *
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+A = os.path.join(HERE, "asm_klepka"); os.makedirs(A, exist_ok=True)
+
+P, N, NP = 2.659, 41, 12                     # 30.11: 41 зуб — оси ±19.27, юбки роликов до 25.55: всё в гриф 52 (21.1–21.2: струны 42 + края)
+R_D = NP * P / (2 * math.pi)                 # ролик Ø10.16
+X_R = (N * P - 2 * math.pi * R_D) / 4        # оси роликов ±20.6
+H, WT, TB, CLR = 0.7, 0.9, 0.9, 0.1
+T_FL = 0.6; R_FL = R_D + TB + 0.3
+W = 5.0                                      # ремень 5 мм (владелец)
+T_B = 2.5; R_M = 11.0; Z_M = T_B + R_M + 0.5 # ось мотора и роликов 14.0
+import nasadka_demo as nd                    # насадка на ротор: переходник → платформа со штыком 4.6 → шестерня с квадратным пазом (21.30)
+Y_PL1 = -(W / 2 + 0.4 / 2 + T_FL) - 0.0      # низ нижней юбки ведущей шестерни (−3.3)
+Y_PLAT = -7.15                               # верх платформы — снаружи задней стенки (её наружная грань −6.95)
+Y_ROT = Y_PLAT - nd.T3 - nd.T_PL3; Y_CAP1 = Y_ROT - 13.0 - 7.5    # торец ротора (−15.65), конец стакана
+Z_BACK = Z_M + R_D + TB                      # спинка верхней ветви 19.98
+
+# выступ-гнездо на ремне (TPU)
+BX = 3.2                                     # вдоль ремня ±3.2 (6.4)
+CAV_X, CAV_Z0, CAV_Z1 = 2.0, Z_BACK + 0.55, Z_BACK + 1.65    # полость под лапку
+NECK_X = 0.8                                 # горло ±0.8
+BZ1 = Z_BACK + 2.45                          # верх выступа 22.43
+# тележка
+G = 0.15
+TX, TY = 4.25, 5.2                           # корпус 8.5 вдоль хода (21.4) × ±5.2
+TZ0 = BZ1 + 0.2; TZ1 = TZ0 + 1.5             # низ корпуса над выступом, толщина 1.5
+FOOT_X, FOOT_Y = CAV_X - G, 2.0              # Т-лапка
+STEM_X = NECK_X - G
+# направляющие
+RY0, RY1 = 2.9, 5.5                          # планка |y| 2.9…5.5 (юбки роликов до 3.3, но они ниже — до z 20.3)
+RZ1 = TZ0; RZ0 = RZ1 - 1.2                   # планка 1.2, верх = низ тележки
+LIP0, LIP1, LIPZ = TY + G, TY + G + 1.0, TZ0 + 1.2      # кромка снаружи корпуса тележки
+PX0, PX1 = 25.3, 26.0                        # торцы 0.7: снаружи ±26.0 = гриф 52; упор тележки 8.5 → ход ±21.05
+PY0 = 3.6
+
+
+def BB(x0, x1, y0, y1, z0, z1):
+    return Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
+
+
+def CY(r, y0, y1, x, z):
+    return Pos(x, y0, z) * Rot(-90, 0, 0) * Cylinder(r, y1 - y0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def rolik(x, bore=1.1):
+    hub = W + 0.4
+    p = CY(R_D, -hub / 2, hub / 2, x, Z_M)
+    for k in range(NP):                      # пазы под зубья ремня
+        a = 2 * math.pi * k / NP
+        p -= Pos(x + (R_D - 0.3) * math.cos(a), 0, Z_M + (R_D - 0.3) * math.sin(a)) * Rot(0, -math.degrees(a), 0) * Box(2 * (H + 0.32), hub + 2, WT + 2 * CLR)
+    p += CY(R_FL, -hub / 2 - T_FL, -hub / 2, x, Z_M) + CY(R_FL, hub / 2, hub / 2 + T_FL, x, Z_M)
+    return p - CY(bore, -10, 10, x, Z_M)
+
+
+def remen():
+    def st(r):
+        return BB(-X_R, X_R, -W / 2, W / 2, Z_M - r, Z_M + r) + CY(r, -W / 2, W / 2, -X_R, Z_M) + CY(r, -W / 2, W / 2, X_R, Z_M)
+    return st(R_D + TB) - st(R_D)
+
+
+def gnezdo(xc=0.0):
+    b = BB(xc - BX, xc + BX, -W / 2, W / 2, Z_BACK - 0.01, BZ1)
+    b -= BB(xc - CAV_X, xc + CAV_X, -W, W, CAV_Z0, CAV_Z1)
+    b -= BB(xc - NECK_X, xc + NECK_X, -W, W, CAV_Z1 - 0.01, BZ1 + 1)
+    for s in (-1, 1):                        # фаска на входе горла — лапка раздвигает стенки
+        b -= Pos(xc + s * NECK_X, 0, BZ1) * Rot(0, 45, 0) * Box(0.7, 2 * W, 0.7)
+    return b
+
+
+def telezhka(xc=0.0):
+    t = BB(xc - TX, xc + TX, -TY, TY, TZ0, TZ1)
+    for s in (-1, 1):                        # бортики для пальца на концах
+        t += BB(*sorted((xc + s * (TX - 1.0), xc + s * TX)), -TY, TY, TZ1 - 0.01, TZ1 + 2.5)
+    t += BB(xc - STEM_X, xc + STEM_X, -FOOT_Y, FOOT_Y, CAV_Z1 - 0.2, TZ0 + 0.01)        # ножка сквозь горло
+    foot = BB(xc - FOOT_X, xc + FOOT_X, -FOOT_Y, FOOT_Y, CAV_Z0 + 0.15, CAV_Z1 - 0.05)  # Т-лапка
+    for s in (-1, 1):                        # скосы снизу — защёлкивается сверху
+        foot -= Pos(xc + s * FOOT_X, 0, CAV_Z0 + 0.15) * Rot(0, 45, 0) * Box(1.2, 2 * W, 1.2)
+    return t + foot
+
+
+WALL_T = 1.6                                 # 30.11 (владелец): «чтобы не хлюпало» — стенки вместо тонких стоек
+SLOT_W = 4.6                                 # пазы снизу в задней стенке: проставка ведущего (r 3.9) и столбик свободного
+
+
+def napravl():
+    """Короб одной деталью: две планки с кромками + 4 стенки до дна. Передняя (+y) и торцевые — сплошные,
+    задняя (−y) — с двумя пазами, открытыми снизу (проставка ведущего, столбик свободного): короб опускают сверху на собранный узел."""
+    YW = LIP0 + WALL_T                       # наружная грань стенок
+    r = Part()
+    for s in (-1, 1):
+        r += BB(-PX1, PX1, *sorted((s * RY0, s * LIP0)), RZ0, RZ1)                        # планка
+        r += BB(-PX1, PX1, *sorted((s * LIP0, s * YW)), T_B, LIPZ)                        # боковая стенка до дна (сверху — кромка)
+        for sy in (-1, 1):                                                                # торцы — только по бокам от ремня (юбки роликов |y| ≤ 3.3 проходят между)
+            r += BB(*sorted((s * PX0, s * PX1)), *sorted((sy * PY0, sy * YW)), T_B, LIPZ)
+            r += BB(*sorted((s * PX0, s * PX1)), *sorted((sy * RY0, sy * PY0)), RZ0, LIPZ)   # над юбками (они до z 20.3) — упор тележки
+    for x, w in ((X_R, 2 * 3.9 + 0.8), (-X_R, 5.0 + 0.8)):                                # пазы снизу в задней стенке
+        r -= BB(x - w / 2, x + w / 2, -YW - 1, -LIP0 + 0.01, T_B - 1, Z_M + 4.6)
+    return r
+
+
+def osnova():
+    b = BB(-31.0, 34.5, Y_CAP1 - 2.5, 8.0, 0, T_B)
+    b += BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, 0, Z_M + 12.0)                  # кронштейн мотора за стаканом
+    b += BB(-X_R - 2.5, -X_R + 2.5, -8.6, -W / 2 - 0.4 - T_FL - 0.3, T_B - 0.01, Z_M + 3.0)   # столбик свободного ролика
+    return b
+
+
+def motor():
+    return CY(R_M, Y_CAP1, Y_ROT, X_R, Z_M)
+
+
+def na_os(p):                                # деталь насадки (ось z от торца ротора) → ось мотора в стенде (вдоль +y)
+    return Pos(X_R, Y_ROT, Z_M) * Rot(-90, 0, 0) * p
+
+
+SQ_L = (Y_PL1 + 0.2 * 0 - Y_PLAT) + 2 * T_FL + W + 0.4      # штык от платформы сквозь стенку на всю шестерню
+
+
+def privod():
+    """ведущий узел: переходник, платформа со штыком, 8 винтов М2 × 6, шестерня с квадратным пазом"""
+    zg = Y_PL1 - Y_ROT
+    d = {"переходник": na_os(nd.perehodnik()), "платформа": na_os(nd.platforma(SQ_L)), "шестерня": na_os(nd.shesternya3(zg))}
+    d["винты"] = na_os(Part() + [nd.vint3(x, y, nd.T3 - nd.REC3_H) for x, y in nd.HOLES] + [nd.vint3(x, y, nd.T3 + nd.T_PL3 - nd.CB3) for x, y in nd.HOLES3])
+    return d
+
+
+if __name__ == "__main__":
+    def iv(a, b):
+        try:
+            r = a & b; return 0.0 if r is None else r.volume
+        except Exception:
+            return 0.0
+    pv = privod()
+    stat = {"основа": osnova(), "мотор": motor(), "ролик-": rolik(-X_R), "направляющие": napravl(), **pv}
+    bad = 0
+    ok = [{"основа", "направляющие"}, {"основа", "мотор"}, {"основа", "ролик-"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"}]
+    nm = list(stat)
+    for i in range(len(nm)):
+        for j in range(i + 1, len(nm)):
+            if {nm[i], nm[j]} in ok: continue
+            v = iv(stat[nm[i]], stat[nm[j]])
+            if v > 0.01: bad += 1; print("  %s × %s %.3f" % (nm[i], nm[j], v))
+    for xc in (-21.0, -15, 0, 15, 21.0):
+        t, g = telezhka(xc), gnezdo(xc)
+        for n, q in stat.items():
+            for k, part in (("тележка", t), ("гнездо", g)):
+                v = iv(part, q)
+                if v > 0.01: bad += 1; print("  x=%+.1f %s × %s %.3f" % (xc, k, n, v))
+        v = iv(t, g)
+        if v > 0.01: bad += 1; print("  x=%+.1f тележка × гнездо %.3f" % (xc, v))
+    if iv(Pos(0, 0, 0.5) * telezhka(0), gnezdo(0)) < 0.01: bad += 1; print("  лапка не держит вверх")
+    if iv(telezhka(21.3), napravl()) < 0.01: bad += 1; print("  упоры не держат ход")
+    print("КЛЁПКА: %s | ремень %g мм, верх выступа %.2f, низ тележки %.2f, верх корпуса %.2f, верх бортиков %.2f; ход до упоров ±%.1f" % (
+        "ЧИСТО" if not bad else "%d проблем" % bad, W, BZ1, TZ0, TZ1, TZ1 + 2.5, PX0 - TX))
+    print("  привод: торец ротора y = %.2f, платформа до %.2f (стенка с −6.95), штык %.1f × %.1f длиной %.2f" % (Y_ROT, Y_PLAT, nd.SQ, nd.SQ, SQ_L))
+    for n, p in (("osnova", osnova()), ("motor", motor()), ("rol_svob", rolik(-X_R)), ("rol_ved", pv["шестерня"]), ("remen", remen()),
+                 ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty", pv["винты"]),
+                 ("gnezdo", gnezdo(0)), ("tel", telezhka(0)), ("napravl", napravl())):
+        export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
+    print("готово")
