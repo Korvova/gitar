@@ -113,6 +113,13 @@ def napravl():
     return r
 
 
+def korob_half(s):
+    """30.11 (владелец): короб на две детали — печать плашмя (наружной стенкой на стол). Половины и так не связаны
+    (между ними проходит ремень с юбками роликов) — каждая стоит в своих пазах дна. s = +1 передняя, −1 задняя (с пазами)"""
+    YW = LIP0 + WALL_T
+    return napravl() & BB(-40, 40, *sorted((0, s * (YW + 1))), -5, 40)
+
+
 def osnova():
     b = BB(-31.0, 34.5, Y_CAP1 - 2.5, 8.0, 0, T_B)
     br = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, 0, Z_M + 12.0)                  # кронштейн мотора за стаканом
@@ -216,6 +223,7 @@ if __name__ == "__main__":
     OUT = os.path.join(HERE, "stl_klepka"); os.makedirs(OUT, exist_ok=True)
     import trimesh
     pz = {"kl_osnova": (osnova(), (0, 0, 0)), "kl_korob": (napravl(), (0, 0, 0)),                   # короб — стенками на стол
+          "kl_korob_pered": (korob_half(1), (-90, 0, 0)), "kl_korob_zad": (korob_half(-1), (90, 0, 0)),   # 30.11: половинки плашмя, наружной стенкой на стол
           "kl_telezhka": (telezhka(0), (180, 0, 0)),                                                # бортиками на стол, лапка вверх
           "kl_svob_rolik": (rolik(-X_R, 1.1), (90, 0, 0)), "kl_ved_shesternya": (nd.shesternya3(), (0, 0, 0)),
           "kl_perehodnik": (nd.perehodnik(), (0, 0, 0)), "kl_platforma": (nd.platforma(SQ_L, SH_L, SH, 5.5), (0, 0, 0)),
