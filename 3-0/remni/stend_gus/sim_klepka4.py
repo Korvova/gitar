@@ -13,13 +13,13 @@ import mujoco
 
 HERE = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(HERE, "asm_k4")
 mm = 0.001
-X_R, Z_M, R_DR = 20.4, 14.0, 4.5
-TZ0, TZ1, TX, TY = 19.5, 22.0, 4.25, 6.2
+X_R, Z_M, R_DR = 20.2, 14.0, 5.0                # барабан и ролик Ø10 гладкие
+TZ0, TZ1, TX, TY = 20.0, 22.5, 4.25, 6.2
 RY0, LIP0, YW = 4.7, 6.35, 7.95
-RZ0, RZ1 = 18.3, 19.5
-CAPY0, CAPZ0, CAPZ1 = 5.4, 22.15, 22.95
-PX0, PX1, PY0, LIPZ = 25.3, 26.0, 5.1, 20.7
-Z_CORD, BLK_X = 18.9, -1.5                   # концы троса крестом: правая ветвь крепится в x = −1.5, левая в +1.5
+RZ0, RZ1 = 18.8, 20.0
+CAPY0, CAPZ0, CAPZ1 = 5.4, 22.65, 23.45
+PX0, PX1, PY0, LIPZ = 25.3, 26.0, 5.1, 21.2
+Z_CORD, BLK_X = 19.7, -1.5                   # концы троса крестом: правая ветвь крепится в x = −1.5, левая в +1.5
 CART_M = 0.0025                              # тележка + крышка + кнопка + таблетка + винты ≈ 2.5 г
 MU = 0.3                                     # PLA по PLA
 STRINGS = [-21.0 + 8.4 * i for i in range(6)]
@@ -92,7 +92,7 @@ def build(finger=False):
       <geom type="mesh" mesh="vinty" contype="0" conaffinity="0" rgba="0.75 0.75 0.78 1"/>
       <site name="cR" pos="{cx(BLK_X)} 0 {cx(Z_CORD)}" size="0.0002"/>
       <site name="cL" pos="{cx(-BLK_X)} 0 {cx(Z_CORD)}" size="0.0002"/>
-      <site name="finger" pos="0 {cx(5.5)} {cx(27.4)}" size="0.0004" rgba="1 0.3 0.3 1"/>
+      <site name="finger" pos="0 {cx(5.5)} {cx(27.9)}" size="0.0004" rgba="1 0.3 0.3 1"/>
     </body>
   </worldbody>
   <tendon>
