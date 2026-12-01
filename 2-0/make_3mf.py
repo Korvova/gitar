@@ -270,9 +270,9 @@ plates = [
     ("144_klepka_stend", p012_j,          # «клёпка» (21.29–21.30): стенд на одну тележку и один мотор — дно с кронштейном, короб 52 двумя половинками плашмя, переходник, платформа со штыком 4.6, ведущая шестерня, свободный ролик, 2 тележки, 2 фиксатора; PLA/PETG
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_osnova", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_salazki"], 2, 52, cy=198) +
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_pered", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_zad"], 2, 56, cy=148) +   # короб двумя половинками плашмя; салазки — поддержка под ушки (только от стола)
-     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/" + n for n in ("kl_perehodnik", "kl_platforma", "kl_ved_shesternya", "kl_svob_rolik", "kl_telezhka", "kl_telezhka", "kl_fiksator", "kl_fiksator")], 8, 26, cy=105), "grid"),
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/" + n for n in ("kl_perehodnik", "kl_platforma", "kl_ved_shesternya", "kl_svob_rolik_kanavka", "kl_telezhka_btn", "kl_kryshka_btn", "kl_telezhka_btn", "kl_kryshka_btn", "kl_fiksator", "kl_fiksator")], 5, 28, cy=100), "grid"),   # 01.12: тележка с кнопкой и таблеткой + крышка (по 2), свободный ролик с канавкой под провод
     ("145_klepka_remen_TPU", p012_j,      # «клёпка»: ремень-кольцо 41 зуб, ширина 5, с выступом-гнездом под Т-лапку тележки; ×2; TPU
-     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_remen_kolco41_TPU"] * 2, 2, 50), "grid"),
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_remen_kolco41_dyrka_TPU"] * 2, 2, 50), "grid"),   # 01.12: с дыркой под провод (1.5 шага от гнезда)
     ("143_gus_kolco45_TPU", p012_j,       # ремень-кольцо 45 зубьев под вилку (натяг ~1.2 % сам, дальше натяжной ролик); ×2; TPU
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl/gus_kolco45"] * 2, 2, 46), "grid"),
     ("141_gus_pryazhka_test", p012_j,     # пряжка для теста — по одной: направляющие (упор −x заодно; шип 0.8 внизу — под первое дно с узким пазом), заглушка-упор +x, тележка-пряжка, накладка (винт М1.4 × 6); PLA/PETG
