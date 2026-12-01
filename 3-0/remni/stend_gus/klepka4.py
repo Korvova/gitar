@@ -1,0 +1,209 @@
+# -*- coding: utf-8 -*-
+r"""«Клёпка» v8 — тросовый привод (capstan) вместо ремня (01.12.2026, идея владельца). КОНЦЕПТ.
+- На моторе — барабан Ø9 с винтовой канавкой (3 витка, шаг 0.7), на другом конце — свободный ролик Ø9 с канавкой.
+- Трос (плетёнка PE / Dyneema 0.3–0.5): от тележки на барабан — 3 витка, закреплён посередине барабана — на свободный ролик —
+  обратно к тележке. Оба конца — в колодке под центром тележки (узлы в кармашках). Натяжка — салазками мотора.
+- Ход ±21 сохраняется: оси барабана и ролика на ±20.4 (Ø9 + юбки — до ±25.7, гриф 52).
+- Концы троса — КРЕСТОМ (симуляция MuJoCo 01.12: при креплении на «своём» краю колодки точка уходила за ось барабана
+  и трос тянул назад-вниз — тележка не доезжала 3 мм): правая ветвь идёт под колодкой и входит в неё в x = −1.5, левая — в x = +1.5;
+  на всём ходу точки крепления ближе осей (±19.5 < ±20.4), трос от них к барабану горизонтален.
+- Кнопка SMD, крышка на 2 × М1.4, таблетка Ø10 — как 21.33. Короб, дно, салазки, насадка — функции klepka.py с новыми размерами.
+Запуск: ..\..\..\2-0\.venv-b123d\Scripts\python klepka4.py → asm_k4/*.stl; сцена — blender_klepka4.py
+"""
+import math, os
+from build123d import *
+import klepka as k
+import nasadka_demo as nd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+A = os.path.join(HERE, "asm_k4"); os.makedirs(A, exist_ok=True)
+BB, CZ, CY = k.BB, k.CZ, k.CY
+
+# --- барабан и ролик ---
+R_DR = 4.5                                   # барабан Ø9 (по дну канавки ~4.3)
+CORE_W = 3.4                                 # рабочая ширина (3 витка × 0.7 + запас)
+T_FLD, R_FLD = 0.6, R_DR + 0.8               # юбки Ø10.6
+X_R = 20.4                                   # оси ±20.4 → юбки до ±25.7 (гриф 52)
+k.X_R = X_R
+k.W = CORE_W - 0.4                           # чтобы функции klepka (столбик ролика, паз стенки) встали по ширине барабана
+Y_FL = CORE_W / 2 + T_FLD                    # 2.3
+Z_M = k.Z_M
+Z_TOP = Z_M + R_DR                           # верхняя ветвь троса 18.5
+# --- тележка, короб ---
+k.TZ0 = Z_M + R_FLD + 0.2                    # низ тележки над юбками 19.5
+T_CART = 2.5
+k.TZ1 = k.TZ0 + T_CART
+k.TY = 6.2                                   # тележка 8.5 × 12.4 (как 21.33)
+k.RY0 = 4.7                                  # планки 4.7…6.35: между ними и юбками свободно — там свисает провод (y = 4.0)
+k.WEDGE = False                              # без скоса под планками (половинки короба печатаются плашмя)
+k.RZ1 = k.TZ0; k.RZ0 = k.RZ1 - 1.2
+k.LIP0 = k.TY + k.G; k.LIP1 = k.LIP0 + 1.0; k.LIPZ = k.TZ0 + 1.2
+k.PY0 = k.RY0 + 0.4
+k.CAPY0 = k.TY - 0.8; k.CAPZ0 = k.TZ1 + k.G; k.CAPZ1 = k.CAPZ0 + 0.8
+k.Y_PL1 = -Y_FL
+k.Y_PLAT = -(k.LIP0 + k.WALL_T) - 1.0
+k.Y_ROT = k.Y_PLAT - nd.T3 - nd.T_PL3; k.Y_CAP1 = k.Y_ROT - 13.0 - 7.5
+k.SQ_L = (k.Y_PL1 - k.Y_PLAT) + 2 * T_FLD + CORE_W - 0.1
+k.SH_L = (k.Y_PL1 - 0.05) - k.Y_PLAT
+k.SK_Y1 = k.Y_CAP1 + 7.5 - 0.6; k.SK_Y0 = k.Y_CAP1 - 2.5 - 9.0; k.SK_SCR_Y = k.SK_Y0 + 4.5
+TZ0, TZ1, TX, TY = k.TZ0, k.TZ1, k.TX, k.TY
+
+
+def baraban(x, bore=None, square=True):
+    d = CY(R_DR, -CORE_W / 2, CORE_W / 2, x, Z_M)
+    for i in range(5):                                                     # канавка под трос (условно — кольцами шагом 0.7)
+        y = -1.4 + 0.7 * i
+        d -= CY(R_DR + 1, y - 0.22, y + 0.22, x, Z_M) - CY(R_DR - 0.25, y - 1, y + 1, x, Z_M)
+    d += CY(R_FLD, -Y_FL, -CORE_W / 2, x, Z_M) + CY(R_FLD, CORE_W / 2, Y_FL, x, Z_M)
+    d -= CY(0.35, -0.5, 0.5, x, Z_M + R_DR - 1.5) if False else Part()
+    if square:
+        d -= Pos(x, 0, Z_M) * Box(nd.SQ + 2 * nd.SQ_CLR, 30, nd.SQ + 2 * nd.SQ_CLR)
+    if bore:
+        d -= CY(bore, -10, 10, x, Z_M)
+    return d
+
+
+# --- тележка с кнопкой (как 21.33) + колодка троса снизу ---
+BTN_A, BTN_H, BTN_TRAVEL = 5.1, 1.5, 0.25
+POCK_X, POCK_Y = 3.4, 2.7
+Z_BTN0 = TZ0 + 0.9; Z_BTN1 = Z_BTN0 + BTN_H
+R_CAP = 6.2
+Z_CAP0 = k.CAPZ1 + BTN_TRAVEL + 0.12
+CAP_IN = k.CAPY0 - 0.15
+Z_MID0 = Z_BTN1 + 0.02
+SCR = [(0.0, -4.1), (0.0, 4.1)]
+R_BOSS, R_TAP = 1.0, 0.55
+Z_FLOOR1 = max(Z_MID0 + 0.6, k.CAPZ1 + 0.07)
+WASH_R, WASH_H, HEAD_R, HEAD_H = 1.5, 0.3, 1.25, 0.9
+Z_SEAT = Z_FLOOR1 + WASH_H + HEAD_H + BTN_TRAVEL + 0.2
+R_COIN, H_COIN, COIN_SEAT = 5.0, 2.7, 1.0
+Z_CAP1 = Z_SEAT + COIN_SEAT
+X_WIRE, Y_WIRE = -2.2, 4.0                    # провод выходит снизу тележки сбоку и свисает к дну мимо барабана/ролика (их винты до |y| 3.6)
+BLK_X, BLK_Y = 2.5, 1.0                      # колодка троса 5.0 × 2.0 (проходит между юбками барабана, |y| < 1.7)
+Z_BLK0 = Z_TOP + 0.4                         # низ колодки — над барабаном и тросом (0.4)
+Z_CORD = Z_BLK0                              # трос входит в колодку снизу
+X_ANC = 1.5                                  # правая ветвь крепится в x = −1.5, левая — в +1.5 (крестом)
+
+
+def telezhka(xc=0.0):
+    t = BB(xc - TX, xc + TX, -TY, TY, TZ0, TZ1)
+    t -= BB(xc - POCK_X, xc + POCK_X, -POCK_Y, POCK_Y, Z_BTN0, TZ1 + 1)
+    for x, y in SCR:
+        t += CZ(R_BOSS, TZ1 - 0.01, Z_FLOOR1, xc + x, y)
+        t -= CZ(R_TAP, TZ0 + 0.2, Z_FLOOR1 + 1, xc + x, y)
+    blk = BB(xc - BLK_X, xc + BLK_X, -BLK_Y, BLK_Y, Z_BLK0, TZ0 + 0.01)                # колодка
+    blk -= CY(0.4, -BLK_Y - 1, BLK_Y + 1, xc, Z_CORD) if False else Part()
+    for s in (-1, 1):
+        blk -= CZ(0.35, Z_BLK0 - 1, Z_CORD + 1.2, xc - s * X_ANC, s * 0.3)                  # трос входит снизу (правая ветвь — слева, крестом)
+    for s in (-1, 1):
+        blk -= BB(xc + s * 0.4, xc + s * 1.6, -0.6, 0.6, Z_BLK0 + 0.0, TZ0 + 0.02) if False else Part()
+    blk -= BB(xc - 1.6, xc + 1.6, -0.6, 0.6, Z_CORD - 0.6, TZ0 + 0.02)                 # кармашек под узлы концов троса (открыт вверх — в дно гнезда кнопки)
+    t += blk
+    t -= BB(xc + X_WIRE - 0.45, xc + X_WIRE + 0.45, POCK_Y - 0.01, Y_WIRE + 0.45, Z_BTN0, TZ1 + 1)   # выемка от гнезда кнопки к проводу (под крышкой)
+    t -= CZ(0.45, TZ0 - 1, Z_BTN0 + 0.01, xc + X_WIRE, Y_WIRE)                           # провод вниз сквозь тележку
+    return t
+
+
+def kryshka(xc=0.0, dz=0.0):
+    c = CZ(R_CAP, Z_CAP0, Z_CAP1, xc)
+    c += CZ(R_CAP, Z_MID0, Z_CAP0 + 0.01, xc) & BB(xc - 10, xc + 10, -CAP_IN, CAP_IN, Z_MID0, Z_CAP0 + 0.01)
+    c -= CZ(R_COIN + 0.15, Z_SEAT, Z_CAP1 + 1, xc)
+    for x, y in SCR:
+        c -= CZ(R_BOSS + 0.1, Z_MID0 - 1, Z_FLOOR1 + 0.01, xc + x, y)
+        c -= CZ(WASH_R + 0.2, Z_FLOOR1, Z_CAP1 + 1, xc + x, y)
+    c -= CZ(0.6, Z_MID0 - 1, Z_SEAT + 0.01, xc - (R_COIN - 0.3), 0)
+    c -= BB(xc - (R_COIN - 0.3) - 0.6, xc - 3.2, -0.55, 0.55, Z_MID0 - 1, Z_MID0 + 0.6)
+    return Pos(0, 0, dz) * c
+
+
+def knopka(xc=0.0):
+    return BB(xc - BTN_A / 2, xc + BTN_A / 2, -BTN_A / 2, BTN_A / 2, Z_BTN0, Z_BTN1 - 0.5) + CZ(1.25, Z_BTN1 - 0.5, Z_BTN1, xc)
+
+
+def tabletka(xc=0.0):
+    return CZ(R_COIN, Z_SEAT, Z_SEAT + H_COIN, xc)
+
+
+def vinty(xc=0.0):
+    v = Part()
+    for x, y in SCR:
+        v += CZ(WASH_R, Z_FLOOR1, Z_FLOOR1 + WASH_H, xc + x, y) + CZ(HEAD_R, Z_FLOOR1 + WASH_H, Z_FLOOR1 + WASH_H + HEAD_H, xc + x, y)
+        v += CZ(0.7, Z_FLOOR1 + WASH_H - 2.5, Z_FLOOR1 + WASH_H, xc + x, y)
+    return v
+
+
+def provod(xc=0.0):                          # провод: вниз от тележки до дна (петля-запас на ход — у дна)
+    return CZ(0.3, k.T_B + 0.5, TZ0 + 0.5, xc + X_WIRE, Y_WIRE)
+
+
+def tros(xc=0.0, r=0.2):                     # трос: от колодки — к верху барабана, вокруг, нижняя ветвь, вокруг ролика, к колодке
+    def seg(p0, p1):
+        v = Vector(*p1) - Vector(*p0); L = v.length
+        return Pos(*p0) * Solid.make_cylinder(r, L, Plane(origin=(0, 0, 0), z_dir=v.normalized()))
+    def tangent(px, pz, cx, side):           # точка касания с окружности барабана от точки (px, pz), верхняя сторона
+        dx, dz = px - cx, pz - Z_M; d = math.hypot(dx, dz); a = math.atan2(dz, dx); b = math.acos(R_DR / d)
+        t = a - side * b
+        return (cx + R_DR * math.cos(t), 0, Z_M + R_DR * math.sin(t)), t
+    pa = (xc - X_ANC, 0, Z_CORD); pb = (xc + X_ANC, 0, Z_CORD)            # крестом
+    t1, a1 = tangent(pa[0], pa[2], X_R, -1) if pa[0] < X_R + R_DR else tangent(pa[0], pa[2], X_R, -1)
+    t2, a2 = tangent(pb[0], pb[2], -X_R, 1)
+    c = seg(pa, t1) + seg(pb, t2) + seg((X_R, 0, Z_M - R_DR), (-X_R, 0, Z_M - R_DR))
+    for cx, a_from, a_to in ((X_R, -math.pi / 2, a1), (-X_R, a2, 3 * math.pi / 2)):
+        n = 24
+        for i in range(n):
+            u0 = a_from + (a_to - a_from) * i / n; u1 = a_from + (a_to - a_from) * (i + 1) / n
+            c += seg((cx + R_DR * math.cos(u0), 0, Z_M + R_DR * math.sin(u0)), (cx + R_DR * math.cos(u1), 0, Z_M + R_DR * math.sin(u1)))
+    return c
+
+
+def privod():
+    zg = k.Y_PL1 - k.Y_ROT
+    d = {"переходник": k.na_os(nd.perehodnik()), "платформа": k.na_os(nd.platforma(k.SQ_L, k.SH_L, k.SH, 5.5))}
+    z_e = zg + 2 * T_FLD + CORE_W
+    d["фиксатор"] = k.na_os(nd.fiksator(z_e)); d["винт фиксатора"] = k.na_os(nd.vint_pot(z_e))
+    d["винты"] = k.na_os(Part() + [nd.vint3(x, y, nd.T3 - nd.REC3_H) for x, y in nd.HOLES] + [nd.vint3(x, y, nd.T3 + nd.T_PL3 - nd.CB3) for x, y in nd.HOLES3])
+    d["барабан"] = baraban(X_R)
+    return d
+
+
+if __name__ == "__main__":
+    def iv(a, b):
+        try:
+            r = a & b; return 0.0 if r is None else r.volume
+        except Exception:
+            return 0.0
+    pv = privod()
+    stat = {"дно": k.osnova(), "салазки": k.salazki(), "мотор": k.motor(), "ролик": baraban(-X_R, 1.1, False), "короб": k.napravl(), **pv}
+    ok = [{"дно", "мотор"}, {"салазки", "мотор"}, {"дно", "ролик"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"},
+          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}]
+    bad = 0; nm = list(stat)
+    for i in range(len(nm)):
+        for j in range(i + 1, len(nm)):
+            if {nm[i], nm[j]} in ok: continue
+            v = iv(stat[nm[i]], stat[nm[j]])
+            if v > 0.01: bad += 1; print("  %s × %s %.3f" % (nm[i], nm[j], v))
+    for xc in (-21.0, -15, 0, 15, 21.0):
+        mov = {"тележка": telezhka(xc), "крышка": kryshka(xc), "крышка нажата": kryshka(xc, -BTN_TRAVEL), "таблетка": tabletka(xc), "винты М1.4": vinty(xc)}
+        for n, q in stat.items():
+            for m, p in mov.items():
+                v = iv(p, q)
+                if v > 0.01: bad += 1; print("  x=%+.0f %s × %s %.3f" % (xc, m, n, v))
+        pr = provod(xc)
+        for n, q in stat.items():
+            if n == "дно": continue
+            v = iv(pr, q)
+            if v > 0.002: bad += 1; print("  x=%+.0f провод × %s %.3f" % (xc, n, v))
+        tr = tros(xc)
+        for n in ("дно", "короб", "мотор", "салазки", "переходник", "платформа", "фиксатор"):
+            v = iv(tr, stat[n])
+            if v > 0.005: bad += 1; print("  x=%+.0f трос × %s %.3f" % (xc, n, v))
+    if iv(telezhka(21.3), k.napravl()) < 0.01: bad += 1; print("  упоры не держат ход")
+    turns = 42.0 / (2 * math.pi * R_DR)
+    print("КЛЁПКА v8 (трос): %s | ход до упоров ±%.1f, оси ±%.1f, юбки до ±%.2f (гриф 52), низ тележки %.2f, верх таблетки %.2f; "
+          "ход 42 мм = %.2f оборота барабана Ø%.0f" % ("ЧИСТО" if not bad else "%d проблем" % bad, k.PX0 - TX, X_R, X_R + R_FLD, TZ0, Z_SEAT + H_COIN, turns, 2 * R_DR))
+    for n, p in (("osnova", stat["дно"]), ("salazki", stat["салазки"]), ("motor", stat["мотор"]), ("korob", stat["короб"]), ("rolik", stat["ролик"]),
+                 ("baraban", pv["барабан"]), ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty_m2", pv["винты"]),
+                 ("fiksator", pv["фиксатор"] + pv["винт фиксатора"]), ("tel", telezhka(0)), ("kryshka", kryshka(0)), ("knopka", knopka(0)),
+                 ("tabletka", tabletka(0)), ("vinty", vinty(0)), ("tros_0", tros(0)), ("provod", provod(0)), ("tros_p21", tros(21)), ("tros_m21", tros(-21))):
+        export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
+    print("готово")
