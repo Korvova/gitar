@@ -68,7 +68,7 @@ def baraban(x, bore=None, square=True):
 # --- тележка с кнопкой (как 21.33) + колодка троса снизу ---
 BTN_A, BTN_H, BTN_TRAVEL = 5.1, 1.5, 0.25
 POCK_X, POCK_Y = 3.4, 2.7
-Z_BTN0 = TZ0 + 0.9; Z_BTN1 = Z_BTN0 + BTN_H
+Z_BTN0 = TZ0 + 1.3; Z_BTN1 = Z_BTN0 + BTN_H      # 02.12: кнопка выше верха тележки на 0.3 — крышка жмёт её, не касаясь тележки (было 0.9 — крышка врезалась)
 R_CAP = 6.2
 Z_CAP0 = k.CAPZ1 + BTN_TRAVEL + 0.12
 CAP_IN = k.CAPY0 - 0.15
@@ -80,11 +80,20 @@ WASH_R, WASH_H, HEAD_R, HEAD_H = 1.5, 0.3, 1.25, 0.9
 Z_SEAT = Z_FLOOR1 + WASH_H + HEAD_H + BTN_TRAVEL + 0.2
 R_COIN, H_COIN, COIN_SEAT = 5.0, 2.7, 1.0
 Z_CAP1 = Z_SEAT + COIN_SEAT
-X_WIRE, Y_WIRE = -2.2, 4.0                    # провод выходит снизу тележки сбоку и свисает к дну мимо барабана/ролика (их винты до |y| 3.6)
-BLK_X, BLK_Y = 2.5, 1.0                      # колодка троса 5.0 × 2.0 (проходит между юбками барабана, |y| < 1.7)
-Z_BLK0 = Z_TOP + 0.7                         # низ колодки — над перегородкой барабана (0.1)
-Z_CORD = Z_BLK0                              # трос входит в колодку снизу
-X_ANC = 1.5                                  # правая ветвь крепится в x = −1.5, левая — в +1.5 (крестом)
+X_WIRE, Y_WIRE = 2.2, 4.0                     # провод выходит снизу тележки сбоку и свисает к дну мимо барабана/ролика (их винты до |y| 3.6)
+# 02.12 (владелец: «дырка должна быть сквозная»): колодки с кармашком больше нет. Под тележкой два ушка (по одному на конец троса),
+# в каждом — сквозная дырка прямо вверх, ровно над своим отсеком барабана (y = ±1.1), в дно гнезда кнопки: узел — в углублении дна, сверху его закрывает кнопка.
+X_ANC, Y_ANC = 4.5, 1.1                      # 02.12 (владелец: «а чё не дальше?»): крестом на самых краях — в носиках тележки; от барабана в x = −4.5, от ролика в +4.5
+NOSE_X1, NOSE_Y = 5.6, 2.3                   # носики до x = ±5.6, |y| < 2.3 — вокруг углубления под узел ≥ 0.5 (02.12, владелец: стенка была тонкая)
+EAR = 0.6                                    # ушко 1.2 × 1.2
+Z_EAR0 = Z_TOP + 0.3                         # низ ушка над барабаном (0.3) — над перегородкой ушко не ходит (оно в своём отсеке)
+Z_CORD = Z_EAR0
+Y_TOPH = 3.35                                # выход канала наверх — между гнездом кнопки (2.7) и бобышкой винта крышки
+
+
+def _rod(p0, p1, r):
+    v = Vector(*p1) - Vector(*p0)
+    return Pos(*p0) * Solid.make_cylinder(r, v.length, Plane(origin=(0, 0, 0), z_dir=v.normalized()))
 
 
 def telezhka(xc=0.0):
@@ -93,14 +102,13 @@ def telezhka(xc=0.0):
     for x, y in SCR:
         t += CZ(R_BOSS, TZ1 - 0.01, Z_FLOOR1, xc + x, y)
         t -= CZ(R_TAP, TZ0 + 0.2, Z_FLOOR1 + 1, xc + x, y)
-    blk = BB(xc - BLK_X, xc + BLK_X, -BLK_Y, BLK_Y, Z_BLK0, TZ0 + 0.01)                # колодка
-    blk -= CY(0.4, -BLK_Y - 1, BLK_Y + 1, xc, Z_CORD) if False else Part()
-    for s in (-1, 1):
-        blk -= CZ(0.35, Z_BLK0 - 1, Z_CORD + 1.2, xc - s * X_ANC, s * 0.6)                  # трос входит снизу (правая ветвь — слева, крестом)
-    for s in (-1, 1):
-        blk -= BB(xc + s * 0.4, xc + s * 1.6, -0.6, 0.6, Z_BLK0 + 0.0, TZ0 + 0.02) if False else Part()
-    blk -= BB(xc - 1.6, xc + 1.6, -0.6, 0.6, Z_CORD - 0.6, TZ0 + 0.02)                 # кармашек под узлы концов троса (открыт вверх — в дно гнезда кнопки)
-    t += blk
+    for s in (-1, 1):                                                                    # s = +1 правая ветвь (x = −1.5, y = +1.1), −1 левая
+        x, y = xc - s * X_ANC, s * Y_ANC
+        t += BB(x - EAR, x + EAR, y - EAR, y + EAR, Z_EAR0, TZ0 + 0.01)                     # ушко
+        t += BB(xc - s * TX + 0.01 * s, xc - s * NOSE_X1, -NOSE_Y, NOSE_Y, TZ0, TZ1) if False else Part()
+        t += BB(*sorted((xc - s * (TX - 0.01), xc - s * NOSE_X1)), -NOSE_Y, NOSE_Y, TZ0, TZ1)   # носик на торце
+        t -= CZ(0.35, Z_EAR0 - 1, TZ1 + 1, x, y)                                            # прямо вверх над своим отсеком барабана — до верха носика
+        t -= CZ(0.6, TZ1 - 0.8, TZ1 + 1, x, y)                                              # углубление под узел сверху (его накрывает край крышки)
     t -= BB(xc + X_WIRE - 0.45, xc + X_WIRE + 0.45, POCK_Y - 0.01, Y_WIRE + 0.45, Z_BTN0, TZ1 + 1)   # выемка от гнезда кнопки к проводу (под крышкой)
     t -= CZ(0.45, TZ0 - 1, Z_BTN0 + 0.01, xc + X_WIRE, Y_WIRE)                           # провод вниз сквозь тележку
     return t
@@ -146,7 +154,7 @@ def tros(xc=0.0, r=0.2):                     # трос: от колодки —
         dx, dz = px - cx, pz - Z_M; d = math.hypot(dx, dz); a = math.atan2(dz, dx); b = math.acos(R_DR / d)
         t = a - side * b
         return (cx + R_DR * math.cos(t), 0, Z_M + R_DR * math.sin(t)), t
-    pa = (xc - X_ANC, 0, Z_CORD); pb = (xc + X_ANC, 0, Z_CORD)            # крестом
+    pa = (xc - X_ANC, 0, Z_CORD); pb = (xc + X_ANC, 0, Z_CORD)            # крестом (ушки; по y — в своих отсеках)
     t1, a1 = tangent(pa[0], pa[2], X_R, -1) if pa[0] < X_R + R_DR else tangent(pa[0], pa[2], X_R, -1)
     t2, a2 = tangent(pb[0], pb[2], -X_R, 1)
     c = seg(pa, t1) + seg(pb, t2) + seg((X_R, 0, Z_M - R_DR), (-X_R, 0, Z_M - R_DR))
@@ -186,6 +194,13 @@ if __name__ == "__main__":
             if v > 0.01: bad += 1; print("  %s × %s %.3f" % (nm[i], nm[j], v))
     for xc in (-21.0, -15, 0, 15, 21.0):
         mov = {"тележка": telezhka(xc), "крышка": kryshka(xc), "крышка нажата": kryshka(xc, -BTN_TRAVEL), "таблетка": tabletka(xc), "винты М1.4": vinty(xc)}
+        for a_, b_, lim in (("тележка", "крышка", 0.01), ("тележка", "крышка нажата", 0.01), ("крышка", "винты М1.4", 0.01), ("таблетка", "винты М1.4", 0.01)):
+            v = iv(mov[a_], mov[b_])
+            if v > lim: bad += 1; print("  x=%+.0f %s × %s %.3f" % (xc, a_, b_, v))
+        v = iv(knopka(xc), mov["тележка"])
+        if v > 0.01: bad += 1; print("  x=%+.0f кнопка × тележка %.3f" % (xc, v))
+        v = iv(kryshka(xc), knopka(xc)); vp = iv(kryshka(xc, -BTN_TRAVEL), knopka(xc))
+        if v > 0.01 or vp < 0.05: bad += 1; print("  x=%+.0f крышка не жмёт кнопку как надо (покой %.3f, нажата %.3f)" % (xc, v, vp))
         for n, q in stat.items():
             for m, p in mov.items():
                 v = iv(p, q)

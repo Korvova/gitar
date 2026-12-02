@@ -3,7 +3,7 @@ import bpy, os, math, sys, mathutils
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, "asm_k4")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.unit_settings.scale_length = 0.001; sc.unit_settings.length_unit = 'MILLIMETERS'
-X_R, Z_M, R_DR, Z_CORD, BLK_X = 20.2, 14.0, 5.0, 19.7, -1.5      # концы троса крестом: левая ветвь крепится в +1.5, правая в −1.5
+X_R, Z_M, R_DR, Z_CORD, BLK_X = 20.2, 14.0, 5.0, 19.3, -4.5      # концы троса крестом: левая ветвь крепится в +1.5, правая в −1.5
 
 
 def imp(n, name, c, parent=None):
