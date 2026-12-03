@@ -54,6 +54,7 @@ TZ0, TZ1, TX, TY = k.TZ0, k.TZ1, k.TX, k.TY
 
 
 def baraban(x, bore=None, square=True):
+    if square and BAR2: return bar_half(x, -1) + bar_razd(x) + bar_half(x, 1)
     d = CY(R_DR, -CORE_W / 2, CORE_W / 2, x, Z_M)
     d += CY(R_FLD, -Y_FL, -CORE_W / 2, x, Z_M) + CY(R_FLD, CORE_W / 2, Y_FL, x, Z_M)
     if square:                               # перегородка посередине; трос переходит из отсека в отсек через вырез — там его прижимает винт
@@ -66,6 +67,31 @@ def baraban(x, bore=None, square=True):
     if bore:
         d -= CY(bore, -10, 10, x, Z_M)
     return d
+
+
+# 03.12 (владелец, рисунок): БАРАБАН ИЗ ДВУХ ОДИНАКОВЫХ ПОЛОВИНОК + разделитель-диск. Половинка = втулка Ø10 (отсек 1.6) + юбка Ø11.6 × 0.6;
+# во втулке сверху (со стороны разделителя) выемка Ø1.6 до середины отсека, открыта сбоку; из её дна дырка Ø0.7 вдоль оси сквозь юбку;
+# снаружи на краю юбки 2 щели. Нить у каждой половинки своя: с втулки в выемку, в дырку, по наружной стороне юбки через 2 щели, узелок.
+# Сборка на штыке: половинка → разделитель → половинка → фиксатор. Печать: половинка юбкой на стол, разделитель плашмя — без поддержки.
+BAR2 = True
+B2_RH, B2_DH, B2_RP = 4.4, 0.35, 0.8
+B2_YM = T_DIV / 2 + (CORE_W / 2 - T_DIV / 2) / 2
+B2_SL = ((22.0, 0.5, 0.6), (40.0, 0.5, 0.6))           # щели: угол, ширина, глубина
+
+
+def bar_half(x, s):
+    h = CY(R_DR, *sorted((s * T_DIV / 2, s * CORE_W / 2)), x, Z_M) + CY(R_FLD, *sorted((s * CORE_W / 2, s * Y_FL)), x, Z_M)
+    h -= Pos(x, 0, Z_M) * Box(nd.SQ + 2 * nd.SQ_CLR, 30, nd.SQ + 2 * nd.SQ_CLR)
+    h -= CY(B2_RP, *sorted((s * (T_DIV / 2 - 0.1), s * B2_YM)), x + B2_RH, Z_M)
+    h -= CY(B2_DH, *sorted((s * (B2_YM - 0.01), s * (Y_FL + 1))), x + B2_RH, Z_M)
+    for a, w, d in B2_SL:
+        c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+        h -= Pos(x + R_FLD * c, s * (CORE_W / 2 + 0.3), Z_M + R_FLD * sn) * Rot(0, -a, 0) * Box(2 * d, 2, w)
+    return h
+
+
+def bar_razd(x):
+    return CY(R_DR + 0.6, -T_DIV / 2, T_DIV / 2, x, Z_M) - Pos(x, 0, Z_M) * Box(nd.SQ + 2 * nd.SQ_CLR, 30, nd.SQ + 2 * nd.SQ_CLR)
 
 
 # --- тележка с кнопкой (как 21.33) + колодка троса снизу ---
@@ -154,16 +180,29 @@ if REJKA:
     k.napravl = korob_r                      # половинки (k.korob_half) режутся из него же
     _osnova0 = k.osnova
 
-    def osnova_r():                          # дно + столбики под концы планки (по бокам от юбок барабана и ролика |y| ≤ 2.3)
+    # 03.12 (владелец): планка — «перевёрнутый стол»: с каждого конца 2 ножки по бокам от юбок (|y| 2.7…5.0) + перекладина внизу,
+    # перекладина стоит в пазу дна 1.5. Ножки x 24.5…26 (мимо штыка и фиксатора ≥ 0.3); над z 19.85 — только x ≥ 25.3 (там упирается рамка тележки).
+    LEG_X0, LEG_Y0, Z_LB0, Z_LB1 = 24.5, 3.1, k.T_B - 1.5, k.T_B + 3.0
+    Z_WV = 9.7                               # окно под юбки: по бокам от z 9.7, посередине клин до 7.0 (юбки на x ≥ 24.5 — от z 10.1)
+
+    def osnova_r():                          # дно + пазы под перекладины ножек планки
         b = _osnova0()
         for s_ in (-1, 1):
-            for sy in (-1, 1):
-                b += BB(*sorted((s_ * k.PX0, s_ * k.PX1)), *sorted((sy * 2.7, sy * (RAIL_Y - 0.01))), k.T_B - 0.01, Z_RL0)
+            b -= BB(*sorted((s_ * (LEG_X0 - 0.1), s_ * (k.PX1 + 0.1))), -RAIL_Y - 0.1, RAIL_Y + 0.1, Z_LB0, k.T_B + 1)
         return b
     k.osnova = osnova_r
 
-    def rejka():
-        return BB(-k.PX1, k.PX1, -RAIL_Y, RAIL_Y, Z_RL0, Z_RL1)
+    def rejka():                             # планка + 4 ножки + 2 перекладины; печать вверх ногами (планкой на стол)
+        r = BB(-k.PX1, k.PX1, -RAIL_Y, RAIL_Y, Z_RL0, Z_RL1)
+        for s_ in (-1, 1):                   # 03.12 (владелец: перекладина мостом не печатается): торец — стенка с окном под юбку, низ окна клином 45°
+            w = BB(*sorted((s_ * LEG_X0, s_ * k.PX1)), -RAIL_Y, RAIL_Y, Z_LB0, TZ0 - 0.15)           # (вверх ногами клин — «крыша домиком»)
+            w -= BB(*sorted((s_ * (LEG_X0 - 1), s_ * (k.PX1 + 1))), -LEG_Y0, LEG_Y0, Z_WV, TZ0 + 1)
+            w -= Pos(s_ * (LEG_X0 + k.PX1) / 2, 0, Z_WV) * Rot(45, 0, 0) * Box(4, LEG_Y0 * math.sqrt(2), LEG_Y0 * math.sqrt(2))
+            w -= Pos(s_ * LEG_X0, 0, TZ0 - 0.15) * Rot(0, 45, 0) * Box((k.PX0 - LEG_X0) * math.sqrt(2), 12, (k.PX0 - LEG_X0) * math.sqrt(2))   # 03.12 (владелец): уступ под планкой — фаской 45° (печать без поддержки)
+            r += w
+            for sy in (-1, 1):
+                r += BB(*sorted((s_ * k.PX0, s_ * k.PX1)), *sorted((sy * LEG_Y0, sy * RAIL_Y)), TZ0 - 0.16, Z_RL0 + 0.01)
+        return r
 STOJKA = not LID
 if STOJKA:
     Z_CB0 = k.CAPZ1 + 0.3; Z_CB1 = Z_CB0 + 1.2; Z_POST1 = Z_CB0 + 0.8   # накладка над стенками короба 0.3
