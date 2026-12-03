@@ -185,23 +185,26 @@ if REJKA:
     LEG_X0, LEG_Y0, Z_LB0, Z_LB1 = 24.5, 3.1, k.T_B - 1.5, k.T_B + 3.0
     Z_WV = 9.7                               # окно под юбки: по бокам от z 9.7, посередине клин до 7.0 (юбки на x ≥ 24.5 — от z 10.1)
 
-    def osnova_r():                          # дно + пазы под перекладины ножек планки
-        b = _osnova0()
+    def stojki():                            # стойки заодно с дном: стенка 1.5 с окном под юбку (низ окна клином 45°); колонки по бокам окна
+        r = Part()                           # — полной толщины до доски и на 1.0 в её пазы (03.12, владелец: вырез — в тележке, а не в ножках)
         for s_ in (-1, 1):
-            b -= BB(*sorted((s_ * (LEG_X0 - 0.1), s_ * (k.PX1 + 0.1))), -RAIL_Y - 0.1, RAIL_Y + 0.1, Z_LB0, k.T_B + 1)
-        return b
+            w = BB(*sorted((s_ * LEG_X0, s_ * k.PX1)), -RAIL_Y, RAIL_Y, k.T_B - 0.01, Z_RL0 + RN_D)
+            w -= BB(*sorted((s_ * (LEG_X0 - 1), s_ * (k.PX1 + 1))), -LEG_Y0, LEG_Y0, Z_WV, Z_RL1 + 1)
+            w -= Pos(s_ * (LEG_X0 + k.PX1) / 2, 0, Z_WV) * Rot(45, 0, 0) * Box(4, LEG_Y0 * math.sqrt(2), LEG_Y0 * math.sqrt(2))
+            r += w
+        return r
+
+    def osnova_r():                          # дно + стойки под доску
+        return _osnova0() + stojki()
     k.osnova = osnova_r
 
-    def rejka():                             # планка + 4 ножки + 2 перекладины; печать вверх ногами (планкой на стол)
+    RN_D = 1.0                               # 03.12 (владелец): колонки стоек входят на 1.0 в пазы снизу на углах доски — доска не сдвигается
+
+    def rejka():                             # доска 52 × 10 × 2 — отдельно (тележку надевают с торца), лежит на стойках
         r = BB(-k.PX1, k.PX1, -RAIL_Y, RAIL_Y, Z_RL0, Z_RL1)
-        for s_ in (-1, 1):                   # 03.12 (владелец: перекладина мостом не печатается): торец — стенка с окном под юбку, низ окна клином 45°
-            w = BB(*sorted((s_ * LEG_X0, s_ * k.PX1)), -RAIL_Y, RAIL_Y, Z_LB0, TZ0 - 0.15)           # (вверх ногами клин — «крыша домиком»)
-            w -= BB(*sorted((s_ * (LEG_X0 - 1), s_ * (k.PX1 + 1))), -LEG_Y0, LEG_Y0, Z_WV, TZ0 + 1)
-            w -= Pos(s_ * (LEG_X0 + k.PX1) / 2, 0, Z_WV) * Rot(45, 0, 0) * Box(4, LEG_Y0 * math.sqrt(2), LEG_Y0 * math.sqrt(2))
-            w -= Pos(s_ * LEG_X0, 0, TZ0 - 0.15) * Rot(0, 45, 0) * Box((k.PX0 - LEG_X0) * math.sqrt(2), 12, (k.PX0 - LEG_X0) * math.sqrt(2))   # 03.12 (владелец): уступ под планкой — фаской 45° (печать без поддержки)
-            r += w
+        for s_ in (-1, 1):
             for sy in (-1, 1):
-                r += BB(*sorted((s_ * k.PX0, s_ * k.PX1)), *sorted((sy * LEG_Y0, sy * RAIL_Y)), TZ0 - 0.16, Z_RL0 + 0.01)
+                r -= BB(*sorted((s_ * (LEG_X0 - 0.1), s_ * (k.PX1 + 1))), *sorted((sy * (LEG_Y0 - 0.1), sy * (RAIL_Y + 1))), Z_RL0 - 1, Z_RL0 + RN_D)
         return r
 STOJKA = not LID
 if STOJKA:
@@ -225,6 +228,11 @@ def telezhka(xc=0.0):
             t += BB(xc - TX, xc + TX, *sorted((s * (RAIL_Y + 0.15), s * TY)), Z_RB1 - 0.01, Z_RT0 + 0.01)
             x, y = xc - s * X_ANC, s * Y_ANC
             t -= CZ(0.35, TZ0 - 1, Z_RB1 + 1, x, y) + CZ(0.6, Z_RB1 - 0.6, Z_RB1 + 1, x, y)
+            for sy in (-1, 1):               # 03.12 (владелец): вырезы на концах дна рамки — сюда у края хода заходят колонки стоек (1.5 до доски)
+                y0, y1 = sorted((sy * (LEG_Y0 - 0.15), sy * (RAIL_Y + 0.15)))           # потолок выреза «домиком» поперёк (45°) — печать на торце без мостов
+                x0 = xc + s * (TX - (k.PX0 - LEG_X0) - 0.15); x1 = xc + s * (TX + 1); xp = x0 - s * (y1 - y0) / 2
+                f = make_face(Polyline((x1, y0), (x1, y1), (x0, y1), (xp, (y0 + y1) / 2), (x0, y0), close=True))
+                t -= Pos(0, 0, TZ0 - 1) * extrude(f, Z_RB1 + 0.01 - (TZ0 - 1))
         return t + BB(xc - POST_X, xc + POST_X, -POST_Y, POST_Y, Z_RT1 - 0.01, Z_POST1)
     t = BB(xc - TX, xc + TX, -TY, TY, TZ0, TZ1)
     if KNOPKA: t -= BB(xc - POCK_X, xc + POCK_X, -POCK_Y, POCK_Y, Z_BTN0, TZ1 + 1)
