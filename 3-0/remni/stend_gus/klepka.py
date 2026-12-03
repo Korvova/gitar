@@ -142,8 +142,12 @@ SK_EX = 10.25                                # ушки: прорези на x =
 SK_SCR_Y = SK_Y0 + 4.5                       # винты в дне (середина прорезей)
 
 
+LOZHE = True                                 # ложе под стакан мотора (03.12)
+SK_PAZ = True                                # паз в дне под ногу салазок (03.12: у троса — без паза, салазки плоские на дне)
+
+
 def salazki(dy=0.0):
-    zb = T_B - SK_D
+    zb = T_B - SK_D if SK_PAZ else T_B
     s_ = BB(X_R - SK_X, X_R + SK_X, SK_Y0, SK_Y1, zb, Z_M - R_M)                         # нога в пазу; сверху — подкладка под стакан (касается)
     pl = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 2.5, Y_CAP1, T_B, Z_M + 12.0)                # кронштейн за стаканом (вне паза — на дне)
     for a in range(0, 360, 60):                                                            # 6 × М2 на Ø18, потай под головку снаружи
@@ -151,6 +155,9 @@ def salazki(dy=0.0):
         pl -= CY(1.1, Y_CAP1 - 3.5, Y_CAP1 + 1, x, z) + CY(2.0, Y_CAP1 - 3.5, Y_CAP1 - 2.5 + 1.2, x, z)
     pl -= CY(3.0, Y_CAP1 - 3.5, Y_CAP1 + 1, X_R, Z_M)                                      # провода стакана
     s_ += pl
+    if LOZHE:                                                                              # 03.12 (владелец): полукруглое ложе под стакан — от кронштейна до конца стакана (дальше корпус крутится)
+        lz = BB(X_R - 13.5, X_R + 13.5, Y_CAP1 - 0.01, SK_Y1, T_B, Z_M)
+        s_ += lz - CY(R_M + 0.1, Y_CAP1 - 1, SK_Y1 + 1, X_R, Z_M)
     for sx in (-1, 1):                                                                     # ушки на дне по бокам паза, с прорезями
         ear = BB(*sorted((X_R + sx * (SK_X - 0.01), X_R + sx * (SK_EX + 2.25))), SK_Y0, Y_CAP1 - 2.5 + 0.01, T_B, T_B + 3.5)   # ушки лежат на дне
         ear -= BB(X_R + sx * SK_EX - 1.15, X_R + sx * SK_EX + 1.15, SK_SCR_Y - SK_TR - 1.15, SK_SCR_Y + SK_TR + 1.15, zb - 1, T_B + 5)
@@ -161,7 +168,7 @@ def salazki(dy=0.0):
 
 def osnova():
     b = BB(-31.0, 34.5, SK_Y0 - SK_TR - 3.0, LIP0 + WALL_T + 1.5, 0, T_B)
-    b -= BB(X_R - SK_X - SK_G, X_R + SK_X + SK_G, SK_Y0 - SK_TR - SK_G, SK_Y1 + SK_TR + SK_G, T_B - SK_D, T_B + 1)   # паз под салазки мотора
+    if SK_PAZ: b -= BB(X_R - SK_X - SK_G, X_R + SK_X + SK_G, SK_Y0 - SK_TR - SK_G, SK_Y1 + SK_TR + SK_G, T_B - SK_D, T_B + 1)   # паз под салазки мотора
     for sx in (-1, 1):
         b -= CZ(0.85, -1, T_B + 1, X_R + sx * SK_EX, SK_SCR_Y)                               # М2 × 6 саморезом (сквозь ушки салазок)
     YW = LIP0 + WALL_T; g, zp = G_PAZ, T_B - TONG - 0.1                                   # пазы под выступы стенок короба

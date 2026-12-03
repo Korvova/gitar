@@ -11,17 +11,20 @@ import nasadka_demo as nd
 
 OUT = os.path.join(k4.HERE, "stl_k4"); os.makedirs(OUT, exist_ok=True)
 PARTS = {
-    "k4_osnova": (k.osnova(), (0, 0, 0)),                                   # дно с пазом салазок и пазами под короб
-    "k4_salazki": (k.salazki(), (0, 0, 0)),                                 # кронштейн мотора; поддержка под ушки (только от стола)
+    **({"k4_tolkatel": (k4.tolkatel(0), (0, 0, 0))} if k4.KNOPKA else {}),                   # толкатель — только с кнопкой
+    "k4_osnova": (k.osnova(), (0, 0, 0)),                                   # дно ровное (без паза салазок), пазы под короб
+    "k4_salazki": (k.salazki(), (0, 0, 0)),                                 # кронштейн мотора с ложем под стакан; плоский снизу — без поддержки
     "k4_korob_pered": (k.korob_half(1), (-90, 0, 0)),                       # половинки короба плашмя, наружной стенкой на стол
     "k4_korob_zad": (k.korob_half(-1), (90, 0, 0)),
     "k4_perehodnik": (nd.perehodnik(), (0, 0, 0)),
     "k4_platforma": (nd.platforma(k.SQ_L, k.SH_L, k.SH, 5.5), (0, 0, 0)),  # штык 4.6 под барабан
     "k4_baraban": (k4.baraban(0), (90, 0, 0)),                              # осью вверх; перегородка и юбки — нависание 0.6–0.8
     "k4_rolik": (k4.baraban(0, 1.1, False), (90, 0, 0)),                    # свободный ролик на болт М2
-    "k4_telezhka": (k4.telezhka(0), (180, 0, 0)),                           # вверх ногами, поддержка от стола (бобышки ~1 мм)
-    "k4_kryshka": (k4.kryshka(0), (180, 0, 0)),
-    "k4_fiksator": (nd.fiksator(0), (180, 0, 0)),
+    "k4_telezhka": (k4.telezhka(0), (0, 90, 0)),                            # 03.12: тележка-рамка — на торце (тоннель вертикально), без поддержки
+    "k4_nakladka": (k4.nakladka(0), (0, 0, 0)),                             # накладка с бортиками — как стоит (гнездо снизу — мост 4.7)
+    **({"k4_rejka": (k4.rejka(), (0, 0, 0))} if k4.REJKA else {}),                       # 03.12: планка-направляющая 52 × 10 × 2 — плашмя
+    **({"k4_shtorka": (k4.shtorka(), (0, 0, 0))} if k4.SHT else {}),                     # шторка под щелью — только с крышкой короба
+    **({"k4_korob_kryshka": (k4.kryshka_korob(), (180, 0, 0))} if k4.LID else {}),       # крышка короба со щелью 5 — верхом на стол
 }
 for n, (prt, r) in PARTS.items():
     q = Rot(*r) * prt; bb = q.bounding_box()

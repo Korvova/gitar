@@ -117,12 +117,18 @@ def vint3(x, y, z_head, L=6.0):
     return v - Pos(x, y, z_head + HEAD_H) * Box(0.5, 2.6, 1.2)
 
 
+SH_CH = 0.0                                  # фаска на рёбрах уступа штыка (у троса 0.8)
+
+
 def platforma(sq_l=SQ_L, sh_l=0.0, sh=6.0, tip_hole=0.0):   # tip_hole — глубина Ø1.7 в торце штыка под винт фиксатора  # sq_l — длина штыка; sh_l — толстая часть sh × sh у основания: упор, шестерня дальше не идёт (владелец, 30.11)
     z0 = T3
     pl = CZ(R3, z0, z0 + T_PL3) + CZ(REC3_R - 0.15, z0 - 0.6, z0 + 0.01)   # центрирующий поясок в выемку переходника
     for x, y in HOLES3: pl -= CZ(1.1, z0 - 1, z0 + T_PL3 + 1, x, y) + CZ(HEAD_R + 0.2, z0 + T_PL3 - CB3, z0 + T_PL3 + 1, x, y)
     pl += Pos(0, 0, z0 + T_PL3 + sq_l / 2 - 0.01) * Box(SQ, SQ, sq_l)
-    if sh_l: pl += Pos(0, 0, z0 + T_PL3 + sh_l / 2 - 0.01) * Box(sh, sh, sh_l)
+    if sh_l:
+        u = Box(sh, sh, sh_l)
+        if SH_CH: u &= Rot(0, 0, 45) * Box(math.sqrt(2) * (sh - SH_CH), math.sqrt(2) * (sh - SH_CH), sh_l)   # фаска на углах уступа (03.12, владелец: углы близко к стенке)
+        pl += Pos(0, 0, z0 + T_PL3 + sh_l / 2 - 0.01) * u
     if tip_hole: pl -= CZ(0.85, z0 + T_PL3 + sq_l - tip_hole, z0 + T_PL3 + sq_l + 1)
     return pl
 
