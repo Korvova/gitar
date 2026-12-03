@@ -271,6 +271,10 @@ plates = [
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_osnova", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_salazki"], 2, 52, cy=198) +
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_pered", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_zad"], 2, 56, cy=148) +   # короб двумя половинками плашмя; салазки — поддержка под ушки (только от стола)
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/" + n for n in ("kl_perehodnik", "kl_platforma", "kl_ved_shesternya", "kl_svob_rolik_kanavka", "kl_telezhka_btn", "kl_kryshka_btn", "kl_telezhka_btn", "kl_kryshka_btn", "kl_fiksator", "kl_fiksator")], 5, 28, cy=100), "grid"),   # 01.12: тележка с кнопкой и таблеткой + крышка (по 2), свободный ролик с канавкой под провод
+    ("146_tros_stend", p012_j,            # трос (21.35–21.38): полный стенд на одну тележку — размеры не как у 144; салазки и тележка — с поддержкой от стола; PLA/PETG
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_k4/k4_osnova", "C:/App/gitar/3-0/remni/stend_gus/stl_k4/k4_salazki"], 2, 52, cy=198) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_k4/k4_korob_pered", "C:/App/gitar/3-0/remni/stend_gus/stl_k4/k4_korob_zad"], 2, 56, cy=150) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_k4/" + n for n in ("k4_perehodnik", "k4_platforma", "k4_baraban", "k4_rolik", "k4_fiksator", "k4_telezhka", "k4_kryshka", "k4_telezhka", "k4_kryshka", "k4_fiksator")], 5, 28, cy=102), "grid"),
     ("145_klepka_remen_TPU", p012_j,      # «клёпка»: ремень-кольцо 41 зуб, ширина 5, с выступом-гнездом под Т-лапку тележки; ×2; TPU
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_remen_kolco41_dyrka_TPU"] * 2, 2, 50), "grid"),   # 01.12: с дыркой под провод (1.5 шага от гнезда)
     ("143_gus_kolco45_TPU", p012_j,       # ремень-кольцо 45 зубьев под вилку (натяг ~1.2 % сам, дальше натяжной ролик); ×2; TPU
