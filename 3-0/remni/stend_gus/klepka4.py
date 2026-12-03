@@ -160,6 +160,8 @@ if SHT:
 # скользит по ней; над рамкой — шейка между боковыми пластинами (козырьки половинок короба до щели 5 мм), сверху — накладка под палец.
 # Планки под тележкой и кромки короба не нужны. Концы планки — на столбиках дна, сверху их прижимают торцы короба.
 REJKA = True
+TABL, TABL_R, TAB_Y = True, 5.1, 1.0                     # гнездо под вибро-таблетку Ø10 × 2.7 в накладке (Ø10.2)
+KANAL, KN_W, KN_D, KN_Y0, KN_HX = True, 0.6, 1.0, 0.7, 3.1   # кабель-канал под провод кнопки: ширина 0.6 (сопло 0.4), глубина 1.0
 if REJKA:
     RAIL_Y = 5.0                             # планка 10 × 2 (вырез торцов ±5.1 = как пазы дна под торцы)
     Z_RB1 = TZ0 + 1.0                        # дно рамки 1.0 (дырки под нити, углубления под узелки 0.6)
@@ -213,6 +215,7 @@ if STOJKA:
     POST_X, POST_Y = MID_X, CAP_IN           # стойка 7.4 × 10.5 (между козырьками 0.15; носики с узелками открыты)
     if REJKA: POST_X = TX                    # 03.12 (владелец): шейка во всю длину рамки — тележка печатается на торце без поддержки
     BORT_Y = YW + 0.5                        # накладка поперёк 16.9 — шире короба
+    if REJKA: BORT_X1 = 8.25; BORT_X0 = BORT_X1 - 2.0   # 03.12 (владелец): накладка вдоль 16.5 — таблетка между бортиками, выступ целиком в щели
 Y_TOPH = 3.35                                # выход канала наверх — между гнездом кнопки (2.7) и бобышкой винта крышки
 
 
@@ -233,7 +236,14 @@ def telezhka(xc=0.0):
                 x0 = xc + s * (TX - (k.PX0 - LEG_X0) - 0.15); x1 = xc + s * (TX + 1); xp = x0 - s * (y1 - y0) / 2
                 f = make_face(Polyline((x1, y0), (x1, y1), (x0, y1), (xp, (y0 + y1) / 2), (x0, y0), close=True))
                 t -= Pos(0, 0, TZ0 - 1) * extrude(f, Z_RB1 + 0.01 - (TZ0 - 1))
-        return t + BB(xc - POST_X, xc + POST_X, -POST_Y, POST_Y, Z_RT1 - 0.01, Z_POST1)
+        t += BB(xc - POST_X, xc + POST_X, -POST_Y, POST_Y, Z_RT1 - 0.01, Z_POST1)
+        if KANAL:                            # 03.12 (владелец): кабель-канал 0.6 × 1.0 на торце +x (к мотору): вниз по шейке, поперёк по верху рамки, вниз по углу боковой стенки
+            gx0, gx1 = xc + TX - KN_D, xc + TX + 1
+            t -= BB(gx0, gx1, KN_Y0, KN_Y0 + KN_W, Z_RT1 - KN_W, Z_POST1 + 1)                  # по шейке
+            t -= BB(xc + KN_HX - 0.5, gx1, KN_Y0, KN_Y0 + KN_W, Z_POST1 - KN_W, Z_POST1 + 1)  # по верху шейки — от дырки накладки к каналу
+            t -= BB(gx0, gx1, KN_Y0, TY + 1, Z_RT1 - KN_W, Z_RT1 + 0.01)                       # поперёк по верху рамки (в торце)
+            t -= BB(gx0, gx1, TY - KN_W, TY + 1, TZ0 - 1, Z_RT1)                               # вниз по углу боковой стенки
+        return t
     t = BB(xc - TX, xc + TX, -TY, TY, TZ0, TZ1)
     if KNOPKA: t -= BB(xc - POCK_X, xc + POCK_X, -POCK_Y, POCK_Y, Z_BTN0, TZ1 + 1)
     if not KNOPKA and STOJKA:                # стойка между козырьками — под накладку
@@ -306,6 +316,10 @@ def nakladka(xc=0.0, dz=0.0):               # над крышкой короба
     for s in (-1, 1):
         c += BB(*sorted((xc + s * BORT_X0, xc + s * BORT_X1)), -BORT_Y, BORT_Y, Z_CB1 - 0.01, Z_BORT1)
     c -= BB(xc - POST_X - 0.1, xc + POST_X + 0.1, -POST_Y - 0.1, POST_Y + 0.1, Z_CB0 - 1, Z_POST1 + 0.05)
+    if KANAL: c -= CZ(0.5, Z_CB0 - 1, Z_BORT1 + 1, xc + KN_HX, KN_Y0 + KN_W / 2)          # 03.12 (владелец): дырка Ø1.0 — провод кнопки в кабель-канал
+    if TABL:
+        c -= CZ(TABL_R, Z_POST1, Z_BORT1 + 1, xc)                                       # 03.12 (владелец): гнездо Ø10.2 под таблетку — дно = верх шейки
+        c -= BB(xc + 4.0, xc + 12, TAB_Y - 1.6, TAB_Y + 1.6, Z_POST1, Z_BORT1 + 1)             # щель 3.2 под выступ таблетки 3 × 3 × 2 — к мотору, к кабель-каналу
     return Pos(0, 0, dz) * c
 
 
@@ -341,6 +355,7 @@ def knopka(xc=0.0):
 
 
 def tabletka(xc=0.0):
+    if TABL and not VIBRO: return CZ(R_COIN, Z_POST1, Z_POST1 + H_COIN, xc) + BB(xc + R_COIN - 0.2, xc + R_COIN + 3.0, TAB_Y - 1.5, TAB_Y + 1.5, Z_POST1, Z_POST1 + 2.0)
     if not VIBRO: return BB(xc, xc + 0.001, 0, 0.001, 100, 100.001)
     return CZ(R_COIN, Z_SEAT, Z_SEAT + H_COIN, xc)
 
@@ -435,7 +450,7 @@ if __name__ == "__main__":
                  ("baraban", pv["барабан"]), ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty_m2", pv["винты"]),
                  ("fiksator", pv["фиксатор"] + pv["винт фиксатора"]), ("tel", telezhka(0)), ("kryshka", kryshka(0)), ("knopka", knopka(0)),
                  ("tabletka", tabletka(0)), ("vinty", vinty(0)), ("tros_0", tros(0)), ("provod", provod(0)), ("tros_p21", tros(21)), ("tros_m21", tros(-21))):
-        if (n == "tabletka" and not VIBRO) or (n == "vinty" and (LID or not KNOPKA)) or (n in ("knopka", "provod") and not KNOPKA) or p is None:
+        if (n == "tabletka" and not (VIBRO or TABL)) or (n == "vinty" and (LID or not KNOPKA)) or (n in ("knopka", "provod") and not KNOPKA) or p is None:
             if os.path.exists(os.path.join(A, n + ".stl")): os.remove(os.path.join(A, n + ".stl"))
             continue
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
