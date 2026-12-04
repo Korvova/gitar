@@ -204,6 +204,31 @@ if SHT:
 # скользит по ней; над рамкой — шейка между боковыми пластинами (козырьки половинок короба до щели 5 мм), сверху — накладка под палец.
 # Планки под тележкой и кромки короба не нужны. Концы планки — на столбиках дна, сверху их прижимают торцы короба.
 REJKA = True
+# 04.12 (владелец: «пора шестерёнку делать полой — через неё пойдёт штык другого мотора»): свободный ролик — ПОЛЫЙ, крутится на неподвижной трубке;
+# столбик — отдельный блок в пазу дна (клей или 2 × М2 снизу), паз задней стенки короба под него шире.
+ROLIK_POLY = True
+# 04.12 вечер (владелец: «сквозь неё пойдёт штык другого мотора — диаметр как можно шире, для жёсткости»): трубка ЗАОДНО со столбиком
+# (печать задней гранью на стол, трубка вверх — без поддержки), сквозь всё — дырка Ø5.7 под штык Ø5.4 (жёстче Ø4.2 на кручение в 2.7×).
+# Предел — ролик Ø10: стенка ролика 1.2 (3 линии), стенка трубки 0.8 (2 линии).
+TB_RI, TB_RO, R_SV = 2.85, 3.65, 3.8         # трубка: внутри Ø5.7 (штык Ø5.4, зазор 0.15), снаружи Ø7.3; отверстие ролика Ø7.6
+POST_HX, POST_Z1 = 4.1, Z_M + 4.2            # столбик ролика: x ±4.1 (до стойки доски 0.2), верх 18.2 (тележка над ним с 20.0); стенка у дырки 1.25
+POST_Y0, POST_Y1 = -8.6, -(k.W / 2 + 0.4 + k.T_FL + 0.3)   # как в klepka.osnova: от −8.6 до −3.0
+TB_END = Y_FL                                # трубка вровень с передним торцом ролика
+# 04.12 вечер (владелец): кольцо-стопор убрано; ролик держит ПЕРЕДНИЙ СТОЛБИК — такой же блок в пазу дна спереди ролика (зазор 0.15),
+# сквозь него дырка под штык (дальше — к соседней струне). Короб на ролик не опирается (владелец: «может, и без короба, его — в конце»),
+# в его передней стенке только дырка под штык.
+PF_Y0, PF_Y1, PF_HOLE = Y_FL + 0.15, k.LIP0 - 0.3, 3.0   # передний столбик y 2.65…6.05 (до стенки короба 0.3, паз — мимо паза стенки), дырка Ø6
+
+
+def korob_dyrka():                           # дырка под штык в передней стенке короба — капля острием вверх (короб печатается вверх ногами)
+    return Pos(-X_R, (k.LIP0 + k.LIP0 + k.WALL_T) / 2, Z_M) * Rot(0, 0, 90) * kaplya(None, PF_HOLE, k.WALL_T + 2)
+
+
+def rolik(x=-X_R):
+    return baraban(x, R_SV if ROLIK_POLY else 1.1, False)
+
+
+UGOL = False                                 # уголки-стойки (включаются внутри блока REJKA)
 TABL, TABL_R, TAB_Y = True, 5.1, 1.0                     # гнездо под вибро-таблетку Ø10 × 2.7 в накладке (Ø10.2)
 KANAL, KN_W, KN_D, KN_Y0, KN_HX = True, 0.6, 1.0, 0.7, 3.1   # кабель-канал под провод кнопки: ширина 0.6 (сопло 0.4), глубина 1.0
 if REJKA:
@@ -220,10 +245,14 @@ if REJKA:
             r += BB(-k.PX1, k.PX1, *sorted((s_ * k.LIP0, s_ * YW_)), k.T_B - k.TONG, k.CAPZ1)
             r += BB(-k.PX1, k.PX1, *sorted((s_ * k.CAPY0, s_ * (k.LIP0 + 0.01))), k.CAPZ0, k.CAPZ1)
             r += BB(*sorted((s_ * k.PX0, s_ * k.PX1)), -YW_, YW_, k.T_B - k.TONG, k.CAPZ1) - BB(*sorted((s_ * (k.PX0 - 1), s_ * (k.PX1 + 1))), -RAIL_Y - 0.1, RAIL_Y + 0.1, 0, Z_RL1)
-        for x, w in ((X_R, k.SH * math.sqrt(2) + 0.9), (-X_R, 5.0 + 0.8)):
+        for x, w in ((X_R, k.SH * math.sqrt(2) + 0.9), (-X_R, (2 * POST_HX if ROLIK_POLY else 5.0) + 0.8)):
             r -= BB(x - w / 2, x + w / 2, -YW_ - 1, -k.LIP0 + 0.01, k.T_B - k.TONG - 1, Z_M + 4.6)
         return r
-    k.napravl = korob_r                      # половинки (k.korob_half) режутся из него же
+    def korob_r2():                          # 04.12: в передней стенке — дырка под штык соседнего мотора
+        r = korob_r()
+        if ROLIK_POLY: r = r - korob_dyrka()
+        return r
+    k.napravl = korob_r2                     # половинки (k.korob_half) режутся из него же
     _osnova0 = k.osnova
 
     # 03.12 (владелец): планка — «перевёрнутый стол»: с каждого конца 2 ножки по бокам от юбок (|y| 2.7…5.0) + перекладина внизу,
@@ -240,8 +269,66 @@ if REJKA:
             r += w
         return r
 
-    def osnova_r():                          # дно + стойки под доску
-        return _osnova0() + stojki()
+    # 04.12 (владелец): стойки — ОТДЕЛЬНЫЕ УГОЛКИ: стенка как была + лапка внутрь, лапка сидит в пазу дна (клей или 2 × М2 снизу).
+    # Лапка ±2.6 по y — мимо столбика свободного ролика (он с y −3.0); уголки одинаковые (повёрнуты на 180°) — печать одной деталью × 2.
+    UGOL = True
+    UG_LEN, UG_W, UG_T, UG_D, UG_G = 7.5, 2.45, 2.5, 1.0, 0.15   # 04.12: ширина ±2.45 (было 2.6) — до переднего столбика ролика 0.2   # лапка от наружного края 7.5 внутрь, ширина ±2.6, толщина 2.5, в пазу 1.0, зазор паза 0.15
+    UG_SCR = (k.PX1 - 3.0, k.PX1 - 6.0)                         # винты М2 × 4 потай снизу дна — в лапку (мимо стенки)
+
+    def ugolok(s_):
+        u = stojki() & BB(*sorted((0, s_ * 40)), -20, 20, k.T_B, 40)       # стенка стоит на дне (стойки начинались на 0.01 ниже)
+        u += BB(*sorted((s_ * (k.PX1 - UG_LEN), s_ * k.PX1)), -UG_W, UG_W, k.T_B - UG_D, k.T_B - UG_D + UG_T)
+        for x in UG_SCR: u -= CZ(0.85, k.T_B - UG_D - 1, k.T_B + UG_T + 1, s_ * x)
+        return u
+
+    def ugolki():
+        return ugolok(-1) + ugolok(1)
+
+    PB_SCR = ((-X_R - 2.6, -4.4), (-X_R + 2.6, -4.4))   # винты М2 × 4 потай снизу в блок столбика (мимо паза задней стенки)
+    PF_SCR = ((-X_R - 2.6, 4.4), (-X_R + 2.6, 4.4))     # и в передний столбик
+    PF_TX, PF_TY0, PF_TY1 = 3.6, 3.2, 5.8                # шип переднего столбика в паз дна: между пазами — лапки уголка и стенки короба — 0.45 / 0.3
+
+    def stolbik_pered():                     # передний столбик-стопор ролика: в пазу дна 1.0, сквозь — дырка Ø6 под штык; печать на боку
+        t = BB(-X_R - POST_HX, -X_R + POST_HX, PF_Y0, PF_Y1, k.T_B, POST_Z1) + BB(-X_R - PF_TX, -X_R + PF_TX, PF_TY0, PF_TY1, k.T_B - UG_D, k.T_B + 0.01)   # + шип в паз
+        t -= CY(PF_HOLE, PF_Y0 - 1, PF_Y1 + 1, -X_R, Z_M)
+        for x, y in PF_SCR: t -= CZ(0.85, k.T_B - UG_D - 1, 4.2, x, y)
+        return t
+
+    def stolbik():                           # блок столбика с трубкой: стоит в пазу дна 1.0, сквозь — дырка Ø5.7 под штык
+        t = BB(-X_R - POST_HX, -X_R + POST_HX, POST_Y0, POST_Y1, k.T_B - UG_D, POST_Z1) + CY(TB_RO, POST_Y1 - 0.01, TB_END, -X_R, Z_M)   # + трубка заодно
+        t -= CY(TB_RI, POST_Y0 - 1, TB_END + 1, -X_R, Z_M)                                    # сквозная дырка под штык соседнего мотора
+        for x, y in PB_SCR: t -= CZ(0.85, k.T_B - UG_D - 1, 4.2, x, y)
+        return t
+
+    def vinty_st():
+        v = Part()
+        for x, y in PB_SCR + PF_SCR:
+            v += Pos(x, y, 0) * Cone(1.9, 1.0, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)) + CZ(1.0, 0.89, 4.0, x, y)
+            v -= Pos(x, y, 0) * Box(0.5, 2.6, 1.0)
+        return v
+
+    def vinty_ug():                          # потайные М2 × 4 снизу: головка вровень с низом дна
+        v = Part()
+        for s_ in (-1, 1):
+            for x in UG_SCR:
+                v += Pos(s_ * x, 0, 0) * Cone(1.9, 1.0, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)) + CZ(1.0, 0.89, 4.0, s_ * x)
+                v -= Pos(s_ * x, 0, 0) * Box(0.5, 2.6, 1.0)
+        return v
+
+    def osnova_r():                          # дно + стойки под доску (с уголками — дно с пазами под лапки)
+        b = _osnova0()
+        if ROLIK_POLY:                       # 04.12 (владелец): столбик — ОТДЕЛЬНЫЙ блок (печать на боку — дырка круглая), в дне паз под него
+            b -= BB(-X_R - 2.6, -X_R + 2.6, POST_Y0 - 0.1, POST_Y1 + 0.1, k.T_B, POST_Z1 + 1)               # старый столбик klepka.osnova
+            b -= BB(-X_R - POST_HX - UG_G, -X_R + POST_HX + UG_G, POST_Y0 - UG_G, POST_Y1 + UG_G, k.T_B - UG_D, k.T_B + 1)
+            b -= BB(-X_R - PF_TX - UG_G, -X_R + PF_TX + UG_G, PF_TY0 - UG_G, PF_TY1 + UG_G, k.T_B - UG_D, k.T_B + 1)   # паз под шип переднего
+            for x, y in PB_SCR + PF_SCR:
+                b -= CZ(1.1, -1, k.T_B, x, y) + Pos(x, y, -0.01) * Cone(2.0, 1.1, 0.92, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        if not UGOL: return b + stojki()
+        for s_ in (-1, 1):
+            b -= BB(*sorted((s_ * (k.PX1 - UG_LEN - UG_G), s_ * (k.PX1 + UG_G))), -UG_W - UG_G, UG_W + UG_G, k.T_B - UG_D, k.T_B + 1)
+            for x in UG_SCR:
+                b -= CZ(1.1, -1, k.T_B, s_ * x) + Pos(s_ * x, 0, -0.01) * Cone(2.0, 1.1, 0.92, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        return b
     k.osnova = osnova_r
 
     RN_D = 1.0                               # 03.12 (владелец): колонки стоек входят на 1.0 в пазы снизу на углах доски — доска не сдвигается
@@ -459,9 +546,9 @@ if __name__ == "__main__":
         except Exception:
             return 0.0
     pv = privod()
-    stat = {"дно": k.osnova(), "салазки": k.salazki(), "мотор": k.motor(), "ролик": baraban(-X_R, 1.1, False), "короб": k.napravl(), **({"крышка короба": kryshka_korob()} if LID else {}), **({"шторка": shtorka()} if SHT else {}), **({"планка": rejka()} if REJKA else {}), **pv}
+    stat = {"дно": k.osnova(), "салазки": k.salazki(), "мотор": k.motor(), "ролик": rolik(), **({"столбик": stolbik(), "столбик передний": stolbik_pered(), "винты столбика": vinty_st()} if ROLIK_POLY else {}), "короб": k.napravl(), **({"крышка короба": kryshka_korob()} if LID else {}), **({"шторка": shtorka()} if SHT else {}), **({"планка": rejka()} if REJKA else {}), **({"уголки": ugolki(), "винты уголков": vinty_ug()} if UGOL else {}), **pv}
     ok = [{"дно", "мотор"}, {"салазки", "мотор"}, {"дно", "ролик"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"},
-          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}, {"платформа", "винты нити"}]
+          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}, {"платформа", "винты нити"}, {"дно", "винты уголков"}, {"уголки", "винты уголков"}, {"дно", "винты столбика"}, {"столбик", "винты столбика"}, {"столбик передний", "винты столбика"}]
     bad = 0; nm = list(stat)
     for i in range(len(nm)):
         for j in range(i + 1, len(nm)):
@@ -495,7 +582,7 @@ if __name__ == "__main__":
     turns = 42.0 / (2 * math.pi * R_DR)
     print("КЛЁПКА v8 (трос): %s | ход до упоров ±%.1f, оси ±%.1f, юбки до ±%.2f (гриф 52), низ тележки %.2f, верх %s %.2f; "
           "ход 42 мм = %.2f оборота барабана Ø%.0f" % ("ЧИСТО" if not bad else "%d проблем" % bad, k.PX0 - TX, X_R, X_R + R_FLD, TZ0, "таблетки" if VIBRO else "бортиков", Z_SEAT + H_COIN if VIBRO else Z_BORT1, turns, 2 * R_DR))
-    for n, p in (("osnova", stat["дно"]), ("salazki", stat["салазки"]), ("motor", stat["мотор"]), ("korob", stat["короб"]), ("korob_kryshka", kryshka_korob() if LID else None), ("shtorka", shtorka() if SHT else None), ("rejka", rejka() if REJKA else None), ("rolik", stat["ролик"]),
+    for n, p in (("osnova", stat["дно"]), ("salazki", stat["салазки"]), ("motor", stat["мотор"]), ("korob", stat["короб"]), ("korob_kryshka", kryshka_korob() if LID else None), ("shtorka", shtorka() if SHT else None), ("rejka", rejka() if REJKA else None), ("ugolki", ugolki() if UGOL else None), ("vinty_ug", vinty_ug() if UGOL else None), ("rolik", stat["ролик"]),  ("stolbik", stat.get("столбик")), ("stolbik_p", stat.get("столбик передний")), ("vinty_st", stat.get("винты столбика")),
                  ("baraban", pv.get("барабан")), ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty_m2", pv["винты"]), ("vinty_niti", pv.get("винты нити")),
                  ("fiksator", pv["фиксатор"] + pv["винт фиксатора"] if "фиксатор" in pv else None), ("tel", telezhka(0)), ("kryshka", kryshka(0)), ("knopka", knopka(0)),
                  ("tabletka", tabletka(0)), ("vinty", vinty(0)), ("tros_0", tros(0)), ("provod", provod(0)), ("tros_p21", tros(21)), ("tros_m21", tros(-21))):
