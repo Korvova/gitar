@@ -95,6 +95,49 @@ def bar_razd(x):
     return CY(R_DR + 0.6, -T_DIV / 2, T_DIV / 2, x, Z_M) - Pos(x, 0, Z_M) * Box(nd.SQ + 2 * nd.SQ_CLR, 30, nd.SQ + 2 * nd.SQ_CLR)
 
 
+# 04.12 (владелец: «штык сразу шестернёй»): БАРАБАН ЗАОДНО С ПЛАТФОРМОЙ — без половинок, разделителя, фиксатора и винта.
+# Печать платформой на стол, штык вверх: под ближней юбкой шейка Ø8.2 + скос 45° (полочка 1.3); разделитель и дальняя юбка — полочки 0.6/0.8.
+# По центру каждого отсека — сквозная радиальная дырка-КАПЛЯ Ø0.9 (острие вверх, к торцу штыка): ось горизонтальна при печати — без поддержки.
+# Нить у каждого отсека своя: продеть сквозь дырку, узелок с другой стороны (или капля клея).
+SHTYK_BAR = True
+KAP_R = 0.45                                  # дырка Ø0.9 под трос 0.4
+
+
+def kaplya(zc, r=KAP_R, L=2 * R_DR + 2):     # капля вдоль x (координаты насадки: ось штыка — z), острие к +z
+    return Rot(0, 90, 0) * Cylinder(r, L) + Pos(0, 0, r / math.sqrt(2)) * Rot(45, 0, 0) * Box(L, r, r) if zc is None else Pos(0, 0, zc) * kaplya(None, r, L)
+
+
+def platforma_bar():
+    """платформа + штык + барабан одной деталью (координаты насадки: торец ротора z = 0, штык вдоль +z)"""
+    zc = lambda y: y - k.Y_ROT
+    p = nd.platforma(k.SQ_L, k.SH_L, k.SH, 0.0)
+    p += CZ(R_DR, zc(-CORE_W / 2), zc(CORE_W / 2)) + CZ(R_DR + 0.6, zc(-T_DIV / 2), zc(T_DIV / 2))
+    p += CZ(R_FLD, zc(-Y_FL), zc(-CORE_W / 2) + 0.01) + CZ(R_FLD, zc(CORE_W / 2) - 0.01, zc(Y_FL))
+    # под юбкой: стойка доски (x ≥ 24.5, |y| ≥ 3.1) не даёт конус 45° во всю юбку → шейка Ø8.2 от платформы до y −2.9 (зазор до стойки 0.2)
+    # + скос 45° юбки на последних 0.4; остаётся кольцевая полочка 1.3 мм (нижняя сторона нерабочая)
+    y_c = -(3.1 - 0.2); rc = 24.5 - X_R - 0.2; r0 = R_FLD - (-Y_FL - y_c)
+    p += CZ(rc, zc(k.Y_PLAT) - 0.01, zc(y_c) + 0.01)
+    p += Pos(0, 0, zc(y_c)) * Cone(r0, R_FLD, zc(-Y_FL) - zc(y_c) + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for s in (-1, 1):                        # 04.12 (владелец): капли под 90° друг к другу — длинный винт к дальнему отсеку не цепляет чужую нить
+        p -= kaplya(zc(s * B2_YM)) if s > 0 else Rot(0, 0, 90) * kaplya(zc(s * B2_YM))
+    for (x, y), L in VN:                     # 04.12 (владелец): винты М2 с торца вдоль оси, каждый поперёк своей капли — зажимают нить
+        z1 = zc(Y_FL)
+        p -= CZ(0.85, z1 - L - 0.1, z1 + 1, x, y) + Pos(x, y, z1 - 0.9) * Cone(1.1, 2.0, 0.91, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return p
+
+
+VN_R = 2.8                                   # винты на r 2.8: потай Ø3.8 под 90° не сливаются (между головками 0.1); головки вровень с торцом — стойке не мешают
+VN = (((VN_R, 0.0), 4.0), ((0.0, VN_R), 6.0))   # (x, y) в координатах насадки, длина: М2 × 4 — в ближний к торцу отсек (капля вдоль x), М2 × 6 — в дальний (капля вдоль y)
+
+
+def vinty_niti():                            # потайные М2 (DIN 965) вровень с торцом барабана
+    z1 = Y_FL - k.Y_ROT; v = Part()
+    for (x, y), L in VN:
+        v += Pos(x, y, z1 - 0.9) * Cone(1.0, 1.9, 0.9, align=(Align.CENTER, Align.CENTER, Align.MIN)) + CZ(1.0, z1 - L, z1 - 0.89, x, y)
+        v -= Pos(x, y, z1) * Rot(0, 0, 90 if x == 0 else 0) * Box(0.5, 2.6, 1.0)
+    return v
+
+
 # --- тележка с кнопкой (как 21.33) + колодка троса снизу ---
 BTN_A, BTN_H, BTN_TRAVEL = 5.1, 1.5, 0.25
 POCK_X, POCK_Y = 3.4, 2.7
@@ -169,7 +212,7 @@ if REJKA:
     Z_RL0 = Z_RB1 + 0.5; Z_RL1 = Z_RL0 + 2.0  # планка; под ней 0.5 — место узелкам
     Z_RT0 = Z_RL1 + 0.15; Z_RT1 = Z_RT0 + 0.6  # верх рамки
     k.CAPZ0 = Z_RT1 + 0.15; k.CAPZ1 = k.CAPZ0 + 0.8   # боковые пластины (козырьки) над рамкой
-    X_ANC = 3.5                              # дырки под нити — в дне рамки (рамка ±4.25)
+    X_ANC = 2.6                              # дырки под нити — в дне рамки (рамка ±4.25); 04.12 (владелец: у края хлипко) 3.5 → 2.6: от углубления до края 1.05
 
     def korob_r():                           # стенки до дна + боковые пластины до щели 5 + торцы (снизу вырез над планкой — стоят верхом на её концах)
         YW_ = k.LIP0 + k.WALL_T; r = Part()
@@ -398,6 +441,10 @@ def tros(xc=0.0, r=0.2):                     # трос: от колодки —
 def privod():
     zg = k.Y_PL1 - k.Y_ROT
     d = {"переходник": k.na_os(nd.perehodnik()), "платформа": k.na_os(nd.platforma(k.SQ_L, k.SH_L, k.SH, 5.5))}
+    if SHTYK_BAR:                            # 04.12: барабан заодно с платформой — фиксатора и винта нет
+        d["платформа"] = k.na_os(platforma_bar()); d["винты нити"] = k.na_os(vinty_niti())
+        d["винты"] = k.na_os(Part() + [nd.vint3(x, y, nd.T3 - nd.REC3_H) for x, y in nd.HOLES] + [nd.vint3(x, y, nd.T3 + nd.T_PL3 - nd.CB3) for x, y in nd.HOLES3])
+        return d
     z_e = zg + 2 * T_FLD + CORE_W
     d["фиксатор"] = k.na_os(nd.fiksator(z_e)); d["винт фиксатора"] = k.na_os(nd.vint_pot(z_e))
     d["винты"] = k.na_os(Part() + [nd.vint3(x, y, nd.T3 - nd.REC3_H) for x, y in nd.HOLES] + [nd.vint3(x, y, nd.T3 + nd.T_PL3 - nd.CB3) for x, y in nd.HOLES3])
@@ -414,7 +461,7 @@ if __name__ == "__main__":
     pv = privod()
     stat = {"дно": k.osnova(), "салазки": k.salazki(), "мотор": k.motor(), "ролик": baraban(-X_R, 1.1, False), "короб": k.napravl(), **({"крышка короба": kryshka_korob()} if LID else {}), **({"шторка": shtorka()} if SHT else {}), **({"планка": rejka()} if REJKA else {}), **pv}
     ok = [{"дно", "мотор"}, {"салазки", "мотор"}, {"дно", "ролик"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"},
-          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}]
+          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}, {"платформа", "винты нити"}]
     bad = 0; nm = list(stat)
     for i in range(len(nm)):
         for j in range(i + 1, len(nm)):
@@ -441,6 +488,7 @@ if __name__ == "__main__":
             if v > 0.002: bad += 1; print("  x=%+.0f провод × %s %.3f" % (xc, n, v))
         tr = tros(xc)
         for n in ("дно", "короб", "мотор", "салазки", "переходник", "платформа", "фиксатор"):
+            if n not in stat or (SHTYK_BAR and n == "платформа"): continue   # трос нарисован по y = 0 — на барабане платформы он схематичен
             v = iv(tr, stat[n])
             if v > 0.005: bad += 1; print("  x=%+.0f трос × %s %.3f" % (xc, n, v))
     if iv(telezhka(21.3), k.napravl()) < 0.01: bad += 1; print("  упоры не держат ход")
@@ -448,8 +496,8 @@ if __name__ == "__main__":
     print("КЛЁПКА v8 (трос): %s | ход до упоров ±%.1f, оси ±%.1f, юбки до ±%.2f (гриф 52), низ тележки %.2f, верх %s %.2f; "
           "ход 42 мм = %.2f оборота барабана Ø%.0f" % ("ЧИСТО" if not bad else "%d проблем" % bad, k.PX0 - TX, X_R, X_R + R_FLD, TZ0, "таблетки" if VIBRO else "бортиков", Z_SEAT + H_COIN if VIBRO else Z_BORT1, turns, 2 * R_DR))
     for n, p in (("osnova", stat["дно"]), ("salazki", stat["салазки"]), ("motor", stat["мотор"]), ("korob", stat["короб"]), ("korob_kryshka", kryshka_korob() if LID else None), ("shtorka", shtorka() if SHT else None), ("rejka", rejka() if REJKA else None), ("rolik", stat["ролик"]),
-                 ("baraban", pv["барабан"]), ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty_m2", pv["винты"]),
-                 ("fiksator", pv["фиксатор"] + pv["винт фиксатора"]), ("tel", telezhka(0)), ("kryshka", kryshka(0)), ("knopka", knopka(0)),
+                 ("baraban", pv.get("барабан")), ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty_m2", pv["винты"]), ("vinty_niti", pv.get("винты нити")),
+                 ("fiksator", pv["фиксатор"] + pv["винт фиксатора"] if "фиксатор" in pv else None), ("tel", telezhka(0)), ("kryshka", kryshka(0)), ("knopka", knopka(0)),
                  ("tabletka", tabletka(0)), ("vinty", vinty(0)), ("tros_0", tros(0)), ("provod", provod(0)), ("tros_p21", tros(21)), ("tros_m21", tros(-21))):
         if (n == "tabletka" and not (VIBRO or TABL)) or (n == "vinty" and (LID or not KNOPKA)) or (n in ("knopka", "provod") and not KNOPKA) or p is None:
             if os.path.exists(os.path.join(A, n + ".stl")): os.remove(os.path.join(A, n + ".stl"))

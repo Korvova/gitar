@@ -7,6 +7,7 @@ X_R, Z_M, R_DR, Z_CORD, BLK_X = 20.2, 14.0, 5.0, 19.3, -4.5      # концы т
 
 
 def imp(n, name, c, parent=None):
+    if name in bpy.data.objects: return None
     if not os.path.exists(os.path.join(A, n + ".stl")): return None
     bpy.ops.wm.stl_import(filepath=os.path.join(A, n + ".stl")); o = bpy.context.selected_objects[0]; o.name = name
     m = bpy.data.materials.new(name); m.diffuse_color = c; o.data.materials.append(m)
@@ -26,9 +27,11 @@ imp("rejka", "доска (тележка-рамка скользит по ней
 imp("korob_kryshka", "крышка короба: щель 5 мм (скрыть — H)", (0.55, 0.56, 0.6, 1))
 imp("shtorka", "шторка под щелью (сквозь кольцо толкателя)", (0.1, 0.55, 0.2, 1))
 rl = axis(imp("rolik", "свободный ролик Ø9 с канавкой", (0.85, 0.85, 0.87, 1)), -X_R)
-dr = axis(imp("baraban", "барабан: 2 половинки + разделитель (нить у каждой своя, узелок снаружи юбки)", (0.95, 0.8, 0.2, 1)), X_R)
-for f, nm, c in (("perehodnik", "переходник Ø22", (0.3, 0.55, 0.95, 1)), ("platforma", "платформа со штыком", (0.2, 0.75, 0.4, 1)),
-                 ("vinty_m2", "винты М2 × 6", (0.8, 0.8, 0.82, 1)), ("fiksator", "фиксатор", (0.85, 0.3, 0.25, 1))):
+dr = imp("baraban", "барабан: 2 половинки + разделитель (нить у каждой своя, узелок снаружи юбки)", (0.95, 0.8, 0.2, 1))
+pl_nm = "платформа со штыком" if dr else "платформа + барабан одной деталью (2 капли под нить, под 90°)"
+dr = axis(dr or imp("platforma", pl_nm, (0.95, 0.8, 0.2, 1)), X_R)
+for f, nm, c in (("perehodnik", "переходник Ø22", (0.3, 0.55, 0.95, 1)), ("platforma", pl_nm, (0.2, 0.75, 0.4, 1)),
+                 ("vinty_m2", "винты М2 × 6", (0.8, 0.8, 0.82, 1)), ("vinty_niti", "винты М2 потай × 4 и × 6 — зажим нити (с торца барабана)", (0.8, 0.8, 0.82, 1)), ("fiksator", "фиксатор", (0.85, 0.3, 0.25, 1))):
     imp(f, nm, c, dr)
 t = imp("tel", "тележка-рамка на планке + шейка", (0.1, 0.62, 0.2, 1))
 for f, nm, c in (("kryshka", "толкатель-кольцо вокруг шторки + накладка с бортиками", (0.2, 0.75, 0.4, 1)), ("knopka", "кнопка SMD", (0.15, 0.15, 0.15, 1)),
