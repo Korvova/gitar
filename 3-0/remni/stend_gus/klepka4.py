@@ -31,7 +31,10 @@ Y_FL = CORE_W / 2 + T_FLD                    # 2.3
 Z_M = k.Z_M
 Z_TOP = Z_M + R_DR                           # верхняя ветвь троса 18.5
 # --- тележка, короб ---
-k.TZ0 = Z_M + R_FLD + 0.2                    # низ тележки над юбками 19.5
+# 04.12 (владелец): КЛАВИША — в середине доски мини-кнопка SMD 5.1 × 5.1 × 1.5, сверху на доске лежит планка во всю длину (как клавиша пианино);
+# тележка давит на планку в любом месте → планка прогибается → кнопка. Провод — от неподвижной доски. Тележка при нажатии опускается — над юбками 0.8.
+KLAVISHA = False                             # 04.12 (владелец): пока без кнопки — провод из середины доски мешает нижней планке рамки тележки; вернуться позже
+k.TZ0 = Z_M + R_FLD + (0.8 if KLAVISHA else 0.2)   # низ тележки над юбками (с клавишей 0.8: тележка опускается при нажатии до 0.65)
 T_CART = 2.5
 k.TZ1 = k.TZ0 + T_CART
 k.TY = 6.2                                   # тележка 8.5 × 12.4 (как 21.33)
@@ -204,6 +207,8 @@ if SHT:
 # скользит по ней; над рамкой — шейка между боковыми пластинами (козырьки половинок короба до щели 5 мм), сверху — накладка под палец.
 # Планки под тележкой и кромки короба не нужны. Концы планки — на столбиках дна, сверху их прижимают торцы короба.
 REJKA = True
+NIZ_TEL = True                               # 04.12 (владелец): короба нет — тележка без шейки и накладки, палец прямо на верх рамки (1.6); вибрация — мотором, таблетки нет
+KOROB = not NIZ_TEL                          # короб в стенд не входит (механизм держат столбики и уголки)
 # 04.12 (владелец: «пора шестерёнку делать полой — через неё пойдёт штык другого мотора»): свободный ролик — ПОЛЫЙ, крутится на неподвижной трубке;
 # столбик — отдельный блок в пазу дна (клей или 2 × М2 снизу), паз задней стенки короба под него шире.
 ROLIK_POLY = True
@@ -229,13 +234,15 @@ def rolik(x=-X_R):
 
 
 UGOL = False                                 # уголки-стойки (включаются внутри блока REJKA)
-TABL, TABL_R, TAB_Y = True, 5.1, 1.0                     # гнездо под вибро-таблетку Ø10 × 2.7 в накладке (Ø10.2)
+TABL, TABL_R, TAB_Y = not NIZ_TEL, 5.1, 1.0                     # гнездо под вибро-таблетку Ø10 × 2.7 в накладке (Ø10.2)
 KANAL, KN_W, KN_D, KN_Y0, KN_HX = True, 0.6, 1.0, 0.7, 3.1   # кабель-канал под провод кнопки: ширина 0.6 (сопло 0.4), глубина 1.0
 if REJKA:
     RAIL_Y = 5.0                             # планка 10 × 2 (вырез торцов ±5.1 = как пазы дна под торцы)
     Z_RB1 = TZ0 + 1.0                        # дно рамки 1.0 (дырки под нити, углубления под узелки 0.6)
     Z_RL0 = Z_RB1 + 0.5; Z_RL1 = Z_RL0 + 2.0  # планка; под ней 0.5 — место узелкам
-    Z_RT0 = Z_RL1 + 0.15; Z_RT1 = Z_RT0 + 0.6  # верх рамки
+    KL_PAD, KL_T, KL_L, KL_W = 0.3, 1.2, 25.0, 4.0   # клавиша: на ножках 0.3 над доской (= выступ штока кнопки), 1.2 × 8 × 50
+    Z_KL0 = Z_RL1 + KL_PAD; Z_KL1 = Z_KL0 + KL_T
+    Z_RT0 = (Z_KL1 if KLAVISHA else Z_RL1) + 0.15; Z_RT1 = Z_RT0 + (1.6 if NIZ_TEL else 0.6)  # верх рамки (без шейки — 1.6, на него давит палец)
     k.CAPZ0 = Z_RT1 + 0.15; k.CAPZ1 = k.CAPZ0 + 0.8   # боковые пластины (козырьки) над рамкой
     X_ANC = 2.6                              # дырки под нити — в дне рамки (рамка ±4.25); 04.12 (владелец: у края хлипко) 3.5 → 2.6: от углубления до края 1.05
 
@@ -338,7 +345,26 @@ if REJKA:
         for s_ in (-1, 1):
             for sy in (-1, 1):
                 r -= BB(*sorted((s_ * (LEG_X0 - 0.1), s_ * (k.PX1 + 1))), *sorted((sy * (LEG_Y0 - 0.1), sy * (RAIL_Y + 1))), Z_RL0 - 1, Z_RL0 + RN_D)
+        if KLAVISHA:                         # гнездо кнопки посередине (дно 0.8, в нём 2 дырки под провода) + дырки под штыри клавиши
+            r -= BB(-KN_P, KN_P, -KN_P, KN_P, Z_KN0, Z_RL1 + 1)
+            for y in (-1.6, 1.6): r -= CZ(0.5, Z_RL0 - 1, Z_KN0 + 0.01, 0, y)
+            for s_ in (-1, 1): r -= CZ(0.9, Z_RL1 - 1.1, Z_RL1 + 1, s_ * KL_PIN_X)
         return r
+
+    KN_P = BTN_A / 2 + 0.1                   # гнездо 5.3 × 5.3
+    Z_KN1 = Z_KL0                            # верх штока кнопки = низ клавиши
+    Z_KN0 = Z_KN1 - BTN_H                    # дно кнопки (в доске 1.2, под ней 0.8)
+    KL_PIN_X = KL_L - 1.5                    # штыри клавиши Ø1.6 в доску — клавиша не уезжает за тележкой
+
+    def knopka_kl():                         # мини-кнопка SMD 5.1 × 5.1 × 1.5 (шток Ø2.5 × 0.5)
+        return BB(-BTN_A / 2, BTN_A / 2, -BTN_A / 2, BTN_A / 2, Z_KN0, Z_KN1 - 0.5) + CZ(1.25, Z_KN1 - 0.5, Z_KN1, 0)
+
+    def klavisha():                          # планка-клавиша: ножки 0.3 на концах + штыри в доску; печать верхом на стол
+        c = BB(-KL_L, KL_L, -KL_W, KL_W, Z_KL0, Z_KL1)
+        for s_ in (-1, 1):
+            c += BB(*sorted((s_ * (KL_L - 3.0), s_ * KL_L)), -KL_W, KL_W, Z_RL1, Z_KL0 + 0.01)        # ножка
+            c += CZ(0.8, Z_RL1 - 1.0, Z_RL1 + 0.01, s_ * KL_PIN_X)                                     # штырь
+        return c
 STOJKA = not LID
 if STOJKA:
     Z_CB0 = k.CAPZ1 + 0.3; Z_CB1 = Z_CB0 + 1.2; Z_POST1 = Z_CB0 + 0.8   # накладка над стенками короба 0.3
@@ -367,8 +393,8 @@ def telezhka(xc=0.0):
                 x0 = xc + s * (TX - (k.PX0 - LEG_X0) - 0.15); x1 = xc + s * (TX + 1); xp = x0 - s * (y1 - y0) / 2
                 f = make_face(Polyline((x1, y0), (x1, y1), (x0, y1), (xp, (y0 + y1) / 2), (x0, y0), close=True))
                 t -= Pos(0, 0, TZ0 - 1) * extrude(f, Z_RB1 + 0.01 - (TZ0 - 1))
-        t += BB(xc - POST_X, xc + POST_X, -POST_Y, POST_Y, Z_RT1 - 0.01, Z_POST1)
-        if KANAL:                            # 03.12 (владелец): кабель-канал 0.6 × 1.0 на торце +x (к мотору): вниз по шейке, поперёк по верху рамки, вниз по углу боковой стенки
+        if not NIZ_TEL: t += BB(xc - POST_X, xc + POST_X, -POST_Y, POST_Y, Z_RT1 - 0.01, Z_POST1)
+        if KANAL and not NIZ_TEL:                            # 03.12 (владелец): кабель-канал 0.6 × 1.0 на торце +x (к мотору): вниз по шейке, поперёк по верху рамки, вниз по углу боковой стенки
             gx0, gx1 = xc + TX - KN_D, xc + TX + 1
             t -= BB(gx0, gx1, KN_Y0, KN_Y0 + KN_W, Z_RT1 - KN_W, Z_POST1 + 1)                  # по шейке
             t -= BB(xc + KN_HX - 0.5, gx1, KN_Y0, KN_Y0 + KN_W, Z_POST1 - KN_W, Z_POST1 + 1)  # по верху шейки — от дырки накладки к каналу
@@ -455,6 +481,7 @@ def nakladka(xc=0.0, dz=0.0):               # над крышкой короба
 
 
 def kryshka(xc=0.0, dz=0.0):
+    if NIZ_TEL: return BB(xc, xc + 0.001, 0, 0.001, 100, 100.001)   # накладки нет
     if not LID and not STOJKA: return _kryshka_bez_lid(xc, dz)
     return tolkatel(xc, dz) + nakladka(xc, dz) if KNOPKA else nakladka(xc, dz)
 
@@ -546,9 +573,9 @@ if __name__ == "__main__":
         except Exception:
             return 0.0
     pv = privod()
-    stat = {"дно": k.osnova(), "салазки": k.salazki(), "мотор": k.motor(), "ролик": rolik(), **({"столбик": stolbik(), "столбик передний": stolbik_pered(), "винты столбика": vinty_st()} if ROLIK_POLY else {}), "короб": k.napravl(), **({"крышка короба": kryshka_korob()} if LID else {}), **({"шторка": shtorka()} if SHT else {}), **({"планка": rejka()} if REJKA else {}), **({"уголки": ugolki(), "винты уголков": vinty_ug()} if UGOL else {}), **pv}
+    stat = {"дно": k.osnova(), "салазки": k.salazki(), "мотор": k.motor(), "ролик": rolik(), **({"столбик": stolbik(), "столбик передний": stolbik_pered(), "винты столбика": vinty_st()} if ROLIK_POLY else {}), **({"короб": k.napravl()} if KOROB else {}), **({"крышка короба": kryshka_korob()} if LID else {}), **({"шторка": shtorka()} if SHT else {}), **({"планка": rejka()} if REJKA else {}), **({"клавиша": klavisha(), "кнопка": knopka_kl()} if REJKA and KLAVISHA else {}), **({"уголки": ugolki(), "винты уголков": vinty_ug()} if UGOL else {}), **pv}
     ok = [{"дно", "мотор"}, {"салазки", "мотор"}, {"дно", "ролик"}, {"мотор", "винты"}, {"переходник", "винты"}, {"платформа", "винты"},
-          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}, {"платформа", "винты нити"}, {"дно", "винты уголков"}, {"уголки", "винты уголков"}, {"дно", "винты столбика"}, {"столбик", "винты столбика"}, {"столбик передний", "винты столбика"}]
+          {"фиксатор", "винт фиксатора"}, {"платформа", "винт фиксатора"}, {"платформа", "винты нити"}, {"дно", "винты уголков"}, {"уголки", "винты уголков"}, {"дно", "винты столбика"}, {"столбик", "винты столбика"}, {"столбик передний", "винты столбика"}, {"планка", "клавиша"}, {"клавиша", "кнопка"}]
     bad = 0; nm = list(stat)
     for i in range(len(nm)):
         for j in range(i + 1, len(nm)):
@@ -578,13 +605,16 @@ if __name__ == "__main__":
             if n not in stat or (SHTYK_BAR and n == "платформа"): continue   # трос нарисован по y = 0 — на барабане платформы он схематичен
             v = iv(tr, stat[n])
             if v > 0.005: bad += 1; print("  x=%+.0f трос × %s %.3f" % (xc, n, v))
-    if iv(telezhka(21.3), k.napravl()) < 0.01: bad += 1; print("  упоры не держат ход")
+    if iv(telezhka(21.3 if KOROB else 21.5), k.napravl() if KOROB else ugolki()) < 0.01: bad += 1; print("  упоры не держат ход")   # без короба упор — колонки уголков (±21.4)
+    if not KOROB:                            # где именно упор без короба
+        xs_ = [x / 10 for x in range(205, 240)]; x_st = next((x for x in xs_ if iv(telezhka(x), ugolki()) > 0.001), None)
+        print("  без короба: тележка упирается в колонки уголков при x = ±%s" % x_st)
     turns = 42.0 / (2 * math.pi * R_DR)
     print("КЛЁПКА v8 (трос): %s | ход до упоров ±%.1f, оси ±%.1f, юбки до ±%.2f (гриф 52), низ тележки %.2f, верх %s %.2f; "
-          "ход 42 мм = %.2f оборота барабана Ø%.0f" % ("ЧИСТО" if not bad else "%d проблем" % bad, k.PX0 - TX, X_R, X_R + R_FLD, TZ0, "таблетки" if VIBRO else "бортиков", Z_SEAT + H_COIN if VIBRO else Z_BORT1, turns, 2 * R_DR))
-    for n, p in (("osnova", stat["дно"]), ("salazki", stat["салазки"]), ("motor", stat["мотор"]), ("korob", stat["короб"]), ("korob_kryshka", kryshka_korob() if LID else None), ("shtorka", shtorka() if SHT else None), ("rejka", rejka() if REJKA else None), ("ugolki", ugolki() if UGOL else None), ("vinty_ug", vinty_ug() if UGOL else None), ("rolik", stat["ролик"]),  ("stolbik", stat.get("столбик")), ("stolbik_p", stat.get("столбик передний")), ("vinty_st", stat.get("винты столбика")),
+          "ход 42 мм = %.2f оборота барабана Ø%.0f" % ("ЧИСТО" if not bad else "%d проблем" % bad, k.PX0 - TX, X_R, X_R + R_FLD, TZ0, "таблетки" if VIBRO else ("тележки" if NIZ_TEL else "бортиков"), Z_SEAT + H_COIN if VIBRO else (Z_RT1 if NIZ_TEL else Z_BORT1), turns, 2 * R_DR))
+    for n, p in (("osnova", stat["дно"]), ("salazki", stat["салазки"]), ("motor", stat["мотор"]), ("korob", stat.get("короб")), ("korob_kryshka", kryshka_korob() if LID else None), ("shtorka", shtorka() if SHT else None), ("rejka", rejka() if REJKA else None), ("klavisha", klavisha() if REJKA and KLAVISHA else None), ("knopka_kl", knopka_kl() if REJKA and KLAVISHA else None), ("ugolki", ugolki() if UGOL else None), ("vinty_ug", vinty_ug() if UGOL else None), ("rolik", stat["ролик"]),  ("stolbik", stat.get("столбик")), ("stolbik_p", stat.get("столбик передний")), ("vinty_st", stat.get("винты столбика")),
                  ("baraban", pv.get("барабан")), ("perehodnik", pv["переходник"]), ("platforma", pv["платформа"]), ("vinty_m2", pv["винты"]), ("vinty_niti", pv.get("винты нити")),
-                 ("fiksator", pv["фиксатор"] + pv["винт фиксатора"] if "фиксатор" in pv else None), ("tel", telezhka(0)), ("kryshka", kryshka(0)), ("knopka", knopka(0)),
+                 ("fiksator", pv["фиксатор"] + pv["винт фиксатора"] if "фиксатор" in pv else None), ("tel", telezhka(0)), ("kryshka", None if NIZ_TEL else kryshka(0)), ("knopka", knopka(0)),
                  ("tabletka", tabletka(0)), ("vinty", vinty(0)), ("tros_0", tros(0)), ("provod", provod(0)), ("tros_p21", tros(21)), ("tros_m21", tros(-21))):
         if (n == "tabletka" and not (VIBRO or TABL)) or (n == "vinty" and (LID or not KNOPKA)) or (n in ("knopka", "provod") and not KNOPKA) or p is None:
             if os.path.exists(os.path.join(A, n + ".stl")): os.remove(os.path.join(A, n + ".stl"))

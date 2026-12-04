@@ -25,6 +25,8 @@ imp("vinty_ug", "винты М2 × 4 потай снизу — уголки к �
 imp("salazki", "салазки мотора (натяжка троса)", (0.55, 0.45, 0.75, 1))
 imp("motor", "мотор GB1806 лёжа", (0.12, 0.12, 0.14, 1))
 imp("korob", "короб 52 (одной деталью, опускается сверху; в передней стенке — дырка под штык)", (0.75, 0.76, 0.8, 1))
+imp("klavisha", "клавиша над доской (давишь тележкой — прогибается на кнопку)", (0.75, 0.75, 0.78, 1))
+imp("knopka_kl", "мини-кнопка SMD 5.1 × 5.1 × 1.5 в середине доски", (0.15, 0.15, 0.15, 1))
 imp("rejka", "доска (тележка-рамка скользит по ней) — лежит на стойках дна", (0.25, 0.3, 0.85, 1))
 imp("korob_kryshka", "крышка короба: щель 5 мм (скрыть — H)", (0.55, 0.56, 0.6, 1))
 imp("shtorka", "шторка под щелью (сквозь кольцо толкателя)", (0.1, 0.55, 0.2, 1))
@@ -71,9 +73,10 @@ if "--" in sys.argv:
     out = sys.argv[sys.argv.index("--") + 1]
     sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True
     sc.world = bpy.data.worlds.new("w"); sc.world.color = (0.92, 0.93, 0.95); sc.render.resolution_x, sc.render.resolution_y = 1400, 900
-    korob = bpy.data.objects["короб 52 (одной деталью, опускается сверху; в передней стенке — дырка под штык)"]
+    korob = next((o for o in bpy.data.objects if o.name.startswith("короб")), None)
     for i, (loc, tl, hide, fr, lens) in enumerate((((40, 80, 62), (0, -4, 15), False, 1, 45), ((-20, 75, 30), (0, 0, 15), True, 1, 40), ((-20, 75, 30), (0, 0, 15), True, 31, 40))):
-        korob.hide_render = hide; sc.frame_set(fr)
+        if korob: korob.hide_render = hide
+        sc.frame_set(fr)
         cam.location = loc; tg.location = tl; cam.data.lens = lens
         sc.render.filepath = out.replace(".png", "_%d.png" % i); bpy.ops.render.render(write_still=True)
     print("rendered")

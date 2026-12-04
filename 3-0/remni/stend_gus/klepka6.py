@@ -18,6 +18,7 @@ import klepka4 as K4
 import nasadka_demo as nd
 
 k = K4.k
+KR = lambda xc=0.0: Part() if K4.NIZ_TEL else K4.kryshka(xc)   # 04.12: низкая тележка — накладки нет
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = os.path.join(HERE, "asm_k6"); os.makedirs(A, exist_ok=True)
 BB, CZ, CY = k.BB, k.CZ, k.CY
@@ -112,7 +113,9 @@ def osnova6():
 
 
 def lane1_static():                          # неподвижное струны 1 без мотора и барабана
-    return {"ролик": K4.rolik(), "столбик": K4.stolbik(), "столбик передний": K4.stolbik_pered(), "уголки": K4.ugolki(), "доска": K4.rejka()}
+    d = {"ролик": K4.rolik(), "столбик": K4.stolbik(), "столбик передний": K4.stolbik_pered(), "уголки": K4.ugolki(), "доска": K4.rejka()}
+    if K4.KLAVISHA: d.update({"клавиша": K4.klavisha(), "кнопка": K4.knopka_kl()})
+    return d
 
 
 if __name__ == "__main__":
@@ -133,7 +136,8 @@ if __name__ == "__main__":
           {"переходник А", "винты А"}, {"платформа А", "винты А"}, {"переходник Б", "винты Б"}, {"платформа Б", "винты Б"},
           {"платформа А", "винты нити А"}, {"барабан Б", "винты нити Б"}, {"платформа Б", "барабан Б"},   # квадрат в гнезде (проверка зазора — ниже)
           {"дно", "винты дна"}, {"уголки 1", "винты дна"}, {"уголки 2", "винты дна"}, {"столбик 1", "винты дна"}, {"столбик 2", "винты дна"},
-          {"столбик передний 1", "винты дна"}, {"столбик передний 2", "винты дна"}, {"столбик передний Б", "винты дна"}]
+          {"столбик передний 1", "винты дна"}, {"столбик передний 2", "винты дна"}, {"столбик передний Б", "винты дна"},
+          {"доска 1", "клавиша 1"}, {"доска 2", "клавиша 2"}, {"клавиша 1", "кнопка 1"}, {"клавиша 2", "кнопка 2"}]
     bad = 0; nm = list(stat)
     for i in range(len(nm)):
         for j in range(i + 1, len(nm)):
@@ -147,7 +151,7 @@ if __name__ == "__main__":
         if g < 0.1: bad += 1; print("  штык Б — %s: зазор %.2f" % (n, g))
     xs = (-21.0, -10.0, 0.0, 10.0, 21.0)
     for xc in xs:
-        mov = {"тележка 1": K4.telezhka(xc), "накладка 1": K4.kryshka(xc), "тележка 2": L2(K4.telezhka(-xc)), "накладка 2": L2(K4.kryshka(-xc))}
+        mov = {"тележка 1": K4.telezhka(xc), "тележка 2": L2(K4.telezhka(-xc)), **({} if K4.NIZ_TEL else {"накладка 1": KR(xc), "накладка 2": L2(KR(-xc))})}
         for n, q in stat.items():
             for m, p in mov.items():
                 v = iv(p, q)
@@ -158,19 +162,21 @@ if __name__ == "__main__":
                 v = iv(tr, stat[n])
                 if v > 0.005: bad += 1; print("  x=%+.0f %s × %s %.3f" % (xc, m, n, v))
         for xc2 in xs:                      # тележки соседних струн при любом сочетании положений
-            v = iv(K4.telezhka(xc) + K4.kryshka(xc), L2(K4.telezhka(-xc2) + K4.kryshka(-xc2)))
+            v = iv(K4.telezhka(xc) + KR(xc), L2(K4.telezhka(-xc2) + KR(-xc2)))
             if v > 0.001: bad += 1; print("  тележки 1 (x=%+.0f) и 2 (x=%+.0f) %.3f" % (xc, xc2, v))
     bb = stat["дно"].bounding_box()
-    print("БЛОК НА 2 СТРУНЫ (трос): %s | шаг %.1f, штык Б Ø%.1f (квадрат %.1f в гнезде), дно %.1f × %.1f, верх бортиков %.2f" % (
-        "ЧИСТО" if not bad else "%d проблем" % bad, LANE, 2 * R_SH, SQ_B, bb.size.X, bb.size.Y, K4.Z_BORT1))
+    print("БЛОК НА 2 СТРУНЫ (трос): %s | шаг %.1f, штык Б Ø%.1f (квадрат %.1f в гнезде), дно %.1f × %.1f, верх %.2f" % (
+        "ЧИСТО" if not bad else "%d проблем" % bad, LANE, 2 * R_SH, SQ_B, bb.size.X, bb.size.Y, K4.Z_RT1 if K4.NIZ_TEL else K4.Z_BORT1))
     exp = {"osnova": stat["дно"], "salazki_a": stat["салазки А"], "motor_a": stat["мотор А"], "salazki_b": stat["салазки Б"], "motor_b": stat["мотор Б"],
            "perehodnik_a": stat["переходник А"], "platforma_a": stat["платформа А"], "vinty_a": stat["винты А"] + stat["винты нити А"],
            "perehodnik_b": stat["переходник Б"], "platforma_b": stat["платформа Б"], "vinty_b": stat["винты Б"],
            "baraban_b": stat["барабан Б"], "vinty_niti_b": stat["винты нити Б"], "stolbik_p_b": stat["столбик передний Б"], "vinty_dna": stat["винты дна"],
-           "tel1": K4.telezhka(0), "nakl1": K4.kryshka(0), "tab1": K4.tabletka(0), "tel2": L2(K4.telezhka(0)), "nakl2": L2(K4.kryshka(0)), "tab2": L2(K4.tabletka(0))}
+           "tel1": K4.telezhka(0), "tel2": L2(K4.telezhka(0)),
+           **({} if K4.NIZ_TEL else {"nakl1": KR(0), "tab1": K4.tabletka(0), "nakl2": L2(KR(0)), "tab2": L2(K4.tabletka(0))})}
     for n, p in lane1_static().items():
-        t = {"ролик": "rolik", "столбик": "stolbik", "столбик передний": "stolbik_p", "уголки": "ugolki", "доска": "rejka"}[n]
+        t = {"ролик": "rolik", "столбик": "stolbik", "столбик передний": "stolbik_p", "уголки": "ugolki", "доска": "rejka", "клавиша": "klavisha", "кнопка": "knopka"}[n]
         exp[t + "1"] = stat[n + " 1"]; exp[t + "2"] = stat[n + " 2"]
     for n, p in exp.items():
+        if K4.NIZ_TEL and n.startswith(("nakl", "tab")): continue
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     print("готово")

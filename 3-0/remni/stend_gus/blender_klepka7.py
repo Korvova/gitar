@@ -28,9 +28,9 @@ for b, (la, lb) in (("1", (1, 2)), ("2", (4, 3))):       # блок 1: стру�
     for f, nm, c in (("salazki_a", "салазки А", PU), ("motor_a", "мотор А", BK), ("salazki_b", "салазки Б", PU), ("motor_b", "мотор Б", BK),
                      ("vinty_dna", "винты дна", ME), ("stolbik_p_b", "передний столбик барабана Б", DOR)):
         imp(f + "_" + b, "блок %s: %s" % (b, nm), c)
-    for f, nm, ln in (("ugolki1", "уголки", la), ("rejka1", "доска", la), ("stolbik1", "столбик с трубкой", la), ("stolbik_p1", "передний столбик", la),
+    for f, nm, ln in (("ugolki1", "уголки", la), ("rejka1", "доска", la), ("klavisha1", "клавиша", la), ("knopka1", "кнопка", la), ("klavisha2", "клавиша", lb), ("knopka2", "кнопка", lb), ("stolbik1", "столбик с трубкой", la), ("stolbik_p1", "передний столбик", la),
                       ("ugolki2", "уголки", lb), ("rejka2", "доска", lb), ("stolbik_p2", "передний столбик", lb)):
-        imp(f + "_" + b, "струна %d: %s" % (ln, nm), (0.25, 0.3, 0.85, 1) if "rejka" in f else (DOR if "_p" in f else OR))
+        imp(f + "_" + b, "струна %d: %s" % (ln, nm), (0.25, 0.3, 0.85, 1) if "rejka" in f else ((0.75, 0.75, 0.78, 1) if "klav" in f else ((0.15, 0.15, 0.15, 1) if "knop" in f else (DOR if "_p" in f else OR))))
     dA = axis(imp("platforma_a_" + b, "струна %d: барабан А заодно с платформой" % la, (0.95, 0.8, 0.2, 1)), X_R, YS[la])
     for f, nm, c in (("perehodnik_a", "переходник А", (0.3, 0.55, 0.95, 1)), ("vinty_a", "винты А", ME)): imp(f + "_" + b, "блок %s: %s" % (b, nm), c, dA)
     dB = axis(imp("baraban_b_" + b, "струна %d: барабан Б с длинным штыком" % lb, (0.95, 0.7, 0.1, 1)), -X_R, YS[lb])

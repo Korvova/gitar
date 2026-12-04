@@ -12,6 +12,7 @@ import klepka6 as K6
 import klepka4 as K4
 
 k = K4.k
+KR = lambda xc=0.0: Part() if K4.NIZ_TEL else K4.kryshka(xc)   # 04.12: низкая тележка — накладки нет
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = os.path.join(HERE, "asm_k7"); os.makedirs(A, exist_ok=True)
 BB, CZ, CY = k.BB, k.CZ, k.CY
@@ -66,7 +67,7 @@ def blok1():                                 # неподвижное блока
          "baraban_b": K6.baraban_b(), "vinty_niti_b": K6.vinty_b(), "stolbik_p_b": Pos(0, LANE, 0) * K4.stolbik_pered(),
          "vinty_dna": K4.vinty_ug() + L2(K4.vinty_ug()) + vinty_pts(list(K4.PB_SCR) + list(K4.PF_SCR) + [(x, y + LANE) for x, y in K4.PF_SCR]
                                                                     + [(-x, LANE - y) for x, y in K4.PF_SCR])}   # столбики: 1, передний 1, передний Б, передний 2
-    t = {"ролик": "rolik", "столбик": "stolbik", "столбик передний": "stolbik_p", "уголки": "ugolki", "доска": "rejka"}
+    t = {"ролик": "rolik", "столбик": "stolbik", "столбик передний": "stolbik_p", "уголки": "ugolki", "доска": "rejka", "клавиша": "klavisha", "кнопка": "knopka"}
     for n, p in K6.lane1_static().items():
         d[t[n] + "1"] = p
         if n != "столбик": d[t[n] + "2"] = L2(p)
@@ -74,8 +75,8 @@ def blok1():                                 # неподвижное блока
 
 
 def tel(lane, xc):                           # тележка + накладка струны 1…4 при положении xc (в координатах струны 1)
-    p = K4.telezhka(xc) + K4.kryshka(xc)
-    return {1: p, 2: L2(K4.telezhka(-xc) + K4.kryshka(-xc)), 3: M(L2(K4.telezhka(-xc) + K4.kryshka(-xc))), 4: M(p)}[lane]
+    p = K4.telezhka(xc) + KR(xc)
+    return {1: p, 2: L2(K4.telezhka(-xc) + KR(-xc)), 3: M(L2(K4.telezhka(-xc) + KR(-xc))), 4: M(p)}[lane]
 
 
 def tros(lane, xc):
@@ -101,6 +102,7 @@ if __name__ == "__main__":
                  {"perehodnik_a", "vinty_a"}, {"platforma_a", "vinty_a"}, {"perehodnik_b", "vinty_b"}, {"platforma_b", "vinty_b"},
                  {"baraban_b", "vinty_niti_b"}, {"platforma_b", "baraban_b"}, {"osnova", "vinty_dna"}, {"osnova", "vinty_sh"}, {"stolbik_obshij", "vinty_sh"}]
         pairs += [{"vinty_dna", n} for n in ("ugolki1", "ugolki2", "stolbik1", "stolbik_p1", "stolbik_p2", "stolbik_p_b")]
+        pairs += [{"rejka1", "klavisha1"}, {"rejka2", "klavisha2"}, {"klavisha1", "knopka1"}, {"klavisha2", "knopka2"}]
         return s in pairs
     bad = 0; nm = list(stat)
     for i in range(len(nm)):
@@ -125,10 +127,10 @@ if __name__ == "__main__":
                 if v > 0.001: bad += 1; print("  тележки %d (x=%+.0f) и %d (x=%+.0f) %.3f" % (la, xa, lb, xb, v))
     bb = stat["osnova"].bounding_box()
     print("4 СТРУНЫ (2 блока, трос): %s | шаг %.0f, общий столбик %.1f, дно %.1f × %.1f, верх %.2f" % (
-        "ЧИСТО" if not bad else "%d проблем" % bad, LANE, SH_Y1 - SH_Y0, bb.size.X, bb.size.Y, K4.Z_BORT1))
+        "ЧИСТО" if not bad else "%d проблем" % bad, LANE, SH_Y1 - SH_Y0, bb.size.X, bb.size.Y, K4.Z_RT1 if K4.NIZ_TEL else K4.Z_BORT1))
     for n, p in stat.items():
         export_stl(p, os.path.join(A, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     for lane in (1, 2, 3, 4):
-        for n, p in (("tel", tel(lane, 0)), ("tab", {1: K4.tabletka(0), 2: L2(K4.tabletka(0)), 3: M(L2(K4.tabletka(0))), 4: M(K4.tabletka(0))}[lane])):
+        for n, p in (("tel", tel(lane, 0)),) if K4.NIZ_TEL else (("tel", tel(lane, 0)), ("tab", {1: K4.tabletka(0), 2: L2(K4.tabletka(0)), 3: M(L2(K4.tabletka(0))), 4: M(K4.tabletka(0))}[lane])):
             export_stl(p, os.path.join(A, "%s%d.stl" % (n, lane)), tolerance=0.01, angular_tolerance=0.1)
     print("готово")
