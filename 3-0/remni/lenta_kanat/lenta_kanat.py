@@ -85,11 +85,8 @@ def platforma_lok():
     return p - CZ(0.85, zc(Y_SHT) - 5.5, zc(Y_SHT) + 1)                          # Ø1.7 в торце штыка — потайной М2 × 6 саморезом
 
 
-def venec_lok(memb=True):
-    """ЗУБЧАТЫЙ ВЕНЕЦ (владелец, 07.12: «можно на квадратный надеть»): 8 зубьев + верхняя часть барабана одной деталью, надевается на квадратный штык
-    до плеча и притягивается потайным М2 в торец штыка. Печать зубьями на стол: зубья — часть контура первого слоя, нависаний нет;
-    потолок гнезда — мостик 4.9 мм с перемычкой MEMB под отверстием винта (memb=False — уже проколота, для сборки в сцене).
-    Квадрат даёт 4 положения — зубьев 8, так что любое из них правильное."""
+def venec_telo_lok():
+    """барабан венца с 8 зубьями, без гнезда и отверстий — общий для венца на штык и для звёздочки с ручкой ручного стенда (ruchnoj_stend.py)"""
     zc = lambda y: y - k.Y_ROT
     v = CZ(R, zc(Y_SH), zc(W_L / 2))
     prof = [(R - 0.4, -TOOTH_T / 2), (R + TOOTH_H, -TOOTH_T / 2), (R + TOOTH_H, TOOTH_T / 2), (R - 0.4, TOOTH_T / 2)]   # прямоугольный, БЕЗ фасок:
@@ -97,8 +94,17 @@ def venec_lok(memb=True):
     zub = Pos(0, 0, zc(Y_SH)) * extrude(make_face(Polyline(*prof, close=True)), TOOTH_Y)
     for j in range(N):                                                           # при тележке в центре зубья стоят под 22.5° + 45°·j
         v += Rot(0, 0, 22.5 + 360.0 / N * j) * zub
-    v = v & CZ(R + TOOTH_H, zc(Y_SH) - 1, zc(W_L / 2) + 1)                        # вершины зубьев — по окружности R + TOOTH_H: углы прямоугольного зуба
+    return v & CZ(R + TOOTH_H, zc(Y_SH) - 1, zc(W_L / 2) + 1)                        # вершины зубьев — по окружности R + TOOTH_H: углы прямоугольного зуба
                                                                                  # иначе вышли бы за 52 мм на 0.07; у боков зуб 0.77, по центру 0.85
+
+
+def venec_lok(memb=True):
+    """ЗУБЧАТЫЙ ВЕНЕЦ (владелец, 07.12: «можно на квадратный надеть»): 8 зубьев + верхняя часть барабана одной деталью, надевается на квадратный штык
+    до плеча и притягивается потайным М2 в торец штыка. Печать зубьями на стол: зубья — часть контура первого слоя, нависаний нет;
+    потолок гнезда — мостик 4.9 мм с перемычкой MEMB под отверстием винта (memb=False — уже проколота, для сборки в сцене).
+    Квадрат даёт 4 положения — зубьев 8, так что любое из них правильное."""
+    zc = lambda y: y - k.Y_ROT
+    v = venec_telo_lok()
     sq = nd.SQ + 2 * nd.SQ_CLR; z0, z1 = zc(Y_SH) - 1, zc(Y_SHT) + 0.45          # гнездо 4.9 под штык; над торцом штыка 0.45 — винт жмёт венец к плечу
     v -= Pos(0, 0, (z0 + z1) / 2) * Box(sq, sq, z1 - z0)
     v -= CZ(1.1, z1 + MEMB if memb else zc(Y_SHT), zc(W_L / 2) + 1)              # потайной М2: отверстие Ø2.2 + потай Ø4 × 0.9 вровень с торцом
@@ -207,7 +213,7 @@ if __name__ == "__main__":
              "perehodnik": pv["переходник"], "vinty_m2": pv["винты"], "platforma": pl_, "venec": vn, "vint_venca": vv, "rolik": rl, "tel": telezhka(0), "lenta_razvertka": lt}
     for d in (OUT, PRN):
         for f in os.listdir(d):
-            if f.endswith(".stl"): os.remove(os.path.join(d, f))
+            if f.endswith(".stl") and not f.startswith(("r_", "ruch_")): os.remove(os.path.join(d, f))   # r_*, ruch_* — ручной стенд (ruchnoj_stend.py)
     for n, q in parts.items():
         export_stl(q, os.path.join(OUT, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     prn = {"kanat_platforma": platforma_lok(),                                   # платформой на стол, штык вверх

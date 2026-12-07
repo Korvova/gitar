@@ -67,6 +67,9 @@ f_petg = write_json(tweak(resolve("filament", "Bambu PETG HF @BBL P2S 0.4 nozzle
 plates = [
     ("152_lenta_kanat_stend_PLA", p_small, f_pla, grid(["kanat_platforma", "kanat_venec", "kanat_rolik", "kanat_stolbik", "kanat_telezhka", "kanat_telezhka"], 6, 26, 28)),
     ("153_lenta_kanat_lenty_PETG", p_lenta, f_petg, grid(["kanat_lenta_m03", "kanat_lenta_0", "kanat_lenta_p03", "kanat_lenta_p06"], 1, 0, 14)),
+    ("154_lenta_kanat_ruchnoj_PLA", p_small, f_pla,                                # ручной стенд без винтов и мотора (ruchnoj_stend.py): основа, доска,
+     grid(["ruch_osnova"], 1, 0, 0, cy=150) + grid(["ruch_doska"], 1, 0, 0, cy=128) +   # звёздочка с ручкой + те же ролик и тележка × 2; ленты — стол 153
+     grid(["ruch_zvezdochka", "kanat_rolik", "kanat_telezhka", "kanat_telezhka"], 4, 24, 0, cy=108)),
 ]
 for name, proc_j, fila_j, stls in plates:
     tmp_out = os.path.join(TMP, name + ".3mf"); out = os.path.join(OUT, name + ".3mf")

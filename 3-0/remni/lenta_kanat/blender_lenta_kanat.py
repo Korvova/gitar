@@ -1,4 +1,5 @@
 # Сцена «лента-канат на стенде троса»: blender -b --factory-startup -P blender_lenta_kanat.py [-- render check] → lenta_kanat.blend (+ img/*.png)
+# С ключом ruchnoj (-- ruchnoj render check) — ручной стенд без винтов и мотора из ruchnoj_stend.py → lenta_kanat_ruchnoj.blend (+ img/r_*.png)
 # Тележку можно двигать рукой (G — едет только по X, упоры ±21): лента, звёздочка и ролик идут за ней через драйверы, без скриптов.
 # Лента в сцене — та же деталь, что идёт на печать (asm/lenta_razvertka.stl), намотанная на звёздочку и ролик.
 import bpy, bmesh, os, sys, math, json, mathutils
@@ -7,6 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, "asm"); IMG = os.path.join(H, "img"); os.makedirs(IMG, exist_ok=True)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+RUCH = "ruchnoj" in ARGS
 prm = json.load(open(os.path.join(H, "params.json")))
 X_R, Z_M, T, P, RN, N_LOOP, TRAVEL, A_X = prm["X_R"], prm["Z_M"], prm["T"], prm["P"], prm["RN"], prm["N_LOOP"], prm["TRAVEL"], prm["A_X"]
 L0 = N_LOOP * P                                  # длина петли (между серединами стыка)
@@ -31,22 +33,29 @@ def axis(o, x):                                   # начало координ�
     o.data.transform(mathutils.Matrix.Translation((-x, 0, -Z_M))); o.location = (x, 0, Z_M); return o
 
 
-dno = imp("osnova", "дно", (0.6, 0.62, 0.66, 1))
+if RUCH:                                          # ручной стенд: всё на одной плите, без винтов и мотора
+    dno = imp("r_osnova", "ОСНОВА ручного стенда: плита, оси, блок ролика, вилки под доску с упорами", (0.85, 0.55, 0.25, 1))
+    doska = imp("r_doska", "доска 57.8 × 10 × 2 — вдавливается в вилки (тележка надета заранее)", (0.25, 0.3, 0.85, 1))
+    rl = axis(imp("rolik", "ролик гладкий Ø9.9 × 5 — тот же, что в настоящем стенде", (0.85, 0.85, 0.87, 1)), -X_R)
+    zv = axis(imp("r_zvezdochka", "ЗВЁЗДОЧКА С РУЧКОЙ: те же 8 зубьев, крутить пальцами", (0.55, 0.8, 0.25, 1)), X_R)
+    tel = imp("tel", "ТЕЛЕЖКА — двигать по X (та же, что в настоящем стенде)", (0.1, 0.62, 0.2, 1))
+dno = dno if RUCH else imp("osnova", "дно", (0.6, 0.62, 0.66, 1))
+if RUCH: imp = lambda *a, **kw: None; axis = lambda o, x: o          # остальные детали настоящего стенда в ручной не грузим
 ug = imp("ugolki", "уголки-стойки под доску", (0.85, 0.55, 0.25, 1))
 imp("vinty_ug", "винты уголков", (0.8, 0.8, 0.82, 1))
 imp("salazki", "салазки мотора", (0.55, 0.45, 0.75, 1))
 imp("motor", "мотор GB1806", (0.12, 0.12, 0.14, 1))
-doska = imp("rejka", "доска 52 × 10 × 2 (по ней ездит тележка)", (0.25, 0.3, 0.85, 1))
+doska = doska if RUCH else imp("rejka", "доска 52 × 10 × 2 (по ней ездит тележка)", (0.25, 0.3, 0.85, 1))
 st_z = imp("stolbik", "столбик ролика с трубкой — верхний дальний угол срезан под косынку ленты (НОВЫЙ)", (0.85, 0.55, 0.25, 1))
 st_p = imp("stolbik_p", "передний столбик ролика", (0.85, 0.55, 0.25, 1))
 imp("vinty_st", "винты столбиков", (0.8, 0.8, 0.82, 1))
-rl = axis(imp("rolik", "ролик гладкий Ø9.9 × 5, без юбок (НОВЫЙ)", (0.85, 0.85, 0.87, 1)), -X_R)
-zv = axis(imp("platforma", "платформа со штыком 4.6 и плечом под венец (НОВАЯ)", (0.95, 0.8, 0.2, 1)), X_R)
+rl = rl if RUCH else axis(imp("rolik", "ролик гладкий Ø9.9 × 5, без юбок (НОВЫЙ)", (0.85, 0.85, 0.87, 1)), -X_R)
+zv = zv if RUCH else axis(imp("platforma", "платформа со штыком 4.6 и плечом под венец (НОВАЯ)", (0.95, 0.8, 0.2, 1)), X_R)
 imp("venec", "ЗУБЧАТЫЙ ВЕНЕЦ: 8 зубьев, надет на квадратный штык (НОВЫЙ)", (0.55, 0.8, 0.25, 1), zv)
 imp("vint_venca", "потайной М2 × 6 в торец штыка — держит венец", (0.8, 0.8, 0.82, 1), zv)
 imp("perehodnik", "переходник Ø22", (0.3, 0.55, 0.95, 1), zv)
 imp("vinty_m2", "винты М2", (0.8, 0.8, 0.82, 1), zv)
-tel = imp("tel", "ТЕЛЕЖКА — двигать по X (два зуба держат концы ленты, НОВАЯ)", (0.1, 0.62, 0.2, 1))
+tel = tel if RUCH else imp("tel", "ТЕЛЕЖКА — двигать по X (два зуба держат концы ленты, НОВАЯ)", (0.1, 0.62, 0.2, 1))
 
 # ---------- лента: печатная развёртка (x = s вдоль, y поперёк, z = 0…T) → режем поперёк через DS и наматываем ----------
 DS = P / 16
@@ -164,7 +173,7 @@ for scr in bpy.data.screens:                     # вид в окне: спло�
         sp.clip_start, sp.clip_end = 1.0, 3000.0; sp.overlay.show_floor = False; sp.overlay.show_axis_x = sp.overlay.show_axis_y = False
         r3 = sp.region_3d; r3.view_perspective = 'PERSP'; r3.view_location = (0, -2, 15); r3.view_distance = 105
         r3.view_rotation = mathutils.Euler((math.radians(72), 0, math.radians(148))).to_quaternion()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "lenta_kanat.blend")); print("saved")
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "lenta_kanat_ruchnoj.blend" if RUCH else "lenta_kanat.blend")); print("saved")
 
 if "render" in ARGS:
     fx = {0: 1, 21: 1 + FR // 4, -21: 1 + 3 * FR // 4}                      # кадры, где тележка в 0 / +21 / −21
@@ -179,6 +188,13 @@ if "render" in ARGS:
              ("8_sverhu_p21", (14, 0.1, 140), (14, 0, 15), 150, 21, (doska, tel)),
              ("9_sverhu_m21", (-14, 0.1, 140), (-14, 0, 15), 150, -21, (doska, tel)),
              ("10_rolik_m21_szadi", (-41, -27, 29), (-22.4, -4.3, 17.5), 120, -21, (doska, ug)))
+    if RUCH:
+        shots = (("r_0_obshij", (42, 92, 62), (0, -1, 16), 50, 0, ()),
+                 ("r_1_sverhu", (0, 150, 45), (0, 0, 16), 85, 0, ()),
+                 ("r_2_zvezd_p21", (50, 62, 46), (21, 0, 17), 100, 21, ()),
+                 ("r_3_rolik_m21", (-50, 62, 46), (-21, 0, 17), 100, -21, ()),
+                 ("r_4_bez_doski", (20, 95, 75), (0, 0, 17), 70, 0, (doska,)),
+                 ("r_5_szadi_m21", (-44, -40, 34), (-21, -3, 17.5), 110, -21, (doska,)))
     for name, loc, tl, lens, x, hide in shots:
         for o in bpy.data.objects: o.hide_render = o in hide
         sc.frame_set(fx[x]); cam.location = loc; tg.location = tl; cam.data.lens = lens
