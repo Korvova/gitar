@@ -271,6 +271,19 @@ plates = [
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_osnova", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_salazki"], 2, 52, cy=198) +
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_pered", "C:/App/gitar/3-0/remni/stend_gus/stl_klepka/kl_korob_zad"], 2, 56, cy=148) +   # короб двумя половинками плашмя; салазки — поддержка под ушки (только от стола)
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_klepka/" + n for n in ("kl_perehodnik", "kl_platforma", "kl_ved_shesternya", "kl_svob_rolik_kanavka", "kl_telezhka_btn", "kl_kryshka_btn", "kl_telezhka_btn", "kl_kryshka_btn", "kl_fiksator", "kl_fiksator")], 5, 28, cy=100), "grid"),   # 01.12: тележка с кнопкой и таблеткой + крышка (по 2), свободный ролик с канавкой под провод
+    ("150_lenta_kolco_stend", p020_j,     # 07.12: «клёпка» с лентой PETG кольцом (lenta_kolco.py): основа 52, звёздочка (подкладкой на стол), ролик, тележка; PLA
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/lk_osnova"], 1, 100, cy=150) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/" + n for n in ("lk_zvezdochka", "lk_rolik", "lk_telezhka")], 3, 30, cy=95), "grid"),
+    ("151_lenta_kolco_lenty_PETG", p020_j,  # 07.12: ленты 0.4 × 5 (ушки на концах) к столу 150 — в размер, +0.3, +0.5 (выбрать: ходит до краёв без заедания); PETG
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/lk_lenta_" + n for n in ("0", "p03", "p05")], 1, 14, cy=150), "grid"),
+    ("148_lenta_stend", p020_j,           # 07.12: стенд-проба ленты в 52 (lenta_stend.py): одна лента со стороны звёздочки, ход ±21; основа, звёздочка (подкладкой на стол), тележка; PLA
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/ls_osnova"], 1, 100, cy=150) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/" + n for n in ("ls_zvezdochka", "ls_telezhka")], 2, 32, cy=70), "grid"),
+    ("149_lenta_lenty_PETG", p020_j,      # 07.12: ленты к стенду 148 — ширина 8/10/12 × толщина 0.2/0.4 (+12 × 0.6), плашмя; PETG
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/ls_lenta_w%02d_t%02d" % wt for wt in ((8, 2), (8, 4), (10, 2), (10, 4), (12, 2), (12, 4), (12, 6))], 1, 18, cy=190), "grid"),
+    ("147_lenta_proba", p020_j,           # 07.12: проба ленты вместо нити — 4 полоски 0.2/0.4/0.6/0.8 (1–4 слоя) плашмя + оправка Ø30/20/10 стоя; PETG
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/lenta_%02d" % t for t in (2, 4, 6, 8)], 1, 18, cy=150) +
+     grid(["C:/App/gitar/3-0/remni/stend_gus/stl_lenta/opravka_10_20_30"], 1, 40, cy=80), "grid"),
     ("146_tros_stend", p012_j,            # трос (21.35–21.38): полный стенд на одну тележку — размеры не как у 144; тележка — с поддержкой от стола; PLA/PETG
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_k4/k4_osnova", "C:/App/gitar/3-0/remni/stend_gus/stl_k4/k4_salazki"], 2, 52, cy=198) +
      grid(["C:/App/gitar/3-0/remni/stend_gus/stl_k4/" + n for n in ("k4_perehodnik", "k4_platforma", "k4_rolik", "k4_stolbik", "k4_stolbik_p", "k4_telezhka", "k4_telezhka")], 6, 28, cy=106) +   # 04.12: платформа = штык + барабан одной деталью (половинок, разделителя и фиксатора нет)
