@@ -1,5 +1,6 @@
 # Сцена «лента-канат на стенде троса»: blender -b --factory-startup -P blender_lenta_kanat.py [-- render check] → lenta_kanat.blend (+ img/*.png)
 # С ключом ruchnoj (-- ruchnoj render check) — ручной стенд без винтов и мотора из ruchnoj_stend.py → lenta_kanat_ruchnoj.blend (+ img/r_*.png)
+# С ключом vint (-- vint render check) — ручной стенд с узкой рейкой и винтами М2 сверху из ruchnoj_vint.py → lenta_kanat_vint.blend (+ img/v_*.png)
 # Тележку можно двигать рукой (G — едет только по X, упоры ±21): лента, звёздочка и ролик идут за ней через драйверы, без скриптов.
 # Лента в сцене — та же деталь, что идёт на печать (asm/lenta_razvertka.stl), намотанная на звёздочку и ролик.
 import bpy, bmesh, os, sys, math, json, mathutils
@@ -8,8 +9,8 @@ from mathutils.bvhtree import BVHTree
 
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, "asm"); IMG = os.path.join(H, "img"); os.makedirs(IMG, exist_ok=True)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-RUCH = "ruchnoj" in ARGS
-prm = json.load(open(os.path.join(H, "params.json")))
+VINT = "vint" in ARGS; RUCH = "ruchnoj" in ARGS or VINT
+prm = json.load(open(os.path.join(H, "params_v.json" if "vint" in ARGS else "params.json")))
 X_R, Z_M, T, P, RN, N_LOOP, TRAVEL, A_X = prm["X_R"], prm["Z_M"], prm["T"], prm["P"], prm["RN"], prm["N_LOOP"], prm["TRAVEL"], prm["A_X"]
 L0 = N_LOOP * P                                  # длина петли (между серединами стыка)
 STEP = 0.5                                       # шаг положений тележки для ключей формы ленты
@@ -34,11 +35,12 @@ def axis(o, x):                                   # начало координ�
 
 
 if RUCH:                                          # ручной стенд: всё на одной плите, без винтов и мотора
-    dno = imp("r_osnova", "ОСНОВА ручного стенда: плита, оси, блок ролика, вилки под доску с упорами", (0.85, 0.55, 0.25, 1))
-    doska = imp("r_doska", "доска 57.8 × 10 × 2 — вдавливается в вилки (тележка надета заранее)", (0.25, 0.3, 0.85, 1))
+    dno = imp("v_osnova" if VINT else "r_osnova", "ОСНОВА ручного стенда: плита, оси, блок ролика, вилки под доску с упорами", (0.85, 0.55, 0.25, 1))
+    doska = imp("v_doska" if VINT else "r_doska", "РЕЙКА 4 × 2.7 — вместо доски, вдавливается в вилки" if VINT else "доска 57.8 × 10 × 2 — вдавливается в вилки (тележка надета заранее)", (0.25, 0.3, 0.85, 1))
     rl = axis(imp("rolik", "ролик гладкий Ø9.9 × 5 — тот же, что в настоящем стенде", (0.85, 0.85, 0.87, 1)), -X_R)
     zv = axis(imp("r_zvezdochka", "ЗВЁЗДОЧКА С РУЧКОЙ: те же 8 зубьев, крутить пальцами", (0.55, 0.8, 0.25, 1)), X_R)
-    tel = imp("tel", "ТЕЛЕЖКА — двигать по X (та же, что в настоящем стенде)", (0.1, 0.62, 0.2, 1))
+    tel = imp("v_tel" if VINT else "tel", "ТЕЛЕЖКА — двигать по X" + (": брусок с тоннелем под рейку, винты сверху" if VINT else " (та же, что в настоящем стенде)"), (0.1, 0.62, 0.2, 1))
+    if VINT: vin = imp("v_vinty", "винты М2 × 6 потай: сверху сквозь тележку, вкручены в ушки ленты", (0.8, 0.8, 0.82, 1), tel)
 dno = dno if RUCH else imp("osnova", "дно", (0.6, 0.62, 0.66, 1))
 if RUCH: imp = lambda *a, **kw: None; axis = lambda o, x: o          # остальные детали настоящего стенда в ручной не грузим
 ug = imp("ugolki", "уголки-стойки под доску", (0.85, 0.55, 0.25, 1))
@@ -59,7 +61,7 @@ tel = tel if RUCH else imp("tel", "ТЕЛЕЖКА — двигать по X (д�
 
 # ---------- лента: печатная развёртка (x = s вдоль, y поперёк, z = 0…T) → режем поперёк через DS и наматываем ----------
 DS = P / 16
-bpy.ops.wm.stl_import(filepath=os.path.join(A, "lenta_razvertka.stl")); src = bpy.context.selected_objects[0]
+bpy.ops.wm.stl_import(filepath=os.path.join(A, ("v_" if VINT else "") + "lenta_razvertka.stl")); src = bpy.context.selected_objects[0]
 bm = bmesh.new(); bm.from_mesh(src.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
 bmesh.ops.dissolve_limit(bm, angle_limit=0.01, verts=bm.verts[:], edges=bm.edges[:])           # плоские треугольники STL — обратно в грани
 s_lo = min(v.co.x for v in bm.verts); s_hi = max(v.co.x for v in bm.verts)
@@ -129,7 +131,7 @@ c = tel.constraints.new('LIMIT_LOCATION'); c.use_min_x = c.use_max_x = True; c.m
 
 if "check" in ARGS:                              # лента против всех деталей: точки внутри ленты (±0.1 от середины) не должны попадать в чужой объём
     dg = bpy.context.evaluated_depsgraph_get(); dirs = [mathutils.Vector(d).normalized() for d in ((0.3713, 0.5477, 0.7497), (-0.6131, 0.2903, -0.7347), (0.1909, -0.8811, 0.4327))]; tot = 0
-    others = [o for o in bpy.data.objects if o.type == 'MESH' and o is not lenta]
+    others = [o for o in bpy.data.objects if o.type == 'MESH' and o is not lenta and not o.name.startswith("винты М2 × 6")]   # винты вкручены в ушки — не считаем
     for x in (-21.0, -19.0, -14.3, -7.1, 0.0, 7.1, 14.3, 19.0, 21.0):
         tel.location.x = x; dg.update()
         pts = np.concatenate([tape_xyz(x, ZL * 0.5)[0][::2], tape_xyz(x, ZL * 0.0)[0][1::2]])
@@ -173,7 +175,7 @@ for scr in bpy.data.screens:                     # вид в окне: спло�
         sp.clip_start, sp.clip_end = 1.0, 3000.0; sp.overlay.show_floor = False; sp.overlay.show_axis_x = sp.overlay.show_axis_y = False
         r3 = sp.region_3d; r3.view_perspective = 'PERSP'; r3.view_location = (0, -2, 15); r3.view_distance = 105
         r3.view_rotation = mathutils.Euler((math.radians(72), 0, math.radians(148))).to_quaternion()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "lenta_kanat_ruchnoj.blend" if RUCH else "lenta_kanat.blend")); print("saved")
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "lenta_kanat_vint.blend" if VINT else "lenta_kanat_ruchnoj.blend" if RUCH else "lenta_kanat.blend")); print("saved")
 
 if "render" in ARGS:
     fx = {0: 1, 21: 1 + FR // 4, -21: 1 + 3 * FR // 4}                      # кадры, где тележка в 0 / +21 / −21
@@ -195,6 +197,11 @@ if "render" in ARGS:
                  ("r_3_rolik_m21", (-50, 62, 46), (-21, 0, 17), 100, -21, ()),
                  ("r_4_bez_doski", (20, 95, 75), (0, 0, 17), 70, 0, (doska,)),
                  ("r_5_szadi_m21", (-44, -40, 34), (-21, -3, 17.5), 110, -21, (doska,)))
+    if VINT:
+        shots = tuple(("v" + s[0][1:],) + tuple(s[1:]) for s in shots) + (
+                 ("v_6_styk_snizu", (3, 16, 2), (0, 0, 19.5), 60, 0, (dno,)),
+                 ("v_7_vinty_bez_telezhki", (16, 58, 48), (0, 0, 20.5), 120, 0, (tel, doska)),
+                 ("v_8_tele_sboku", (0.1, 80, 22.5), (0, 0, 22), 150, 0, ()))
     for name, loc, tl, lens, x, hide in shots:
         for o in bpy.data.objects: o.hide_render = o in hide
         sc.frame_set(fx[x]); cam.location = loc; tg.location = tl; cam.data.lens = lens

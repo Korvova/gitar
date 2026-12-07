@@ -37,14 +37,19 @@ DZ0, RY = k4.Z_RL0, k4.RAIL_Y                   # доска: низ 21.8, по 
 SLOT, PR_T, FK_X = 2.1, 1.45, 26.6              # паз вилки под доску 2.1; зубцы вилки 1.45; верхний зубец — с x = 26.6 (верх тележки у упора доходит до 25.35)
 
 
-def osnova_ruch():
+def osnova_osi():
+    """плита, подставка и ось звёздочки, блок ролика с осью — без вилок под доску (общее для ручного стенда и варианта с винтами, ruchnoj_vint.py)"""
     b = BB(-XE, XE, PL_Y0, PL_Y1, PL_Z0, PL_Z1)
     b += CY(PED_R, PL_Y1 - 0.01, lk.Y_SH, X_R, Z_M) + CY(PIN_R, lk.Y_SH - 0.01, W_L / 2 + KN_H - 1.0, X_R, Z_M)   # подставка и ось звёздочки
     xl, zt = -X_R - k4.POST_HX, k4.POST_Z1                                          # блок ролика = задний столбик стенда со срезанным углом
     blk = BB(xl, -X_R + k4.POST_HX, PL_Y1 - 0.01, k4.POST_Y1, Z_M - k4.TB_RO - 0.6, zt)
     prof = [(xl - 0.5, zt - lk.KOS_SREZ - 0.5), (xl - 0.5, zt + 0.5), (xl + lk.KOS_SREZ + 0.5, zt + 0.5)]
     blk -= Pos(0, k4.POST_Y1 + 0.01, 0) * Rot(90, 0, 0) * extrude(make_face(Polyline(*prof, close=True)), k4.POST_Y1 - PL_Y1)
-    b += blk + CY(k4.TB_RO, k4.POST_Y1 - 0.01, W_L / 2, -X_R, Z_M) + CY(BUR_R, k4.POST_Y1 - 0.01, -W_L / 2 - 0.05, -X_R, Z_M)
+    return b + blk + CY(k4.TB_RO, k4.POST_Y1 - 0.01, W_L / 2, -X_R, Z_M) + CY(BUR_R, k4.POST_Y1 - 0.01, -W_L / 2 - 0.05, -X_R, Z_M)
+
+
+def osnova_ruch():
+    b = osnova_osi()
     zp = DZ0 + SLOT
     ramp = [(-RY, ST_Z1 - 0.01), (RY, ST_Z1 - 0.01), (RY, DZ0), (-RY + (DZ0 - ST_Z1), DZ0)]   # профиль в (y, z): опора доски над упором
     for sx in (1, -1):

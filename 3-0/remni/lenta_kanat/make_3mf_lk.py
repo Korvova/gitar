@@ -70,6 +70,10 @@ plates = [
     ("154_lenta_kanat_ruchnoj_PLA", p_small, f_pla,                                # ручной стенд без винтов и мотора (ruchnoj_stend.py): основа, доска,
      grid(["ruch_osnova"], 1, 0, 0, cy=150) + grid(["ruch_doska"], 1, 0, 0, cy=128) +   # звёздочка с ручкой + те же ролик и тележка × 2; ленты — стол 153
      grid(["ruch_zvezdochka", "kanat_rolik", "kanat_telezhka", "kanat_telezhka"], 4, 24, 0, cy=108)),
+    ("155_lenta_kanat_vint_PLA", p_small, f_pla,                                   # вариант «винт сверху» (ruchnoj_vint.py): основа с вилками под рейку,
+     grid(["vint_osnova"], 1, 0, 0, cy=150) + grid(["vint_doska"], 1, 0, 0, cy=130) +   # рейка 4 × 2.7, звёздочка с ручкой, ролик, тележка-брусок × 2
+     grid(["ruch_zvezdochka", "kanat_rolik", "vint_telezhka", "vint_telezhka"], 4, 24, 0, cy=112)),
+    ("156_lenta_kanat_vint_lenty_PETG", p_lenta, f_petg, grid(["vint_lenta_m03", "vint_lenta_0", "vint_lenta_p03", "vint_lenta_p06"], 1, 0, 14)),   # ленты с ушком под винт М2
 ]
 for name, proc_j, fila_j, stls in plates:
     tmp_out = os.path.join(TMP, name + ".3mf"); out = os.path.join(OUT, name + ".3mf")
