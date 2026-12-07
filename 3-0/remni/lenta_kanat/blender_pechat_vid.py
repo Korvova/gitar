@@ -5,7 +5,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 def imp(n, c, loc, rz=0.0):
     bpy.ops.wm.stl_import(filepath=os.path.join(D, n + ".stl")); o = bpy.context.selected_objects[0]; o.name = n
     m = bpy.data.materials.new(n); m.diffuse_color = c; o.data.materials.append(m); o.location = loc; o.rotation_euler.z = rz; return o
-imp("kanat_platforma", (0.95, 0.8, 0.2, 1), (-38, 20, 0)); imp("kanat_venec", (0.55, 0.8, 0.25, 1), (-17, 20, 0)); imp("kanat_rolik", (0.85, 0.85, 0.87, 1), (-2, 20, 0)); imp("kanat_telezhka", (0.1, 0.62, 0.2, 1), (15, 20, 0))
+imp("kanat_platforma", (0.95, 0.8, 0.2, 1), (-38, 20, 0)); imp("kanat_venec", (0.55, 0.8, 0.25, 1), (-17, 20, 0)); imp("kanat_rolik", (0.85, 0.85, 0.87, 1), (-2, 20, 0)); imp("kanat_telezhka", (0.1, 0.62, 0.2, 1), (15, 20, 0)); imp("kanat_stolbik", (0.75, 0.6, 0.38, 1), (32, 20, 0))
 vz = imp("kanat_venec", (0.55, 0.8, 0.25, 1), (-17, 5, 3.3)); vz.rotation_euler.x = math.pi; vz.hide_render = True   # венец, перевёрнутый гнездом вверх — только для видов p_7, p_8
 for i, n in enumerate(("kanat_lenta_m03", "kanat_lenta_0", "kanat_lenta_p03", "kanat_lenta_p06")): imp(n, (0.95, 0.35, 0.1, 1), (0, -8 - 13 * i, 0))
 bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, -0.01)); pl = bpy.context.object

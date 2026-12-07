@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""Столы на печать «лента-канат» (к стенду троса, стол 146) — готовые 3mf для Bambu Studio, тем же способом, что 2-0/make_3mf.py в репо.
-- 152_lenta_kanat_stend_PLA.3mf — платформа со штыком (платформой на стол), зубчатый венец (зубьями на стол), ролик, тележка × 2 (верхом на стол, зубья вверх); слой 0.12, кайма 3 мм; PLA; ~33 мин, 3.2 г
+- 152_lenta_kanat_stend_PLA.3mf — платформа со штыком (платформой на стол), зубчатый венец (зубьями на стол), ролик, задний столбик ролика со срезанным углом (трубкой вверх), тележка × 2 (верхом на стол, зубья вверх); слой 0.12, кайма 3 мм; PLA
 - 153_lenta_kanat_lenty_PETG.3mf — ленты плашмя: −0.3 / 0 / +0.3 / +0.6 мм (зарубок на кромке посередине 0 / 1 / 2 / 3); слой 0.2 (лента = 2 слоя), без каймы; PETG; ~8 мин, 0.9 г
 Запуск: ..\..\..\2-0\.venv-b123d\Scripts\python make_3mf_lk.py   (сначала lenta_kanat.py → stl/*.stl); столы ложатся в 2-0/Print3mf
 """
@@ -65,7 +65,7 @@ f_pla = write_json(resolve("filament", "Bambu PLA Basic @BBL P2S"), "pla.json")
 f_petg = write_json(tweak(resolve("filament", "Bambu PETG HF @BBL P2S 0.4 nozzle"), {"fan_min_speed": 40, "fan_max_speed": 80}), "petg.json")
 
 plates = [
-    ("152_lenta_kanat_stend_PLA", p_small, f_pla, grid(["kanat_platforma", "kanat_venec", "kanat_rolik", "kanat_telezhka", "kanat_telezhka"], 5, 28, 28)),
+    ("152_lenta_kanat_stend_PLA", p_small, f_pla, grid(["kanat_platforma", "kanat_venec", "kanat_rolik", "kanat_stolbik", "kanat_telezhka", "kanat_telezhka"], 6, 26, 28)),
     ("153_lenta_kanat_lenty_PETG", p_lenta, f_petg, grid(["kanat_lenta_m03", "kanat_lenta_0", "kanat_lenta_p03", "kanat_lenta_p06"], 1, 0, 14)),
 ]
 for name, proc_j, fila_j, stls in plates:
