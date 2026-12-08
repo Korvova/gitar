@@ -18,8 +18,9 @@ r"""БЛОК ИЗ ДВУХ ТЕЛЕЖЕК СО СТОЯЧИМИ МОТОРАМИ
 - У краёв хода флажок заходит на угловой ролик, как в лежачем стенде: путь ленты +0.29 и +0.61 мм.
 Запуск (после lenta_kanat.py, ruchnoj_stend.py, ruchnoj_ushki.py): python blok_stoja.py → asm/b_*.stl (блок и зеркальный блок);
 сцена — blender -b --factory-startup -P blender_blok_stoja.py -- render → lenta_kanat_blok_stoja.blend (+ img/b_*.png). Печатных файлов пока нет.
+Сцена с движением: тележки можно двигать по X, ленты и звёздочки идут за ними (ленты наматывает сам blender_blok_stoja.py из развёрток asm/b_lenta_*_razv.stl).
 """
-import math, os, sys
+import json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from build123d import *
@@ -156,6 +157,15 @@ def lenta(kto, xc):
     return t + (kos & BB(-X_RO, X_RO, 0, 80, 0, 40))                                                    # косынку за осями роликов (там она легла бы на ролик) не рисуем
 
 
+def razvertka(n):
+    """плоская развёртка гибкой части ленты на n шагов (как ru.lenta_u(scene=True), но своей длины) — её наматывает сцена"""
+    l0 = n * P
+    t = BB(ru.X_F, l0 - ru.X_F, -W_L / 2, W_L / 2, 0, T)
+    for i in range(-1, n + 1):
+        t -= BB((i + 0.5) * P - lk.HOLE_S / 2, (i + 0.5) * P + lk.HOLE_S / 2, -lk.HOLE_Y / 2, lk.HOLE_Y / 2, -1, T + 1)
+    return t + ru._kosynka() + Pos(l0, 0, 0) * mirror(ru._kosynka(), about=Plane.YZ)
+
+
 def _na_rebro(kto, xc):
     """плоская деталь ленты (s вдоль, y_f поперёк, z_f — толщина от ролика наружу) → на ребро, на рабочую ветвь: флажки вверх, колышек наружу (к +y)"""
     _, d, z0, z1, _ = LOOPS[kto]
@@ -277,15 +287,19 @@ if __name__ == "__main__":
               tb.size.X, tb.size.Y, tb.size.Z, tf.size.X, tf.size.Y, tf.size.Z, Z_ST, Z_ST + 2.5))
     zer = lambda p: mirror(p, about=Plane(origin=(0, Y_MIR, 0), z_dir=(0, 1, 0)))
     parts = {}
-    for blok, (xn, xf), f in (("1", (-lk.TRAVEL, 8.0), lambda p: p), ("2", (lk.TRAVEL, -12.0), zer)):   # блок и зеркальный блок, тележки в разных местах хода
+    for blok, f in (("1", lambda p: p), ("2", zer)):                                                    # блок и зеркальный блок; всё — при тележках в середине хода
         parts.update({"b%s_pol" % blok: f(o), "b%s_paluba" % blok: f(dk), "b%s_kronshtejn" % blok: f(kr)})
-        for q, xc in (("up", xn), ("lo", xf)):
-            pv = privod(q, faza(q, xc)); ua, ub = uzly(q, xc); s = "b%s_%s_" % (blok, q)
-            parts.update({s + "motor": f(pv["мотор"]), s + "perehodnik": f(pv["переходник"]), s + "platforma": f(pv["платформа"]), s + "venec": f(pv["венец"]),
-                          s + "vinty": f(pv["винты привода"]), s + "roliki": f(rl[q]), s + "lenta": f(lenta(q, xc)), s + "flagA": f(ua), s + "flagB": f(ub),
-                          s + "tel": f(telezhka(q, xc)), s + "vint": f(vint(q, xc))})
+        for q in LOOPS:
+            pv = privod(q, faza(q, 0.0)); ua, ub = uzly(q, 0.0); s_ = "b%s_%s_" % (blok, q)
+            parts.update({s_ + "motor": f(pv["мотор"]), s_ + "perehodnik": f(pv["переходник"]), s_ + "platforma": f(pv["платформа"]), s_ + "venec": f(pv["венец"]),
+                          s_ + "vinty": f(pv["винты привода"]), s_ + "roliki": f(rl[q]), s_ + "flagA": f(ua), s_ + "flagB": f(ub),
+                          s_ + "tel": f(telezhka(q, 0.0)), s_ + "vint": f(vint(q, 0.0))})
+    for q in LOOPS: parts["b_lenta_%s_razv" % q] = razvertka(LOOPS[q][4])
     for fn in os.listdir(lk.OUT):
         if fn.startswith("b_") or fn.startswith("b1_") or fn.startswith("b2_"): os.remove(os.path.join(lk.OUT, fn))
     for n, q in parts.items():
         export_stl(q, os.path.join(lk.OUT, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
-    print("готово: %d деталей сборки → asm/b1_*.stl и asm/b2_*.stl" % len(parts))
+    prm = dict(RN=RN, R=R, T=T, P=P, TRAVEL=lk.TRAVEL, X_RO=X_RO, Y_MIR=Y_MIR, X_F=ru.X_F, HOLE_S=lk.HOLE_S, HOLE_Y=lk.HOLE_Y,
+               loops={q: dict(xs=LOOPS[q][0], ys=YS[q], yr=LOOPS[q][1], z0=LOOPS[q][2], z1=LOOPS[q][3], n=LOOPS[q][4]) for q in LOOPS})
+    json.dump(prm, open(os.path.join(HERE, "params_b.json"), "w"), indent=1)
+    print("готово: %d деталей сборки → asm/b1_*.stl, asm/b2_*.stl, развёртки лент asm/b_lenta_*_razv.stl, params_b.json" % len(parts))
