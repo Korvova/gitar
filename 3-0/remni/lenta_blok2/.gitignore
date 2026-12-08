@@ -1,0 +1,4 @@
+asm/
+img/*_raw.png
+img/podpisi.json
+__pycache__/
