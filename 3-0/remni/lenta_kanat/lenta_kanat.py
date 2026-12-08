@@ -213,7 +213,7 @@ if __name__ == "__main__":
              "perehodnik": pv["переходник"], "vinty_m2": pv["винты"], "platforma": pl_, "venec": vn, "vint_venca": vv, "rolik": rl, "tel": telezhka(0), "lenta_razvertka": lt}
     for d in (OUT, PRN):
         for f in os.listdir(d):
-            if f.endswith(".stl") and not f.startswith(("r_", "ruch_", "v_", "vint_")): os.remove(os.path.join(d, f))   # r_*, ruch_* — ручной стенд (ruchnoj_stend.py)
+            if f.endswith(".stl") and not f.startswith(("r_", "ruch_", "v_", "vint_", "p_", "pol_", "h_", "hl_", "s_", "sch_", "u_", "ush_")): os.remove(os.path.join(d, f))   # r_*, ruch_* — ручной стенд (ruchnoj_stend.py); v_*, p_* — его варианты с винтами
     for n, q in parts.items():
         export_stl(q, os.path.join(OUT, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     prn = {"kanat_platforma": platforma_lok(),                                   # платформой на стол, штык вверх

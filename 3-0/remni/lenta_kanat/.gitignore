@@ -3,3 +3,7 @@ asm/
 img/
 params.json
 params_v.json
+params_p.json
+params_h.json
+params_s.json
+params_u.json
