@@ -5,6 +5,7 @@ r"""Столы на печать «лента-канат» (к стенду тр
 - 159_lenta_kanat_polovinki_PETG.3mf — вариант без винтов (ruchnoj_polovinki.py): 4 ленты, каждая одной деталью с двумя половинками тележки, и накладка-закрепитель × 2; слой 0.2; PETG; ~23 мин
 - 160_lenta_kanat_shchel_PLA.3mf и 161_lenta_kanat_shchel_lenty_PETG.3mf — вариант «болтик в щели» (ruchnoj_shchel.py): доска со щелью, звёздочка без двух зубьев, рамка × 2; ленты со штырём и петлёй
 - 162_lenta_kanat_ushki_PLA.3mf и 163_lenta_kanat_ushki_lenty_PETG.3mf — вариант «флажки внахлёст на одном болте» (ruchnoj_ushki.py): основа и доска 7.3 × 2.5, тележка с толстой стенкой × 2; ленты сплошные, флажки с одного бока
+- 164_lenta_kanat_motor_flazhki_PLA.3mf — стенд с мотором под ленту с флажками (motor_flazhki.py): доска 52 × 7.3 × 2.5, два уголка под неё, передний столбик ролика со срезом, тележка × 2
 - 153_lenta_kanat_lenty_PETG.3mf — ленты плашмя: −0.3 / 0 / +0.3 / +0.6 мм (зарубок на кромке посередине 0 / 1 / 2 / 3); слой 0.2 (лента = 2 слоя), без каймы; PETG; ~8 мин, 0.9 г
 Запуск: ..\..\..\2-0\.venv-b123d\Scripts\python make_3mf_lk.py   (сначала lenta_kanat.py → stl/*.stl); столы ложатся в 2-0/Print3mf
 """
@@ -91,6 +92,9 @@ plates = [
      grid(["ush_osnova"], 1, 0, 0, cy=150) + grid(["ush_doska"], 1, 0, 0, cy=130) +   # доска 7.3 × 2.5, тележка с толстой стенкой × 2
      grid(["ush_telezhka", "ush_telezhka"], 2, 24, 0, cy=112)),
     ("163_lenta_kanat_ushki_lenty_PETG", p_lenta, f_petg, grid(["ush_lenta_m03", "ush_lenta_0", "ush_lenta_p03", "ush_lenta_p06"], 1, 0, 14)),   # ленты: сплошные, флажки с одного бока
+    ("164_lenta_kanat_motor_flazhki_PLA", p_small, f_pla,                          # стенд с мотором под ленту с флажками (motor_flazhki.py):
+     grid(["mot_doska"], 1, 0, 0, cy=150) + grid(["mot_ugolok_zv", "mot_ugolok_rol", "mot_stolbik_p"], 3, 26, 0, cy=128) +   # доска 52 × 7.3 × 2.5, уголки × 2 (зеркальные),
+     grid(["mot_telezhka", "mot_telezhka"], 2, 24, 0, cy=104)),                    # передний столбик со срезом, тележка × 2; ленты — стол 163, остальное — столы 146 и 152
 ]
 for name, proc_j, fila_j, stls in plates:
     tmp_out = os.path.join(TMP, name + ".3mf"); out = os.path.join(OUT, name + ".3mf")

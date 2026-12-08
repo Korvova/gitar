@@ -14,8 +14,9 @@ from mathutils.bvhtree import BVHTree
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, "asm"); IMG = os.path.join(H, "img"); os.makedirs(IMG, exist_ok=True)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 VINT = "vint" in ARGS; POL = "polost" in ARGS; POLV = "polovinki" in ARGS; SHCH = "shchel" in ARGS; USH = "ushki" in ARGS; RUCH = "ruchnoj" in ARGS or VINT or POL or POLV or SHCH or USH
-PRE = "u_" if USH else "s_" if SHCH else "h_" if POLV else "p_" if POL else "v_" if VINT else ""    # детали и лента варианта: asm/s_*.stl, asm/h_*.stl, asm/p_*.stl, asm/v_*.stl
-prm = json.load(open(os.path.join(H, "params_u.json" if USH else "params_s.json" if SHCH else "params_h.json" if POLV else "params_p.json" if POL else "params_v.json" if VINT else "params.json")))
+MF = "mflazhki" in ARGS                           # стенд с мотором под ленту с флажками (motor_flazhki.py): asm/m_*.stl
+PRE = "m_" if MF else "u_" if USH else "s_" if SHCH else "h_" if POLV else "p_" if POL else "v_" if VINT else ""    # детали и лента варианта: asm/s_*.stl, asm/h_*.stl, asm/p_*.stl, asm/v_*.stl
+prm = json.load(open(os.path.join(H, "params_m.json" if MF else "params_u.json" if USH else "params_s.json" if SHCH else "params_h.json" if POLV else "params_p.json" if POL else "params_v.json" if VINT else "params.json")))
 X_R, Z_M, T, P, RN, N_LOOP, TRAVEL, A_X = prm["X_R"], prm["Z_M"], prm["T"], prm["P"], prm["RN"], prm["N_LOOP"], prm["TRAVEL"], prm["A_X"]
 A_XA, A_XB = prm.get("A_XA", A_X), prm.get("A_XB", A_X)   # где кончается жёсткая зона конца А (x = xc − A_XA) и конца Б (x = xc + A_XB); обычно симметрично
 L0 = N_LOOP * P                                  # длина петли (между серединами стыка)
@@ -64,13 +65,13 @@ if RUCH:                                          # ручной стенд: в�
     if POL: vin = imp("p_vinty", "винты М1.4 × 2.5: сквозь дно рамки в бобышки ленты, головки — в канавках доски", (0.8, 0.8, 0.82, 1), tel)
 dno = dno if RUCH else imp("osnova", "дно", (0.6, 0.62, 0.66, 1))
 if RUCH: imp = lambda *a, **kw: None; axis = lambda o, x: o          # остальные детали настоящего стенда в ручной не грузим
-ug = imp("ugolki", "уголки-стойки под доску", (0.85, 0.55, 0.25, 1))
+ug = imp("m_ugolki", "УГОЛКИ-СТОЙКИ под узкую доску (НОВЫЕ): перемычка над окном звёздочки держит доску, передняя колонка низкая — упор хода тележки", (0.85, 0.55, 0.25, 1)) if MF else imp("ugolki", "уголки-стойки под доску", (0.85, 0.55, 0.25, 1))
 imp("vinty_ug", "винты уголков", (0.8, 0.8, 0.82, 1))
 imp("salazki", "салазки мотора", (0.55, 0.45, 0.75, 1))
 imp("motor", "мотор GB1806", (0.12, 0.12, 0.14, 1))
-doska = doska if RUCH else imp("rejka", "доска 52 × 10 × 2 (по ней ездит тележка)", (0.25, 0.3, 0.85, 1))
+doska = doska if RUCH else imp("m_rejka", "ДОСКА 52 × 7.3 × 2.5 (НОВАЯ): узкая, зато толще — жёсткость 143 %; сдвинута назад, спереди место под толстую стенку тележки", (0.25, 0.3, 0.85, 1)) if MF else imp("rejka", "доска 52 × 10 × 2 (по ней ездит тележка)", (0.25, 0.3, 0.85, 1))
 st_z = imp("stolbik", "столбик ролика с трубкой — верхний дальний угол срезан под косынку ленты (НОВЫЙ)", (0.85, 0.55, 0.25, 1))
-st_p = imp("stolbik_p", "передний столбик ролика", (0.85, 0.55, 0.25, 1))
+st_p = imp("m_stolbik_p", "передний столбик ролика — верхний дальний угол срезан под косынку ленты (НОВЫЙ)", (0.85, 0.55, 0.25, 1)) if MF else imp("stolbik_p", "передний столбик ролика", (0.85, 0.55, 0.25, 1))
 imp("vinty_st", "винты столбиков", (0.8, 0.8, 0.82, 1))
 rl = rl if RUCH else axis(imp("rolik", "ролик гладкий Ø9.9 × 5, без юбок (НОВЫЙ)", (0.85, 0.85, 0.87, 1)), -X_R)
 zv = zv if RUCH else axis(imp("platforma", "платформа со штыком 4.6 и плечом под венец (НОВАЯ)", (0.95, 0.8, 0.2, 1)), X_R)
@@ -78,7 +79,11 @@ imp("venec", "ЗУБЧАТЫЙ ВЕНЕЦ: 8 зубьев, надет на кв�
 imp("vint_venca", "потайной М2 × 6 в торец штыка — держит венец", (0.8, 0.8, 0.82, 1), zv)
 imp("perehodnik", "переходник Ø22", (0.3, 0.55, 0.95, 1), zv)
 imp("vinty_m2", "винты М2", (0.8, 0.8, 0.82, 1), zv)
-tel = tel if RUCH else imp("tel", "ТЕЛЕЖКА — двигать по X (два зуба держат концы ленты, НОВАЯ)", (0.1, 0.62, 0.2, 1))
+tel = tel if RUCH else imp("m_tel", "ТЕЛЕЖКА — двигать по X: скоба на доске, в ТОЛСТОЙ стенке один винт сверху и гнездо под колышек флажка; низ стенок короче — упоры хода", (0.1, 0.62, 0.2, 1)) if MF else imp("tel", "ТЕЛЕЖКА — двигать по X (два зуба держат концы ленты, НОВАЯ)", (0.1, 0.62, 0.2, 1))
+if MF:
+    ua = imp("m_ushkoA", "ФЛАЖОК конца А (нижний, тонкий как лента): сидит вплотную на кромке ленты, на самом её конце; на печати — одной деталью с лентой", (0.95, 0.35, 0.1, 1), tel)
+    ub = imp("m_ushkoB", "ФЛАЖОК конца Б (верхний, лежит на конце А) с КОЛЫШКОМ: колышек входит в гнездо тележки, в нём резьба под винт; на печати — одной деталью с лентой", (0.75, 0.22, 0.3, 1), tel)
+    vin = imp("m_vint", "винт М2 × 6 потай: один, сверху сквозь толстую стенку тележки в колышек и оба флажка", (0.8, 0.8, 0.82, 1), tel)
 
 # ---------- лента: печатная развёртка (x = s вдоль, y поперёк, z = 0…T) → режем поперёк через DS и наматываем ----------
 DS = P / 16
@@ -127,7 +132,7 @@ def tape_xyz(xc, zl=None):
 
 
 me = bpy.data.meshes.new("lenta"); me.from_pydata(tape_xyz(0.0)[0].tolist(), [], faces); me.update()
-lenta = bpy.data.objects.new("ЛЕНТА PETG 0.4 × 5: сплошная, дырки под зубья по всей длине; концы внахлёст на 3 мм, флажки на концах сбоку, один на другом, у каждого косынка" if USH else
+lenta = bpy.data.objects.new("ЛЕНТА PETG 0.4 × 5: сплошная, дырки под зубья по всей длине; концы внахлёст на 3 мм, флажки на концах сбоку, один на другом, у каждого косынка" if USH or MF else
                              "ЛЕНТА PETG 0.4 × 5: дырки по центру; конец А — хвостик со штырём под винт, конец Б — петля, надетая на штырь" if SHCH else
                              "ЛЕНТА PETG 0.4 × 5: дырки по центру; каждый конец напечатан одной деталью со своей половинкой тележки" if POLV else
                              "ЛЕНТА PETG 0.4 × 5: дырки по центру, концы — хвостики с ушком (как на печать)", me); sc.collection.objects.link(lenta)
@@ -199,7 +204,7 @@ for scr in bpy.data.screens:                     # вид в окне: спло�
         sp.clip_start, sp.clip_end = 1.0, 3000.0; sp.overlay.show_floor = False; sp.overlay.show_axis_x = sp.overlay.show_axis_y = False
         r3 = sp.region_3d; r3.view_perspective = 'PERSP'; r3.view_location = (0, -2, 15); r3.view_distance = 105
         r3.view_rotation = mathutils.Euler((math.radians(72), 0, math.radians(148))).to_quaternion()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "lenta_kanat_ushki.blend" if USH else "lenta_kanat_shchel.blend" if SHCH else "lenta_kanat_polovinki.blend" if POLV else "lenta_kanat_polost.blend" if POL else "lenta_kanat_vint.blend" if VINT else "lenta_kanat_ruchnoj.blend" if RUCH else "lenta_kanat.blend")); print("saved")
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "lenta_kanat_motor_flazhki.blend" if MF else "lenta_kanat_ushki.blend" if USH else "lenta_kanat_shchel.blend" if SHCH else "lenta_kanat_polovinki.blend" if POLV else "lenta_kanat_polost.blend" if POL else "lenta_kanat_vint.blend" if VINT else "lenta_kanat_ruchnoj.blend" if RUCH else "lenta_kanat.blend")); print("saved")
 
 if "render" in ARGS:
     fx = {0: 1, 21: 1 + FR // 4, -21: 1 + 3 * FR // 4}                      # кадры, где тележка в 0 / +21 / −21
@@ -214,6 +219,13 @@ if "render" in ARGS:
              ("8_sverhu_p21", (14, 0.1, 140), (14, 0, 15), 150, 21, (doska, tel)),
              ("9_sverhu_m21", (-14, 0.1, 140), (-14, 0, 15), 150, -21, (doska, tel)),
              ("10_rolik_m21_szadi", (-41, -27, 29), (-22.4, -4.3, 17.5), 120, -21, (doska, ug)))
+    if MF:
+        shots = tuple(("m_" + s[0],) + tuple(s[1:]) for s in shots) + (
+                 ("m_11_styk_snizu", (3, 16, 2), (0, 2, 19.5), 50, 0, (dno, st_p, st_z)),
+                 ("m_12_flazhki_bez_telezhki", (14, 50, 46), (0, 2.5, 20), 105, 0, (tel, doska)),
+                 ("m_13_rolik_m21_flazhki", (-40, 44, 30), (-21.5, 3, 18), 110, -21, (tel, doska)),
+                 ("m_14_zvezd_p21_flazhki", (40, 44, 30), (21.5, 3, 18), 110, 21, (tel, doska)),
+                 ("m_15_ugolok_zvezd_p21", (60, 26, 34), (24.5, 0, 20), 120, 21, ()))
     if RUCH:
         shots = (("r_0_obshij", (42, 92, 62), (0, -1, 16), 50, 0, ()),
                  ("r_1_sverhu", (0, 150, 45), (0, 0, 16), 85, 0, ()),
