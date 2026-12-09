@@ -6,8 +6,9 @@
 # Что делает скрипт с декой: выравнивает плоские панели (у сетки там рябь), гладит рябь на широких поверхностях (канавки и кромки не трогает),
 # делит на зоны: вставка / тыльная плита / торцы хвоста («фонари») / корпус. Граница зоны записана в вершины расстоянием до неё,
 # материал режет по нулю — линия получается ровной, а не зубцами по треугольникам.
-# Остальное — по прежним решениям владельца: чёрное от грифа (толкатель) кончается у края деки и уходит под вставку;
-# гриф — сплошная плита; поезд с моторами сверху, снизу выемка под руку; струны правой руки — пластины в рамке на вставке.
+# Остальное — по решениям владельца: чёрное от грифа кончается у края деки; толкатель — рамка из двух рельсов по краям грифа (его идея 09.12):
+# между рельсами видны лады, электроника спрятана в деке; гриф и рельсы уходят в вырез деки под вставкой. Гриф — сплошная плита;
+# поезд с моторами сверху, снизу выемка под руку; струны правой руки — пластины в рамке на вставке.
 # Запуск: blender -b --factory-startup -P blender_gitara_deka.py [-- [monolit] [bronza] [render [имена кадров]]]  →  gitara_deka_<вариант>.blend, img/d_*.png
 import bpy, bmesh, os, sys, json, math, mathutils, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); IMG = os.path.join(H, "img"); REF = os.path.join(H, "ref"); os.makedirs(IMG, exist_ok=True)
@@ -22,6 +23,7 @@ sc.unit_settings.system = 'METRIC'; sc.unit_settings.scale_length = 0.001; sc.un
 FR = 240; sc.frame_start, sc.frame_end = 1, FR
 WG, WP, T_GR, MENZURA = 24.0, 26.0, 3.0, 650.0
 Y_HR, L_TOLK, Y_START, HOD, Z_T = 468.0, 352.0, 15.0, 300.0, 20.0         # Z_T — верх толкателя (вставка деки на 23,85)
+ZR = 10.0                                                                 # высота рельсов толкателя-рамки над плитой грифа
 Y0 = Y_HR + 2.0
 _M = {}
 
@@ -48,6 +50,9 @@ CHERN = lambda: mat("чёрный сатин (гриф, толкатель, оп
 PLAST = lambda: mat("струны правой руки: тёмные пластины", (0.035, 0.035, 0.038), 0.33, 0.4)
 BRONZA = lambda: mat("тележки: бронза", (0.45, 0.225, 0.10), 0.40, 0.8)
 KANT = lambda: mat("металл: головка, пуговица", (0.30, 0.295, 0.29) if BR else (0.11, 0.10, 0.085), 0.40, 0.8)
+REL = lambda: mat("рельсы толкателя: матовый алюминий", (0.42, 0.42, 0.43), 0.38, 0.9)
+KOROB = lambda: mat("короб: светлый, чтобы был виден в разрезе", (0.55, 0.55, 0.57), 0.6, 0.0)
+SREZ = lambda: mat("срез деки в кадре-разрезе", (0.10, 0.10, 0.11), 0.7, 0.0)
 SVET = lambda: mat("свет: оранжевый" if BR else "метки: серые", (1.0, 0.42, 0.07) if BR else (0.20, 0.21, 0.22), 0.4, 0.0, 0.0, 9.0 if BR else 0.0)
 STAL = lambda: mat("сталь (лады, струны)", (0.66, 0.66, 0.68), 0.26, 1.0)
 SHCHEL = lambda: mat("щель", (0.003, 0.003, 0.003), 0.95)
@@ -220,6 +225,11 @@ tri = np.empty(nf * 3, np.int32); me.polygons.foreach_get("vertices", tri); tri 
 sogl = np.ones(nv, np.float32); np.minimum.at(sogl, tri.ravel(), (nrf[:, None, :] * nrv[tri]).sum(-1).ravel())
 vg = dk.vertex_groups.new(name="гладить (ровные места)"); vg.add(np.nonzero(sogl > UG_GL)[0].tolist(), 1.0, 'REPLACE')
 md = dk.modifiers.new("убрать рябь", 'SMOOTH'); md.factor = 0.5; md.iterations = IT_GL; md.vertex_group = vg.name; print("гладим вершин: %d из %d" % (int((sogl > UG_GL).sum()), nv))
+# ---- вырез в деке под гриф и рельсы толкателя: настоящий карман от края деки на длину хода; сам вырез в рендер не идёт
+vyr = box("ВЫРЕЗ под гриф и рельсы толкателя (режет деку, в рендер не идёт)", -26.6, 26.6, Y0 - 6.0, Y0 + 338.0, -4.0, ZR + 3.0, SHCHEL(), root); vyr.display_type = 'WIRE'; vyr.hide_render = True
+bl = dk.modifiers.new("вырез под гриф и рельсы", 'BOOLEAN'); bl.operation = 'DIFFERENCE'; bl.object = vyr; bl.solver = 'EXACT'
+try: bl.material_mode = 'TRANSFER'
+except Exception as e: print("вырез, материал:", e)
 bpy.context.view_layer.update()
 
 
@@ -227,6 +237,21 @@ def luch(o, d):
     ok, loc, nr, _ = dk.evaluated_get(bpy.context.evaluated_depsgraph_get()).ray_cast(mathutils.Vector(o), mathutils.Vector(d).normalized()); return (loc, nr) if ok else (None, None)
 
 
+# ---- КОРОБ (идея владельца 09.12): внутри деки — классический прямоугольный короб с механикой и электроникой, а лепные части — накладки на него.
+#      Размер в плане снят с наброска владельца: 145 × 350, от 46 мм за краем деки до 15 мм от хвоста. Высота — сколько влезает между лицом и тылом деки.
+KX, KY0, KY1, ST_K = 72.5, Y0 + 46.0, YMAX - 15.0, 3.0; prof = []
+for yk in range(int(KY0), int(KY1) + 1, 8):
+    vz = [(luch((xk, yk, 300.0), (0, 0, -1))[0], luch((xk, yk, -300.0), (0, 0, 1))[0]) for xk in (-KX, -48.0, -24.0, 0.0, 24.0, 48.0, KX)]
+    prof.append((yk, min(a.z for a, b in vz if a), max(b.z for a, b in vz if b)))
+ZK1, ZK0 = min(pp[1] for pp in prof) - ST_K, max(pp[2] for pp in prof) + ST_K                    # высота по самому тесному месту: у грифа углы упираются в скосы плеч, у хвоста снизу тоннель
+ser = [pp for pp in prof if pp[1] - pp[2] > max(q[1] - q[2] for q in prof) - 1.5]                  # середина деки, где свободная высота наибольшая
+print("КОРОБ %.0f × %.0f × %.1f по наброску владельца влезает целиком: z %.1f…%.1f, стенка деки %.0f мм. В середине (y %d…%d, %d мм) свободно %.0f мм по высоте — короб там мог бы быть %.0f"
+      % (2 * KX, KY1 - KY0, ZK1 - ZK0, ZK0, ZK1, ST_K, ser[0][0], ser[-1][0], ser[-1][0] - ser[0][0], ser[0][1] - ser[0][2], ser[0][1] - ser[0][2] - 2 * ST_K))
+kor = box("КОРОБ: классический прямоугольный, внутри механика и электроника (%.0f × %.0f × %.0f)" % (2 * KX, KY1 - KY0, ZK1 - ZK0), -KX, KX, KY0, KY1, ZK0, ZK1, KOROB(), root)
+rzv = box("РАЗРЕЗ: отсекает половину деки только в кадре-разрезе", 0.0, 400.0, Y0 - 50.0, YMAX + 50.0, ZMIN - 20.0, ZMAX + 40.0, SREZ(), root); rzv.display_type = 'BOUNDS'; rzv.hide_render = True; rzv.hide_viewport = True
+rz = dk.modifiers.new("разрез (только для кадра)", 'BOOLEAN'); rz.operation = 'DIFFERENCE'; rz.object = rzv; rz.solver = 'EXACT'; rz.show_viewport = False; rz.show_render = False
+try: rz.material_mode = 'TRANSFER'
+except Exception as e: print("разрез, материал:", e)
 # ---- струны правой руки на вставке (вики «Т. Струны») — это «дорога»: тёмные пластины между двумя опорами, от грифа к ним линии струн
 rm = INFO.get("ramka_na_setke"); YS0, YS1, ZC = (rm[2] - 1.0, rm[3] + 1.0, Z_VST) if rm else (630.0, 732.0, Z_VST)        # там же, где рамка была на сетке
 for y0, y1 in ((YS0, YS0 + 12.0), (YS1 - 12.0, YS1)): gran("опора струн: внутри пружины и датчики", rrect(-35.5, 35.5, y0, y1, 2.0), ZC - 0.3, ZC - 0.3, ZC + 9.0, 1.6, 0.0, CHERN(), root)
@@ -245,9 +270,9 @@ p, n_ = luch((0, YMAX + 200, ZS + 2.0), (0, -1, 0))
 if p: na_stenke("пуговица ремня", p, n_, krug(3.4), 5.0, KANT(), root); na_stenke("пуговица ремня: шляпка", p + n_ * 5.0, n_, krug(5.6), 2.2, KANT(), root)
 # =====================================================================  ГРИФ И ГОЛОВКА
 box("гриф: сплошная плита 48 × 3", -WG, WG, 0, Y_HR + 14, -T_GR, 0.0, CHERN(), root)
-yl = [0.0] + [MENZURA * (1 - 2 ** (-i / 12.0)) for i in range(1, 19)]
-for i in range(1, 19): box("лад %d" % i, -WG, WG, yl[i] - 0.4, yl[i] + 0.4, 0.0, 0.2, STAL(), root)
-ploskie("метки ладов", [rect(-8.5, 8.5, (yl[i - 1] + yl[i]) / 2 - 1.3, (yl[i - 1] + yl[i]) / 2 + 1.3) for i in (3, 5, 7, 9, 12, 15, 17)], 0.12, SVET(), root)
+yl = [0.0] + [MENZURA * (1 - 2 ** (-i / 12.0)) for i in range(1, 21)]
+for i in range(1, 21): box("лад %d" % i, -WG, WG, yl[i] - 0.4, yl[i] + 0.4, 0.0, 0.2, STAL(), root)
+ploskie("метки ладов", [rect(-8.5, 8.5, (yl[i - 1] + yl[i]) / 2 - 1.3, (yl[i - 1] + yl[i]) / 2 + 1.3) for i in (3, 5, 7, 9, 12, 15, 17, 19)], 0.12, SVET(), root)
 for i in range(6):
     x = -21.0 + 8.4 * i; box("струна %d (нарисована на грифе)" % (6 - i), x - 0.15, x + 0.15, 2, Y_HR, 0.0, 0.1, STAL(), root)
 box("порожек", -WG, WG, -1.5, 1.5, 0.0, 2.0, STAL(), root)
@@ -265,10 +290,9 @@ for i, (x, y) in enumerate(((-15.0, 44.0), (8.0, 57.0), (-4.0, 70.0), (18.0, 83.
 box("накладка снизу под грифом: выемка под руку между двумя выступами", -WP, WP, 0.0, 127.0, -T_GR - 3.2, -T_GR - 0.3, GRAF(), pl)
 for name, y0, y1 in (("выступ снизу у порожка: край выемки под руку", 0.0, 24.0), ("выступ снизу у деки: край выемки под руку", 103.0, 127.0)):
     gran(name, rect(-WP, WP, y0, y1), -T_GR - 14.0, -T_GR - 3.0, -T_GR - 3.0, 0.0, 6.0, GRAF(), pl)
-gran("ТОЛКАТЕЛЬ: чёрное от грифа, уходит в деку под вставку; внутри — платы", rect(-WP, WP, 124.0, 128.0 + L_TOLK), 1.0, 15.0, Z_T, 2.6, 0.0, CHERN(), pl)
-for i in range(6):
-    x = -21.0 + 8.4 * i; box("струна %d (нарисована на толкателе)" % (6 - i), x - 0.15, x + 0.15, 132, 128.0 + L_TOLK - 4, Z_T - 0.05, Z_T + 0.1, STAL(), pl)
-ploskie("метки на толкателе", [rect(-8.5, 8.5, y - 1.3, y + 1.3) for y in range(150, 128 + int(L_TOLK) - 10, 27)], Z_T + 0.12, SVET(), pl)
+# ТОЛКАТЕЛЬ-РАМКА (идея владельца 09.12): два рельса по краям грифа и перемычка на конце; между рельсами видны лады; электроника — в деке
+for sx in (-1, 1): gran("ТОЛКАТЕЛЬ-рамка: рельс по краю грифа, уходит в деку", rect(*sorted((sx * 21.8, sx * WP)), 120.0, 128.0 + L_TOLK), 0.4, 0.4, ZR, 1.2, 0.0, REL(), pl)
+gran("ТОЛКАТЕЛЬ-рамка: перемычка на конце (ходит внутри деки)", rect(-WP, WP, 128.0 + L_TOLK - 8.0, 128.0 + L_TOLK), 0.4, 0.4, ZR, 1.2, 0.0, REL(), pl)
 for fr in range(1, FR + 2, 6):
     pl.location.y = Y_START + HOD * 0.5 * (1 - math.cos(2 * math.pi * (fr - 1) / FR)); pl.keyframe_insert("location", index=1, frame=fr)
 pl.lock_location = (True, False, True); pl.lock_rotation = (True, True, True); sc.frame_set(1)
@@ -328,14 +352,17 @@ if "render" in ARGS:
              ("d_8_deka_speredi", (0, cyK, 1500), None, 50, (1100, 1467), 440.0, (0, 0, 0), False),
              ("d_9_deka_szadi", (0, cyK, 1500), None, 50, (1100, 1467), 440.0, (0, math.pi, 0), False),
              ("d_10_hvost_3_4", (-330, YMAX + 450, 300 + ZS), (0, 760, ZS), 60, (1600, 1000), None, (0, 0, 0), True),
-             ("d_11_mashina_szadi", (0, YMAX + 375, ZS + 46), (0, 800, ZS + 4), 40, (1600, 880), None, (0, 0, 0), True))
+             ("d_11_mashina_szadi", (0, YMAX + 375, ZS + 46), (0, 800, ZS + 4), 40, (1600, 880), None, (0, 0, 0), True),
+             ("d_12_grif_i_ramka", (-310, 560, 300), (0, 225, 0), 35, (1600, 800), None, (0, 0, 0), True),
+             ("d_13_razrez_korob", (480, 1200, 340), (0, 690, ZS), 45, (1600, 1000), None, (0, 0, 0), True))
     for name, loc, tl, lens, res, orto, povorot, s_polom in shots:
         if only and name not in only: continue
+        rz.show_render = name.startswith("d_13")                              # половина деки отсекается только в кадре-разрезе
         sc.render.resolution_x, sc.render.resolution_y = res; cam.data.type = 'ORTHO' if orto else 'PERSP'; root.rotation_euler = povorot
         pol.hide_render = not s_polom; sc.render.film_transparent = not s_polom
         if orto: cam.data.ortho_scale = orto
         cc.mute = tl is None
         if tl is None: cam.rotation_euler = (0, 0, math.pi)
         else: tg.location = tl
-        cam.location = loc; cam.data.lens = lens; sc.render.filepath = os.path.join(IMG, name + SUF + ".png"); bpy.ops.render.render(write_still=True)
+        sc.frame_set(1 if name.startswith("d_12") else KADR); cam.location = loc; cam.data.lens = lens; sc.render.filepath = os.path.join(IMG, name + SUF + ".png"); bpy.ops.render.render(write_still=True)
     print("rendered")
