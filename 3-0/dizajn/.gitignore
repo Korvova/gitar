@@ -1,0 +1,9 @@
+img/
+ref/deka_*.stl
+ref/deka_*.json
+ref/zony_*.npz
+ref/_*.png
+poisk/img/
+poisk/*.blend
+*.blend1
+__pycache__/
