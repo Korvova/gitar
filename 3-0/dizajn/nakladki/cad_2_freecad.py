@@ -2,9 +2,10 @@
 # CAD-МОДЕЛЬ ДЕКИ, шаг 2 (10.12.2026): собрать во FreeCAD твёрдое тело «плавно и остро».
 # Заготовка — «стакан»: плавный обвод деки (один сплайн), вытянутый по высоте; это вертикальная стенка. Дальше из заготовки
 # вычитается всё лишнее, и каждая вычитаемая поверхность становится гранью тела, а их пересечения — острыми рёбрами:
-#   снизу — плоскости дна и заднего ската, тоннель у хвоста, нижняя фаска (плавная поверхность), лента нижней фаски хвоста;
+#   снизу — плоскости дна и заднего ската, тоннель у хвоста, прямые грани у пятки, нижняя фаска (плавная поверхность),
+#           лента нижней фаски хвоста;
 #   сверху — плоскость плато, крыло (плавная поверхность на сторону), язык вставки с обрывом «клыка» (плавная поверхность),
-#            лента фаски плеча и фаски хвоста.
+#            лента фаски плеча и фаски хвоста, канавки-швы (контур вставки и линия соединения).
 # Вход: cad_dannye.npz (cad_1_linii.py). Выход: deka_cad.FCStd, deka_cad.step, stl_cad/, cad_freecad_log.txt.
 # Запуск без окна:  set NAKL_DIR=<эта папка> & "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" cad_2_freecad.py
 # В открытом FreeCAD:  NAKL_DIR = r"<эта папка>"; exec(open(NAKL_DIR + r"\cad_2_freecad.py", encoding="utf-8").read())
@@ -73,6 +74,14 @@ def shag(telo, rezak, name, t0):
     r = odno(telo.cut(rezak), name); P("%s: годно %s, граней %d, %.1f с; %s" % (name, r.isValid(), len(r.Faces), time.time() - t0, gab(r))); return r
 
 
+def zerk(s): return s.mirror(V(0, 0, 0), V(1, 0, 0))
+
+
+def para(telo, rezak, name):
+    """срезать резаком и его зеркальной копией (левая и правая половины деки)"""
+    t0 = time.time(); telo = shag(telo, rezak, name + " слева", t0); t0 = time.time(); return shag(telo, zerk(rezak), name + " справа", t0)
+
+
 try:
     t00 = time.time(); D = np.load(os.path.join(H, "cad_dannye.npz")); KUB = Part.makeBox(440.0, 520.0, 160.0, V(-220.0, 420.0, -90.0)); PLATO = float(D["PLATO"]); Y_PL = float(D["Y_PL"])
     # ---------------------------------------------------------------- 1. стакан: плавный обвод, вытянутый по высоте
@@ -85,18 +94,49 @@ try:
     t0 = time.time(); w = KUB
     for n, d in zip(D["tonnel_n"], D["tonnel_d"]): w = w.cut(yashchik(n, d, False))
     telo = shag(telo, w, "тоннель у хвоста", t0)
-    t0 = time.time(); rez, sh_ = pov_rezak(D, "fdno", -90.0); P("резак «ниже нижней фаски»: поверхность %d×%d полюсов, годен %s, %.1f с" % (sh_[0], sh_[1], rez.isValid(), time.time() - t0)); t0 = time.time(); telo = shag(telo, rez, "нижняя фаска (бока и пятка)", t0)
-    t0 = time.time(); telo = shag(telo, klin(D, "niz"), "нижняя фаска хвоста", t0)
+    t0 = time.time(); Pp = D["pyatka_P"]; pv = Part.BSplineSurface(); pv.buildFromPolesMultsKnots([[vv(Pp[0, 0]), vv(Pp[0, 1])], [vv(Pp[1, 0]), vv(Pp[1, 1])]], [2, 2], [2, 2], [0.0, 1.0], [0.0, 1.0], False, False, 1, 1)
+    rez = pv.toShape().extrude(V(0, 0, -90.0))                                                       # скос дна вдоль наклонной стенки у пятки: грань между двумя прямыми, всё ниже неё срезается
+    if obem(rez, 1.0)[0] < 0: rez.reverse()
+    rez = odno(rez.common(yashchik(D["styk_n"], float(D["styk_d"]), True)), "скос у пятки")           # перед ребром-стыком с поперечным скосом грань не действует: резак обрезан вертикальной плоскостью через это ребро
+    telo = shag(telo, rez, "скос дна у пятки слева", t0); t0 = time.time(); telo = shag(telo, rez.mirror(V(0, 0, 0), V(1, 0, 0)), "скос дна у пятки справа", t0)
+    t0 = time.time(); rez, sh_ = pov_rezak(D, "fdno", -90.0); P("резак «ниже нижней фаски»: поверхность %d×%d полюсов, годен %s, %.1f с" % (sh_[0], sh_[1], rez.isValid(), time.time() - t0)); t0 = time.time(); telo = shag(telo, rez, "нижняя фаска вдоль боков", t0)
+    # кромка хвоста снизу: низ, сдвинутый вверх на «пандус» от стенки хвоста (поверхности и плоскости посчитаны в cad_1_linii.py)
+    rez, sh_ = pov_rezak(D, "guba_dno", -90.0); telo = para(telo, rez, "кромка хвоста на заднем скате")
+    rez, sh_ = pov_rezak(D, "guba_fdno", -90.0); telo = para(telo, rez, "кромка хвоста на боковой фаске")
+    t0 = time.time(); rez, sh_ = pov_rezak(D, "guba_ton", -90.0); svd, sh_ = pov_rezak(D, "guba_svod", -90.0); w = odno(svd.common(rez).common(zerk(rez)), "кромка в тоннеле"); telo = shag(telo, w, "кромка хвоста в тоннеле", t0)
     # ---------------------------------------------------------------- 3. верх: плато, крыло, язык вставки с «клыком», лента фаски плеча и фаски хвоста
-    t0 = time.time(); kn = D["plato_kontur"]; pl = Part.Face(Part.makePolygon([V(float(x), float(y), PLATO) for x, y in list(kn) + [kn[0]]])).extrude(V(0, 0, 80.0)); telo = shag(telo, pl, "плато (плоскость z = %.2f)" % PLATO, t0)
-    t0 = time.time(); rez, sh_ = pov_rezak(D, "krylo", 90.0); P("резак «выше крыла»: поверхность %d×%d полюсов, годен %s, %.1f с" % (sh_[0], sh_[1], rez.isValid(), time.time() - t0))
+    t0 = time.time(); telo = shag(telo, Part.makeBox(440.0, Y_PL - 420.0, 80.0, V(-220.0, 420.0, PLATO)), "плато (плоскость z = %.2f до y = %.0f)" % (PLATO, Y_PL), t0)
+    t0 = time.time(); rez, sh_ = pov_rezak(D, "krylo", 90.0); nad_krylom = rez; P("резак «выше крыла»: поверхность %d×%d полюсов, годен %s, %.1f с" % (sh_[0], sh_[1], rez.isValid(), time.time() - t0))
     t0 = time.time(); telo = shag(telo, rez, "крыло слева", t0); t0 = time.time(); telo = shag(telo, rez.mirror(V(0, 0, 0), V(1, 0, 0)), "крыло справа", t0)
     t0 = time.time(); nadk, sh_ = pov_rezak(D, "klyk", 90.0); P("резак «выше обрыва клыка»: поверхность %d×%d полюсов, годен %s, %.1f с" % (sh_[0], sh_[1], nadk.isValid(), time.time() - t0))
     for i in (0, 1):                                                                                # язык вставки: выше ската и языка у хвоста; выше плато — и всё это только выше обрыва «клыка»
         t0 = time.time(); w = KUB
         for n, d in zip(D["yaz_%d_n" % i], D["yaz_%d_d" % i]): w = w.cut(yashchik(n, d, False))
         w = odno(w.common(nadk), "клык"); telo = shag(telo, w, "язык вставки %d слева" % i, t0); t0 = time.time(); telo = shag(telo, w.mirror(V(0, 0, 0), V(1, 0, 0)), "язык вставки %d справа" % i, t0)
-    t0 = time.time(); telo = shag(telo, klin(D, "verh"), "фаска плеча и фаска хвоста", t0)
+    telo = para(telo, klin(D, "verh"), "фаска плеча")
+    # кромка хвоста сверху: верх, сдвинутый вниз на «пандус» от стенки хвоста
+    rez, sh_ = pov_rezak(D, "guba_krylo", 90.0); telo = para(telo, rez, "кромка хвоста на крыле")
+    x0, x1, y0, y1 = [float(v) for v in D["guba_lenta_yashchik"]]; rez = odno(yashchik(D["guba_lenta_n"], float(D["guba_lenta_d"]), True).common(Part.makeBox(x1 - x0, y1 - y0, 90.0, V(x0, y0, -20.0))), "кромка на фаске плеча"); telo = para(telo, rez, "кромка хвоста на фаске плеча")
+    yz, sh_ = pov_rezak(D, "guba_yaz", 90.0); rez, sh_ = pov_rezak(D, "guba_klyk", 90.0); lev = Part.makeBox(220.0, 520.0, 160.0, V(-220.0, 420.0, -90.0))      # язык — одна поверхность на обе половины: левый и правый резаки встречаются на оси и не накладываются
+    t0 = time.time(); w = odno(yz.common(rez).common(lev), "кромка на языке слева"); telo = shag(telo, w, "кромка хвоста на языке и «клыке» слева", t0)
+    t0 = time.time(); w = odno(yz.common(zerk(rez)).common(zerk(lev)), "кромка на языке справа"); telo = shag(telo, w, "кромка хвоста на языке и «клыке» справа", t0)
+    # ---------------------------------------------------------------- 4. канавки-швы: контур вставки (по плато и языку) и линия соединения (по крылу); глубина — от самой поверхности
+    gl = float(D["kan_gl"]); ml = [telo.Faces[i].Area for i in range(len(telo.Faces))]; P("до канавок: граней %d, самая маленькая %.1f мм², самое короткое ребро %.2f мм, годно %s" % (len(ml), min(ml), min(e.Length for e in telo.Edges), telo.isValid()))
+
+    def stolb(kn):
+        """столбик над канавкой: два берега — плавные кривые, торцы — отрезки"""
+        a, b = kn[0], kn[1]; c1 = Part.BSplineCurve(); c1.interpolate([V(float(x), float(y), -20.0) for x, y in a]); c2 = Part.BSplineCurve(); c2.interpolate([V(float(x), float(y), -20.0) for x, y in b[::-1]])
+        t1 = Part.LineSegment(V(float(a[-1][0]), float(a[-1][1]), -20.0), V(float(b[-1][0]), float(b[-1][1]), -20.0)); t2 = Part.LineSegment(V(float(b[0][0]), float(b[0][1]), -20.0), V(float(a[0][0]), float(a[0][1]), -20.0))
+        return Part.Face(Part.Wire([c1.toShape(), t1.toShape(), c2.toShape(), t2.toShape()])).extrude(V(0, 0, 90.0))
+
+    t0 = time.time(); st = stolb(D["kan_vst"])
+    for i in (0, 1):
+        w = KUB
+        for n, d in zip(D["yaz_%d_n" % i], D["yaz_%d_d" % i]): w = w.cut(yashchik(n, float(d) - gl * float(n[2]), False))
+        w = w.common(st)
+        if w.Solids: telo = telo.cut(w); telo = telo.cut(w.mirror(V(0, 0, 0), V(1, 0, 0)))
+    telo = odno(telo, "канавка вставки"); P("канавка по контуру вставки: годно %s, граней %d, %.1f с; %s" % (telo.isValid(), len(telo.Faces), time.time() - t0, gab(telo)))
+    t0 = time.time(); nk = nad_krylom.copy(); nk.translate(V(0, 0, -gl)); w = odno(nk.common(stolb(D["kan_soed"])), "канавка соединения"); telo = shag(telo, w, "канавка линии соединения слева", t0); t0 = time.time(); telo = shag(telo, w.mirror(V(0, 0, 0), V(1, 0, 0)), "канавка линии соединения справа", t0)
     try:
         t0 = time.time(); r = telo.removeSplitter()
         if r.isValid() and len(r.Solids) == 1 and abs(obem(r, 0.3)[0] - obem(telo, 0.3)[0]) < 50.0: P("лишние швы на гранях убраны: граней %d → %d, %.1f с" % (len(telo.Faces), len(r.Faces), time.time() - t0)); telo = odno(r, "швы")

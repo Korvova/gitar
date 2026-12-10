@@ -9,10 +9,11 @@
 #                  полосок у рёбер, поэтому рёбра выходят острыми сами: граница плато — линия, где крыло пересекает плато;
 #   «клык»       — обрыв от гребня крыла к языку вставки: тоже плавная поверхность; начинается из острия у края плато;
 #   фаска плеча  — лента от стенки до линии C. Линия C продолжает стенку талии почти по прямой к хвосту, а обвод уходит
-#                  наружу: фаска вырастает из острия у талии, расширяется до 23 мм и сужается к углу хвоста. В сечении — прямая;
-#   фаска хвоста — узкая (3–4 мм) лента вдоль хвоста, сверху и снизу;
-#   низ          — плоское дно, задний скат и тоннель у хвоста (плоскости, подогнанные по лепной деке) и нижняя фаска —
-#                  одна плавная поверхность вдоль боков; у пятки грифа она расширяется до 40 мм и идёт дугой через ось.
+#                  наружу: фаска вырастает из острия у талии и расширяется до 22 мм. В сечении — прямая. У хвоста она плоская
+#                  и идёт прямо, сквозь стенку хвоста: угол хвоста не огибает (веер вокруг угла торчал «рогом» — правка владельца);
+#   кромка хвоста — узкая фаска вдоль всей стенки хвоста, сверху и снизу: это сам верх (низ), сдвинутый на «пандус» от стенки;
+#   низ          — плоское дно, задний скат и тоннель у хвоста (плоскости, подогнанные по лепной деке); у пятки грифа — трапеция
+#                  из плоских граней; вдоль боков — нижняя фаска, одна плавная поверхность (у хвоста она плоская и тоже идёт прямо).
 # Вход: deka_polnaya.npz, granyonye_ploskosti.npz. Выход: cad_dannye.npz (всё для FreeCAD), cad_linii.npz, cad_linii.txt, img/cad_*.png.
 # Запуск: python cad_1_linii.py   (сечения деки вдоль обвода считаются ~1 мин и запоминаются в cad_kesh.pkl)
 import os, time, pickle, numpy as np, trimesh, shapely
@@ -20,7 +21,9 @@ from shapely.geometry import Polygon, LineString
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_erosion, distance_transform_edt, label
 from scipy import sparse
 from scipy.sparse.linalg import splu, spsolve
-from scipy.interpolate import make_interp_spline, LinearNDInterpolator, RegularGridInterpolator
+from scipy.interpolate import make_interp_spline, LinearNDInterpolator, RegularGridInterpolator, RectBivariateSpline
+from scipy.optimize import least_squares
+from shapely.ops import unary_union
 from scipy.spatial import cKDTree
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 import matplotlib.tri as mtri
@@ -42,8 +45,15 @@ S_L2 = 266.0      # а отсюда — прямая по своим точка�
 S_UG = 418.0      # начало угла хвоста: конец фаски плеча и боковой нижней фаски
 S_HV = 448.0      # отсюда — фаски хвоста; вокруг угла (он кончается на 429 мм) фаска плеча плавно сужается и переходит в фаску хвоста
 C_OPORA = ([690.0, 785.0, 845.0], [-114.0, -122.0, -119.0])     # где искать линию C (прочитано с карты рёбер): y и x
-SHOV = ((-74.0, 755.17), (-50.0, 735.17))                        # шов у начала «клыка»: до него плато, за ним подъём гребня (на лепной деке он там же)
-PL_KONTUR = [(-200, 400), (200, 400), (200, 700), (110, 700), (74, 755.17), (50, 735.17), (50, 748), (-50, 748), (-50, 735.17), (-74, 755.17), (-110, 700), (-200, 700)]   # где действует плоскость плато
+B_PRYAMO_Y = 700.0                                               # с этой линии граница плато идёт к узлу у «клыка» по прямой (правка владельца: «сходиться должна, где три сходятся»)
+V_UPR = (-95.0, 709.0)                                          # линия соединения (от острия у талии к узлу у «клыка», её нарисовал владелец): управляющая точка плавной дуги
+KAN_X, KAN_Y = (-35.5, -53.0), (577.1, 601.8)                   # канавка по контуру вставки (снята с лепной деки): прямая у грифа, излом, прямая до узла
+KAN_SH, KAN_GL, KAN_R = 1.4, 0.8, 6.0                           # канавки-швы: ширина, глубина, скругление излома
+KARMAN = Polygon([(-93, 600), (-93, 563), (-88, 553), (-74, 540), (-59, 530), (-44, 522), (-31, 517.5), (-29, 580), (-45, 592), (-90, 603)])   # брак лепки на дне у пятки: мелкий «карман» с волнистым краем (владелец: не нужен)
+S_PL0, S_N0, S_T0 = 392.0, 404.0, 438.0                         # углы хвоста (правки владельца: «плавный переход без рогов», «убрать рога»). У лепной деки фаска плеча (верх) и боковая фаска (низ) у хвоста — плоскости: идут прямо и упираются в узкую кромку хвоста, угол не огибают. Здесь так же: с длины по обводу S_PL0 лента верха лежит в плоскости, с S_N0 нижняя фаска продолжена плоскостью; с S_T0 стенка хвоста прямая
+GUB_V, GUB_N = (4.4, 3.2), (3.8, 3.0)                           # кромка хвоста — узкая фаска вдоль всей стенки хвоста, сверху и снизу: (высота на стенке, ширина в плане), мм; это медианы по лепной деке
+X_UGL_PYAT = -21.3                                              # угол трапеции на дне у пятки — где сходятся три шва (по рисунку владельца: «тут должны так соединиться швы»)
+S_PYAT = 116.0                                                  # до этой длины по обводу низ у пятки — прямые грани, дальше нижняя фаска — плавная поверхность
 BRAK = [Polygon([(-90, 753), (-70, 744), (-57, 739), (-52, 749), (-60, 758), (-86, 764)]), LineString([(-109, 807), (-73, 824)]).buffer(2.0)]   # брак лепки на верху: волнистый шов у начала «клыка» и царапина на крыле
 
 
@@ -177,9 +187,55 @@ DNO = PG[0]; Z_DNO = float(zpl(*DNO, np.array([[0.0, 690.0]]))[0]); assert DNO[0
 SKZ, o1 = ploskost(vnb & (X > -112) & (X < -68) & (Y > 806) & (Y < 846), ZB)                          # задний скат дна (к хвосту дно поднимается)
 xt_in = lambda y: -27.0 - 13.0 * (y - 800.0) / 70.0; xt_out = lambda y: -45.0 - 15.0 * (y - 820.0) / 50.0   # тоннель у хвоста: линии его скоса (прочитаны с карты рёбер низа)
 SVOD, o2 = ploskost(vnb & (X > -20) & (Y > 814) & (Y < 862), ZB, simmetr=True); SKOS, o3 = ploskost(vnb & (Y > 828) & (Y < 862) & (X > xt_out(Y) + 2.5) & (X < xt_in(Y) - 2.5), ZB)
-NB = [DNO, SKZ, (SKZ[0] * ZER, SKZ[1])]; TON = [SVOD, SKOS, (SKOS[0] * ZER, SKOS[1])]; assert all(n[2] < 0 for n, d in NB + TON)
+# ---- скосы дна у пятки (правка владельца: линии там должны быть прямые). Поперёк у грифа — плоскость. Вдоль каждой наклонной стенки —
+#      «скрученная» грань между двумя прямыми: нижним ребром стенки и прямой на дне. Её первая образующая — прямое ребро-стык с
+#      поперечной плоскостью (от нижнего угла торца к углу трапеции на дне), последняя — поперёк стенки у плеча
+PYF, o6 = ploskost(vnb & (X > -16) & (Y > 475.0) & (Y < 500.0) & (ZB > Z_DNO + 2.2), ZB, simmetr=True); kar_ = shapely.contains_xy(KARMAN, X, Y); Y_PYF = float((PYF[1] - PYF[0][2] * Z_DNO) / PYF[0][1])      # линия поперечного скоса на дне
+kw_ = np.nonzero((la > 15) & (la < 100))[0]; W0 = Wst[kw_].mean(0); tW = np.linalg.svd(Wst[kw_] - W0)[2][0]; tW = tW if tW[1] > 0 else -tW; nW = np.array([tW[1], -tW[0]]); nW = nW if nW[0] > 0 else -nW      # наклонная стенка: направление от грифа к плечу и нормаль внутрь
+A_w = W0 + ((Wst[0] - W0) @ tW) * tW; B_w = W0 + ((Wst[ks_(104)] - W0) @ tW) * tW; zA_ = float(zpl(*PYF, A_w[None])[0])                 # на прямой стенки: нижний угол торца и точка у плеча; высота поперечной плоскости в углу торца
+mD = vnb & ~kar_ & (sbl > 8) & (sbl < 104) & (dst > 3.0) & (ZB > Z_DNO + 0.7) & (ZB - zpl(*PYF, XY).reshape(X.shape) > 0.4); pD = np.column_stack([X[mD], Y[mD]]); zD_ = ZB[mD]
+kr2 = lambda u_, v_: u_[..., 0] * v_[..., 1] - u_[..., 1] * v_[..., 0]
+
+
+def skos_ut(q, pp):
+    """параметры (u вдоль стенки, t поперёк) точки плана на грани с углами: торец A_w, плечо B_w, на дне (q0, Y_PYF) и B_w + q2·nW"""
+    a_ = A_w; b_ = B_w - A_w; c_ = np.array([q[0], Y_PYF]) - A_w; d_ = (B_w + q[2] * nW - np.array([q[0], Y_PYF])) - b_; qq = pp - a_; k2 = -kr2(b_, d_); k1 = kr2(qq, d_[None]) - kr2(b_, c_); k0 = kr2(qq, c_[None])
+    with np.errstate(all="ignore"):
+        dsk = np.sqrt(np.maximum(k1 * k1 - 4 * k2 * k0, 0.0)); kor = [(-k1 + dsk) / (2 * k2), (-k1 - dsk) / (2 * k2)] if abs(k2) > 1e-9 else [-k0 / k1, -k0 / k1]; luch = []
+        for u in kor:                                                                               # из двух решений — то, что на «своём» листе поверхности (где она не вывернута) и над которым точка действительно лежит
+            w_ = c_[None] + u[:, None] * d_[None]; t = ((qq - u[:, None] * b_[None]) * w_).sum(1) / (w_ * w_).sum(1); yak = kr2(b_[None] + t[:, None] * d_[None], w_); luch.append((u, t, (yak * kr2(b_, c_ + 0.5 * d_) > 0) & (dsk > 0) | (abs(k2) <= 1e-9)))
+    vyb = luch[0][2] | ~luch[1][2]; u = np.where(vyb, luch[0][0], luch[1][0]); t = np.where(vyb, luch[0][1], luch[1][1]); ok = np.where(vyb, luch[0][2], luch[1][2]); return np.where(ok, u, np.nan), np.where(ok, t, np.nan)
+
+
+def skos_z(q, pp):
+    u, t = skos_ut(q, pp); return (1 - t) * (zA_ + u * (q[1] - zA_)) + t * Z_DNO, u, t
+
+
+qS = least_squares(lambda q: skos_z(q, pD)[0] - zD_, [-18.0, -23.0, 29.0], loss="soft_l1", f_scale=0.3).x; o7s = float(np.abs(skos_z(qS, pD)[0] - zD_).mean())      # свободная подгонка: где лежит прямая грани на дне
+# угол трапеции — на этой прямой, в точке X_UGL_PYAT (как нарисовал владелец); поперечная плоскость проводится от нижнего ребра торца через этот угол
+E1_ = B_w + qS[2] * nW; Y_SV = Y_PYF; Y_PYF = float(Y_PYF + (X_UGL_PYAT - qS[0]) * (E1_[1] - Y_PYF) / (E1_[0] - qS[0])); zf_ = float(zpl(*PYF, np.array([[0.0, 470.0]]))[0]); kf_ = (Z_DNO - zf_) / (Y_PYF - 470.0)
+nf_ = np.array([0.0, kf_, -1.0]); PYF = (nf_ / np.linalg.norm(nf_), float((kf_ * 470.0 - zf_) / np.linalg.norm(nf_))); zA_ = float(zpl(*PYF, A_w[None])[0]); qS[0] = X_UGL_PYAT
+mF_ = vnb & (X > -16) & (Y > 475.0) & (Y < 500.0) & (ZB > Z_DNO + 2.2); o6 = float(np.abs(zpl(*PYF, np.column_stack([X[mF_], Y[mF_]])) - ZB[mF_]).mean()); o7 = float(np.abs(skos_z(qS, pD)[0] - zD_).mean())
+SK_U = (-0.35, 1.0 + (qS[2] - 2.5) / max(np.linalg.norm(np.array([qS[0], Y_PYF]) - A_w) - qS[2], 1.0)); SK_T = (-0.3, 1.5)                 # грань тянется: за ребро-стык у торца; у плеча — пока её ширина не сойдёт к 2,5 мм; за стенку и под дно
+
+
+def skos_f(xy, zerk=False):
+    """высота «скрученной» грани у пятки в точках плана (вне грани — глубоко внизу)"""
+    with np.errstate(invalid="ignore"): z, u, t = skos_z(qS, np.atleast_2d(xy) * ([-1.0, 1.0] if zerk else [1.0, 1.0])); return np.where((u >= 0.0) & (u <= SK_U[1]) & (t >= SK_T[0]) & (t <= SK_T[1]) & np.isfinite(z), z, -999.0)      # перед ребром-стыком грань не действует (во FreeCAD резак обрезан вертикальной плоскостью через это ребро)
+
+
+def skos_t(u, t):
+    d0 = A_w + u * (B_w - A_w); e0 = np.array([qS[0], Y_PYF]) + u * (B_w + qS[2] * nW - np.array([qS[0], Y_PYF])); return np.r_[(1 - t) * d0 + t * e0, (1 - t) * (zA_ + u * (qS[1] - zA_)) + t * Z_DNO]
+
+
+PYAT_P = np.array([[skos_t(SK_U[0], SK_T[0]), skos_t(SK_U[0], SK_T[1])], [skos_t(SK_U[1], SK_T[0]), skos_t(SK_U[1], SK_T[1])]])                # четыре угла грани: во FreeCAD это линейчатая поверхность 1×1
+_h = np.array([qS[0], Y_PYF]) - A_w; STYK_N = np.array([_h[1], -_h[0], 0.0]) / np.linalg.norm(_h); STYK_N = STYK_N if STYK_N[:2] @ (B_w - A_w) > 0 else -STYK_N; STYK_D = float(STYK_N[:2] @ A_w)      # вертикальная плоскость через ребро-стык: нормаль — в сторону плеча
+_b, _c = B_w - A_w, np.array([qS[0], Y_PYF]) - A_w; _d = (B_w + qS[2] * nW - np.array([qS[0], Y_PYF])) - _b; _yak = [float(kr2(_b + t_ * _d, _c + u_ * _d)) for u_ in SK_U for t_ in SK_T]; assert min(_yak) * max(_yak) > 0, "грань у пятки вывернута на краях: сузить SK_U / SK_T"
+with np.errstate(invalid="ignore"): zg_, ug_, tg_ = skos_z(qS, XY); pf_ = zpl(*PYF, XY); vt_ = vnb.ravel() & (tg_ > 0.03) & (tg_ < 0.97) & (pf_ > Z_DNO + 0.3)
+P_("низ у пятки: поперечный скос — плоскость (точки лепной отходят в среднем на %.2f мм), её линия на дне y = %.1f; скосы вдоль наклонных стенок — грани между двумя прямыми (в среднем %.2f мм), линия на дне от угла трапеции (%.1f, %.1f) до (%.0f, %.0f) у плеча; ребро-стык с поперечным скосом прямое: перед ним грань ниже плоскости (не выше чем на %.3f мм), за ним — выше (не ниже чем на %.3f мм)" % (o6, Y_PYF, o7, qS[0], Y_PYF, (B_w + qS[2] * nW)[0], (B_w + qS[2] * nW)[1], max(0.0, float((zg_ - pf_)[vt_ & (ug_ < -0.02) & (ug_ > SK_U[0])].max(initial=0.0))), max(0.0, float((pf_ - zg_)[vt_ & (ug_ > 0.02) & (ug_ < 0.6)].max(initial=0.0)))))
+NB = [DNO, SKZ, (SKZ[0] * ZER, SKZ[1]), PYF]; TON = [SVOD, SKOS, (SKOS[0] * ZER, SKOS[1])]; assert all(n[2] < 0 for n, d in NB + TON)
 P_("плоскости по лепной деке: скат языка (точки отходят в среднем на %.2f мм), язык у хвоста (%.2f мм), задний скат дна (%.2f мм), свод тоннеля (%.2f мм), скос тоннеля (%.2f мм); дно на высоте %.2f" % (o4, o5, o1, o2, o3, Z_DNO))
-niz0_f = lambda xy: np.maximum(np.max([zpl(n, d, np.atleast_2d(xy)) for n, d in NB], axis=0), np.min([zpl(n, d, np.atleast_2d(xy)) for n, d in TON], axis=0))      # низ из одних плоскостей (без фасок)
+niz0_f = lambda xy: np.maximum(np.maximum(np.max([zpl(n, d, np.atleast_2d(xy)) for n, d in NB], axis=0), np.min([zpl(n, d, np.atleast_2d(xy)) for n, d in TON], axis=0)), np.maximum(skos_f(xy), skos_f(xy, True)))      # низ из прямых граней (без плавной фаски)
 # ===================================================================  4. линии верха, снятые с карты рёбер
 yC = np.arange(692.0, 844.1, 1.0); xo = np.interp(yC, *C_OPORA); xC = greben(yC, xo - 4.5, xo + 4.5); pc = np.polyfit(yC - 770.0, xC, 3); xCf = lambda y: np.polyval(pc, np.asarray(y, float) - 770.0)      # C: ребро между фаской плеча и крылом
 P_("линия C (ребро фаски плеча): кубическая кривая; точки ребра лепной деки отходят от неё в среднем на %.2f мм, самое большое на %.2f мм" % (np.abs(xC - xCf(yC)).mean(), np.abs(xC - xCf(yC)).max()))
@@ -195,7 +251,7 @@ for k in range(NS):
     if len(j): wC[k] = dd[j[0]] + 0.05 * f[j[0]] / (f[j[0]] - f[j[0] + 1])
 k_os = [k for k in range(NS) if np.isfinite(wC[k]) and wC[k] > 0][0]; S_OS = float(la[k_os]); P_("фаска плеча: линия C выходит из стенки (остриё) на длине по обводу %d мм (y = %.0f), самая большая ширина %.1f мм, у угла хвоста %.1f мм" % (S_OS, Wst[k_os][1], np.nanmax(wC), wC[ks_(S_UG)]))
 # ===================================================================  5. крыло и обрыв «клыка»: плавные поверхности высот по точкам лепной деки
-PLg = Polygon(PL_KONTUR); v_pl = lambda p: shapely.contains_xy(PLg, np.atleast_2d(p)[:, 0], np.atleast_2d(p)[:, 1])
+UZEL = np.array([KAN_X[1], Y_PL]); v_pl = lambda p: np.atleast_2d(p)[:, 1] <= Y_PL                # узел у начала «клыка»: здесь сходятся граница плато, контур вставки, линия соединения, излом языка и сам «клык»
 S1, S2 = S_L1, S_L1 + 12.0                                                                          # до S1 крыло идёт от самой стенки (с полочкой у талии), после S2 — только изнутри от линии C
 dlim = np.where(la <= S1, 2.5, np.where(la >= S2, np.nan_to_num(wC, nan=0.0) + 2.0, 2.5 + (wC[ks_(S2)] + 2.0 - 2.5) * (la - S1) / (S2 - S1)))
 kx_ = np.nonzero(la <= S_UG + 26.0)[0]; isk = Polygon(np.vstack([Wst[kx_], (Wst[kx_] + E2[kx_] * dlim[kx_, None])[::-1]])).buffer(0)      # у стенки не брать: скруглённую кромку и всю фаску плеча
@@ -207,17 +263,31 @@ M = bolshoj(vn & (X < -29.0) & np.where(Y < 750.0, er, X < xRf(Y) - 2.5) & ~m_ou
 rM, (jy, jx) = distance_transform_edt(~M, return_indices=True); rM = rM * HK; Zbl = Z[jy, jx]                                            # расстояние до данных крыла и высота ближайшей их точки
 vnut = vn & ~M & ~m_out & ~m_hv & ~m_br & (rM > 5.0) & (X < -29.0) & RED
 z_vn = np.where(Y < Y_PL, PLATO + 0.5 + 0.45 * rM, Zbl + 0.3 + 0.2 * rM)[vnut]                        # над плато и языком продолжение крыла тянется вверх: срезать его там должны плато и «клык», а не наоборот
-shl = LineString([(SHOV[0][0] - 2.0, SHOV[0][1] + 1.667), (-53.3, SHOV[1][1] + (SHOV[0][1] - SHOV[1][1]) * (-53.3 - SHOV[1][0]) / (SHOV[0][0] - SHOV[1][0]))]); sh_ = shapely.contains_xy(shl.buffer(0.8), X, Y)                    # шов у начала «клыка»: здесь крыло проходит на волос ниже плато (иначе на шве остаётся ступенька-крошка),
-sp_ = shapely.contains_xy(shl.buffer(6.0).difference(shl.buffer(2.5)).intersection(PLg), X, Y) & vn & (Z > PLATO - 0.06)                                         # а в 2,5 мм перед швом его продолжение уже выше плато: плато доходит почти до самого шва
-KRL = setka(np.arange(-154.0, -27.9, HG), np.arange(460.0, 890.1, HG), [(X[M], Y[M], Z[M], 1.0), (X[vnut], Y[vnut], z_vn, 0.25), (X[sh_], Y[sh_], PLATO - 0.08, 5.0), (X[sp_], Y[sp_], PLATO + 0.3, 1.0)], L_SGL)
+KR0 = setka(np.arange(-154.0, -27.9, HG), np.arange(460.0, 890.1, HG), [(X[M], Y[M], Z[M], 1.0), (X[vnut], Y[vnut], z_vn, 0.25)], L_SGL); F0f, _ = na_karte(KR0, 999.0)        # первый проход: крыло только по точкам лепной деки — чтобы узнать, где и под каким углом идёт граница плато выше узла
+
+
+def gran_plato(y):
+    r = F0f[iy(y)] - PLATO; j = [j for j in range(ix(-100.0), ix(-55.0)) if r[j] < 0 <= r[j + 1]][-1]; return xs[j] + HK * (-r[j]) / (r[j + 1] - r[j])
+
+
+B0 = np.array([gran_plato(B_PRYAMO_Y - 10.0), B_PRYAMO_Y - 10.0]); k0_ = np.array([gran_plato(B_PRYAMO_Y - 4.0) - gran_plato(B_PRYAMO_Y - 16.0), 12.0]); k0_ /= np.linalg.norm(k0_); LB = float(np.linalg.norm(UZEL - B0)); k1_ = (UZEL - B0) / LB
+tb_ = np.linspace(0, 1, 61)[:, None]; B_KR = (2 * tb_ ** 3 - 3 * tb_ ** 2 + 1) * B0 + (tb_ ** 3 - 2 * tb_ ** 2 + tb_) * k0_ * LB + (-2 * tb_ ** 3 + 3 * tb_ ** 2) * UZEL + (tb_ ** 3 - tb_ ** 2) * k1_ * LB      # конец границы плато: плавная, почти прямая кривая от её хода у талии к узлу
+bl = LineString(B_KR); r_b = shapely.distance(shapely.points(XY), bl).reshape(X.shape); r_u = np.hypot(X - UZEL[0], Y - UZEL[1]); snar = shapely.contains_xy(bl.buffer(7.5, single_sided=True), X, Y); vnu = shapely.contains_xy(bl.buffer(-7.5, single_sided=True), X, Y)
+if not snar[iy(float(B_KR[30][1]) + 3.0), ix(float(B_KR[30][0]) - 3.0)]: snar, vnu = vnu, snar                                              # какая сторона кривой наружная (к стенке и хвосту)
+u1 = r_b <= 0.6                                                                                     # на самой кривой крыло на высоте плато,
+u2 = snar & (r_b >= 1.5) & (r_b <= 7.0) & (r_u <= 28.0) & (Y < 750.0)                                # у самого узла снаружи от неё — полого вниз (выше наклон задают точки лепной деки),
+u3 = vnu & (r_b >= 2.5) & (r_b <= 7.0) & (Y < 747.0)                                                 # внутри (над плато) — выше плато,
+u4 = (np.abs(Y - Y_PL - 0.25) <= 1.25) & (X >= -75.0) & (X <= UZEL[0] - 2.0)                          # перед линией конца плато крыло ещё ниже плато: гребень начинает расти только от узла,
+u5 = r_u <= 1.0                                                                                      # в самом узле — на волос ниже плато (чтобы не осталось ступеньки-крошки)
+KRL = setka(np.arange(-154.0, -27.9, HG), np.arange(460.0, 890.1, HG), [(X[M], Y[M], Z[M], 1.0), (X[vnut], Y[vnut], z_vn, 0.25), (X[u1], Y[u1], PLATO, 3.0), (X[u2], Y[u2], PLATO - 0.07 * r_b[u2], 1.0), (X[u3], Y[u3], PLATO + 0.3, 1.0),
+                                                                        (X[u4], Y[u4], PLATO - 0.05 - 0.03 * (UZEL[0] - X[u4]), 2.0), (X[u5], Y[u5], PLATO - 0.06, 8.0)], L_SGL)
 Ff, F_ = na_karte(KRL, 999.0); e_ = (Ff - Z)[M]                                                       # правее сетки (середина деки) крыла нет
 P_("крыло: %d×%d узлов через %.0f мм; от точек лепной деки (%.0f см² на половину) отходит в среднем на %.3f мм, 95 %% ближе %.2f мм, самое большое %.2f мм" % (KRL["P"].shape[0], KRL["P"].shape[1], HG, M.sum() * HK * HK / 100, np.abs(e_).mean(), np.percentile(np.abs(e_), 95), np.abs(e_).max()))
-v_pl_k = v_pl(XY).reshape(X.shape); sv_ = vn & v_pl_k & (X < -29.5) & (Z > PLATO - 0.06) & (rM > 3.0); sn_ = vn & ~v_pl_k & (X < -30) & ((Y < 734.0) | ((X < -67.0) & (Y < 748.0))) & (Ff < 900)
-P_("  продолжение крыла над плато: самое низкое место на %.2f мм выше плато (должно быть выше); вне плато перед швом крыло нигде не выше плато больше чем на %.2f мм" % (float((Ff - PLATO)[sv_].min()), max(0.0, float((Ff - PLATO)[sn_].max()))))
+P_("  в узле у «клыка» крыло на %.3f мм от плато" % float(F_(UZEL)[0] - PLATO))
 # ---- обрыв «клыка»: от гребня крыла вниз к языку вставки; за остриём «клыка» — к ложбине
 MG = vn & (Y >= 758.0) & (Y <= 868.0) & (X > xRf(Y) + 2.0) & (X < x_vn(Y) - 2.0) & ~m_br
 gv = vn & (X > x_vn(Y) + 5.0) & (X <= 1.5) & (Y >= 729.0) & RED; gs = (X < xRf(Y) - 5.0) & (X >= -73.0) & (Y >= 729.0) & (Ff < 900) & RED          # подсказки: внутри — ниже языка, снаружи — выше крыла
-KLK = setka(np.arange(-74.0, 2.1, HGK), np.arange(728.0, 892.1, HGK), [(X[MG], Y[MG], Z[MG], 1.0), (X[gv], Y[gv], yaz_f(np.column_stack([X[gv], Y[gv]])) - 0.4 * (X[gv] - x_vn(Y[gv])), 0.25), (X[gs], Y[gs], Ff[gs] + 0.4 * (xRf(Y[gs]) - X[gs]), 0.25)], L_SGK)
+KLK = setka(np.arange(-74.0, 2.1, HGK), np.arange(728.0, 892.1, HGK), [(X[MG], Y[MG], Z[MG], 1.0), (X[u5], Y[u5], PLATO, 5.0), (X[gv], Y[gv], yaz_f(np.column_stack([X[gv], Y[gv]])) - 0.4 * (X[gv] - x_vn(Y[gv])), 0.25), (X[gs], Y[gs], Ff[gs] + 0.4 * (xRf(Y[gs]) - X[gs]), 0.25)], L_SGK)
 Gf, G_ = na_karte(KLK, 999.0); e_ = (Gf - Z)[MG]; P_("обрыв «клыка»: %d×%d узлов; от точек лепной деки (%.1f см²) отходит в среднем на %.3f мм, самое большое %.2f мм" % (KLK["P"].shape[0], KLK["P"].shape[1], MG.sum() * HK * HK / 100, np.abs(e_).mean(), np.abs(e_).max()))
 verh0 = lambda p: np.minimum(np.minimum(F_(p), np.where(v_pl(p), PLATO, 999.0)), np.maximum(yaz_f(p), G_(p)))                              # верх без лент фасок: крыло, плато, язык с «клыком»
 # ===================================================================  6. фаска плеча и фаска хвоста (верх): лента вдоль обвода, в сечении прямая z = zw + m·d (d — от стенки внутрь)
@@ -233,27 +303,81 @@ kh = ks_(S_HV); ku = ks_(S_UG); zT = np.full(NS, np.nan); mT = np.full(NS, np.na
 for k in range(kh, NS):                                                                             # фаска хвоста: секущая через середину узкой грани между стенкой и полочкой
     qq = PRF[k][:IW[k] + 1][::-1]; d = qq[:, 0] - dw[k]; z = qq[:, 1]; zp = float(np.median(z[(d > 4.3) & (d < 5.3)])); i1 = int(np.nonzero(z >= zp - 3.4)[0][0]); i2 = int(np.nonzero(z >= zp - 1.2)[0][0])
     mT[k] = 2.2 / max(d[i2] - d[i1], 0.3); zT[k] = zp - 3.4 - mT[k] * d[i1]
-zTs = simm(zT[kh:], 20.0); mTs = simm(mT[kh:], 20.0); k1 = ks_(S_L1); k2 = ks_(S_L2); K0 = ks_(S_OS - 10.0); zw = np.zeros(NS); mw = np.zeros(NS)      # лента идёт от станции K0 (чуть раньше острия) до оси хвоста
+k1 = ks_(S_L1); k2 = ks_(S_L2); K0 = ks_(S_OS - 10.0); zw = np.zeros(NS); mw = np.zeros(NS)      # лента идёт от станции K0 (чуть раньше острия) к хвосту
 for k in range(K0, k1 + 1):                                                                         # у талии лента идёт по полочке самого крыла, но круче неё на dm: пересекает крыло по линии C. До острия (wC < 0) она поэтому выше тела
     w = float(wC[k]); dm = DM1 + (DM0 - DM1) * float(np.exp(-max(w, 0.0) / 3.0)); d2 = max(w, 2.0); f1, f2, f0 = F_(Wst[k] + E2[k] * 0.3)[0], F_(Wst[k] + E2[k] * d2)[0], F_(Wst[k])[0]
     mw[k] = (f2 - f1) / (d2 - 0.3) + dm; zw[k] = f0 - dm * w + 0.03 * max(0.0, S_OS - la[k])
-for k in range(k1 + 1, NS):
-    if k >= kh: zw[k] = zTs[k - kh]; mw[k] = mTs[k - kh]
-    elif k > ku: t = ss_((la[k] - la[ku]) / (la[kh] - la[ku])); zw[k] = zw[ku] + (zTs[0] - zw[ku]) * t; mw[k] = mw[ku] + (mTs[0] - mw[ku]) * t          # на углу хвоста фаска плеча переходит в фаску хвоста
-    elif k > kb: zw[k] = zLs[-1] + (zLs[-1] - zLs[-9]) / 8.0 * (k - kb); mw[k] = mLs[-1] + (mLs[-1] - mLs[-9]) / 8.0 * (k - kb)                           # последние миллиметры до угла — продолжение по прямой
-    elif k >= k2: zw[k] = zLs[k - ka]; mw[k] = mLs[k - ka]
-    else: t = ss_((la[k] - la[k1]) / (la[k2] - la[k1])); zw[k] = zw[k1] + (zLs[k2 - ka] - zw[k1]) * t; mw[k] = mw[k1] + (mLs[k2 - ka] - mw[k1]) * t
-dkon = np.zeros(NS); wCx = np.full(NS, np.nan)
-for k in range(K0, NS):                                                                             # где лента встречает верх (это ребро C или ребро фаски хвоста) и докуда её вести
-    dd = np.arange(-0.5, 45.0, 0.1); f = zw[k] + mw[k] * dd - verh0(Wst[k] + np.outer(dd, E2[k]))
+# ---- у хвоста фаска плеча — плоскость (так у лепной деки): с длины S_PL0 лента лежит в ней и дальше идёт прямо, сквозь стенку хвоста. Угол хвоста она не огибает — веер вокруг угла и торчал «рогом»
+kp = ks_(S_PL0); pts = np.array([np.r_[Wst[k] + E2[k] * d, zLs[k - ka] + mLs[k - ka] * d] for k in range(kp, kb + 1) for d in (0.0, 0.5 * wC[k], wC[k])]); Aq = np.column_stack([pts[:, :2], np.ones(len(pts))]); PLS = np.linalg.lstsq(Aq, pts[:, 2], rcond=None)[0]; ostS = np.abs(Aq @ PLS - pts[:, 2])
+pls_f = lambda p: np.atleast_2d(p) @ PLS[:2] + PLS[2]; tb = Wst[kb + 1] - Wst[kb - 1]; tb /= np.linalg.norm(tb); NV = 32                      # за последней станцией лента продолжена по прямой вдоль стенки бока: NV шагов
+WL = np.vstack([Wst[K0:kb + 1], Wst[kb] + np.outer(SHAG * np.arange(1, NV + 1), tb)]); EL = np.vstack([E2[K0:kb + 1], np.repeat(E2[kb][None], NV, 0)]); sL = np.r_[la[K0:kb + 1], la[kb] + SHAG * np.arange(1, NV + 1)]; NL = len(WL); zst = np.zeros(NL); mst = np.zeros(NL); ikb = kb - K0; ip1 = kp - K0; ip0 = ks_(S_PL0 - 16.0) - K0
+for i in range(NL):
+    k = K0 + i; zp_ = float(pls_f(WL[i])[0]); mp_ = float(EL[i] @ PLS[:2])                            # прямая плоскости в этом сечении
+    if k <= k1: zst[i], mst[i] = zw[k], mw[k]
+    elif k < k2: t = ss_((la[k] - la[k1]) / (la[k2] - la[k1])); zst[i] = zw[k1] + (zLs[k2 - ka] - zw[k1]) * t; mst[i] = mw[k1] + (mLs[k2 - ka] - mw[k1]) * t
+    elif i < ip0: zst[i], mst[i] = zLs[k - ka], mLs[k - ka]
+    elif i < ip1: t = ss_((i - ip0) / (ip1 - ip0)); zst[i] = zLs[k - ka] * (1 - t) + zp_ * t; mst[i] = mLs[k - ka] * (1 - t) + mp_ * t
+    else: zst[i], mst[i] = zp_, mp_
+dkl = np.zeros(NL); wCl = np.full(NL, np.nan)
+for i in range(NL):                                                                                 # где лента встречает верх (это ребро C) и докуда её вести
+    k = K0 + i; dd = np.arange(-0.5, 45.0, 0.1); v0 = verh0(WL[i] + np.outer(dd, EL[i])); f = zst[i] + mst[i] * dd - v0; est = v0 < 900.0
     if k <= k1 and wC[k] <= 0.0:                                                                    # до острия: вся короткая лента должна быть над телом
-        sel = dd <= 1.2; zw[k] += max(0.0, 0.1 - float(f[sel].min())); dkon[k] = 1.2; continue
-    j = np.nonzero((f[:-1] < 0) & (f[1:] >= 0) & (dd[1:] > 0.05))[0]
-    if len(j): wCx[k] = dd[j[0]] + 0.1 * (-f[j[0]]) / (f[j[0] + 1] - f[j[0]])
-    zap = float(np.clip(1.5 + 1.5 * (la[k] - (S_L1 - 14.0)) / 14.0, 1.5, 3.0)) if la[k] <= S_L1 else float(np.clip(3.0 + 5.0 * (la[k] - S_L1) / (S_L2 - S_L1), 3.0, 8.0)) if la[k] <= S_UG else 5.0
-    w0 = wCx[k] if np.isfinite(wCx[k]) else max(float(np.nan_to_num(wC[k], nan=0.0)), 0.0); nizhe = np.nonzero((dd > w0 + 0.4) & (f < 0.05))[0]; dkon[k] = min(w0 + zap, (dd[nizhe[0]] - 0.2) if len(nizhe) else 99.0)      # за ребром лента должна оставаться над телом
-kn0 = [k for k in range(K0, NS) if np.isfinite(wCx[k])][0]; dd_ = np.arange(-0.5, dkon[K0], 0.1)
-P_("лента верхних фасок: ребро C начинается на длине по обводу %d мм; ширина фаски плеча до %.1f мм, фаски хвоста %.1f…%.1f мм; ребро на стенке на высоте %.1f…%.1f мм; в начале лента выше тела на %.2f мм" % (la[kn0], np.nanmax(wCx[:ku]), np.nanmin(wCx[kh:]), np.nanmax(wCx[kh:]), zw[kn0:].min(), zw[kn0:].max(), float((zw[K0] + mw[K0] * dd_ - verh0(Wst[K0] + np.outer(dd_, E2[K0]))).min())))
+        sel = dd <= 1.2; zst[i] += max(0.0, 0.1 - float(f[sel].min())); dkl[i] = 1.2; continue
+    j = np.nonzero((f[:-1] < 0) & (f[1:] >= 0) & (dd[1:] > 0.05) & est[:-1] & est[1:])[0]
+    if len(j): wCl[i] = dd[j[0]] + 0.1 * (-f[j[0]]) / (f[j[0] + 1] - f[j[0]])
+    zap = float(np.clip(1.5 + 1.5 * (sL[i] - (S_L1 - 14.0)) / 14.0, 1.5, 3.0)) if sL[i] <= S_L1 else float(np.clip(3.0 + 5.0 * (sL[i] - S_L1) / (S_L2 - S_L1), 3.0, 8.0))
+    w0 = wCl[i] if np.isfinite(wCl[i]) else (max(float(np.nan_to_num(wC[k], nan=0.0)), 0.0) if k <= kb else float(dkl[i - 1] - zap)); nizhe = np.nonzero((dd > w0 + 0.4) & (f < 0.05) & est)[0]; dkl[i] = min(w0 + zap, (dd[nizhe[0]] - 0.2) if len(nizhe) else 99.0)      # за ребром лента должна оставаться над телом
+per2 = 0
+for i in range(NL - 1):
+    a_, b_, c_, d_ = WL[i] - EL[i] * 4, WL[i] + EL[i] * (dkl[i] + 2.0), WL[i + 1] - EL[i + 1] * 4, WL[i + 1] + EL[i + 1] * (dkl[i + 1] + 2.0); per2 += int(kr(b_ - a_, c_ - a_) * kr(b_ - a_, d_ - a_) < 0 and kr(d_ - c_, a_ - c_) * kr(d_ - c_, b_ - c_) < 0)
+if per2: raise RuntimeError("станции пересекаются на ширине ленты фаски плеча (%d раз) — увеличить SIG_N" % per2)
+
+
+def klin(Wk, Ek, z0, m, dk, verh):
+    """резак-клин ленты для FreeCAD: в каждой станции треугольник «всё, что снаружи фаски»"""
+    T = np.zeros((len(Wk), 3, 3))
+    for i in range(len(Wk)):
+        a = np.array([-2.0, z0[i] - 2.0 * m[i]]); b = np.array([dk[i], z0[i] + m[i] * dk[i]]); c = np.array([-3.0, (max(a[1], b[1]) + 6.0) if verh else (min(a[1], b[1]) - 6.0)])
+        for j, pt in enumerate((a, b, c)): T[i, j] = [Wk[i][0] + pt[0] * Ek[i][0], Wk[i][1] + pt[0] * Ek[i][1], pt[1]]
+    return T
+
+
+def lenta_tri(T):
+    """лента по её станциям — как функция высоты в плане (вне ленты — маска)"""
+    n_ = len(T); tri = []
+    for i in range(n_ - 1): tri += [[i, i + 1, n_ + i + 1], [i, n_ + i + 1, n_ + i]]
+    return mtri.LinearTriInterpolator(mtri.Triangulation(np.r_[T[:, 0, 0], T[:, 1, 0]], np.r_[T[:, 0, 1], T[:, 1, 1]], np.array(tri)), np.r_[T[:, 0, 2], T[:, 1, 2]])
+
+
+KV = klin(WL, EL, zst, mst, dkl, True); LENi = lenta_tri(KV); lenta_f = lambda p: LENi(np.atleast_2d(p)[:, 0], np.atleast_2d(p)[:, 1]).filled(999.0); V1 = np.minimum(verh0(XY), lenta_f(XY)).reshape(X.shape)      # верх с фаской плеча, ещё без кромки хвоста
+iC = [i for i in range(NL) if np.isfinite(wCl[i])]; dd_ = np.arange(-0.5, dkl[0], 0.1)
+P_("лента фаски плеча: ребро C начинается на длине по обводу %d мм; ширина фаски до %.1f мм; ребро на стенке на высоте %.1f…%.1f мм; в начале лента выше тела на %.2f мм" % (sL[iC[0]], np.nanmax(wCl[:ikb + 1]), zst[iC[0]:ikb + 1].min(), zst[iC[0]:ikb + 1].max(), float((zst[0] + mst[0] * dd_ - verh0(WL[0] + np.outer(dd_, EL[0]))).min())))
+P_("фаска плеча у хвоста: с длины по обводу %d мм она плоская (наклон %.1f°; прямые ленты на участке %d…%d мм отходят от плоскости в среднем на %.2f мм, самое большое на %.2f мм) и дальше идёт прямо, сквозь стенку хвоста; угол хвоста не огибает" % (S_PL0, np.degrees(np.arctan(np.hypot(PLS[0], PLS[1]))), la[kp], la[kb], ostS.mean(), ostS.max()))
+# ===================================================================  6а. канавки-швы на верху: контур вставки и линия соединения (где встречаются детали; глубина — от самой поверхности)
+
+
+def skruglit(pts, r):
+    """ломаная со скруглёнными углами (дуги радиуса r)"""
+    pts = [np.array(q, float) for q in pts]; out = [pts[0]]
+    for a_, b_, c_ in zip(pts[:-2], pts[1:-1], pts[2:]):
+        u, v = (a_ - b_) / np.linalg.norm(a_ - b_), (c_ - b_) / np.linalg.norm(c_ - b_); fi = np.arccos(np.clip(u @ v, -1, 1)); tl = r / np.tan(fi / 2); cen = b_ + (u + v) / np.linalg.norm(u + v) * r / np.sin(fi / 2)
+        a0, a1 = np.arctan2(*(b_ + u * tl - cen)[::-1]), np.arctan2(*(b_ + v * tl - cen)[::-1]); da = (a1 - a0 + np.pi) % (2 * np.pi) - np.pi
+        out += [cen + r * np.array([np.cos(a0 + da * t), np.sin(a0 + da * t)]) for t in np.linspace(0, 1, 9)]
+    return np.array(out + [pts[-1]])
+
+
+yk = np.arange(Y_PL + 4.0, 830.1, 6.0); KAN_VST = np.vstack([skruglit([(KAN_X[0], 462.0), (KAN_X[0], KAN_Y[0]), (KAN_X[1], KAN_Y[1]), tuple(UZEL)], KAN_R), np.column_stack([xTf(yk) + (UZEL[0] - xTf(Y_PL)) * np.exp(-(yk - Y_PL) / 15.0), yk])])   # контур вставки: от грифа с изломом до узла и дальше по подножию «клыка» до его острия
+W_OS = Wst[k_os]; tb_ = np.linspace(0, 1, 41)[:, None]; KAN_SOED = (1 - tb_) ** 2 * W_OS + 2 * tb_ * (1 - tb_) * np.array(V_UPR, float) + tb_ ** 2 * UZEL; KAN_SOED = np.vstack([KAN_SOED[0] + (KAN_SOED[0] - KAN_SOED[1]) / np.linalg.norm(KAN_SOED[0] - KAN_SOED[1]) * 3.0, KAN_SOED])   # линия соединения: плавная дуга от острия фаски плеча у талии к узлу (начало — чуть за стенкой)
+
+
+def berega(linia, h, shag=1.5):
+    """два «берега» канавки: осевая линия, пересчитанная через shag мм и сдвинутая на ±h по нормали (во FreeCAD каждый берег — одна плавная кривая)"""
+    q, _ = po_dline(np.asarray(linia, float), shag); t = np.gradient(q, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.column_stack([-t[:, 1], t[:, 0]]); return q + n * h, q - n * h
+
+
+pol_vst = LineString(KAN_VST).buffer(KAN_SH / 2, cap_style=2, join_style=1, resolution=6); pol_soed = LineString(KAN_SOED).buffer(KAN_SH / 2, cap_style=2, join_style=1, resolution=6)
+k_vst = shapely.contains_xy(pol_vst, X, Y); k_soed = shapely.contains_xy(pol_soed, X, Y)
+P_("канавки-швы %.1f × %.1f мм: контур вставки %.0f мм на сторону (у грифа x = %.1f, излом на y = %.0f…%.0f, дальше x = %.1f до узла и по подножию «клыка»); линия соединения %.0f мм — от острия у талии (%.0f, %.0f) к узлу (%.1f, %.0f)" % (KAN_SH, KAN_GL, LineString(KAN_VST).length, KAN_X[0], KAN_Y[0], KAN_Y[1], KAN_X[1], LineString(KAN_SOED).length, W_OS[0], W_OS[1], UZEL[0], UZEL[1]))
 # ===================================================================  7. нижняя фаска: плавная поверхность вдоль боков и у пятки; у хвоста — узкая лента
 REZ = np.zeros((NS, 2))                                                                             # где нижняя фаска встречает плоское дно (по сечениям): нужна ширина фаски у нижнего крыла и фаска хвоста
 for k in range(NS):
@@ -269,38 +393,78 @@ for k in range(NS):
     REZ[k] = [zc, w]
 wE = whit(np.clip(REZ[:, 1], 3.0, 55.0), 20.0)
 from scipy.ndimage import binary_dilation
-karman = shapely.contains_xy(Polygon([(-93, 600), (-93, 563), (-88, 553), (-74, 540), (-59, 530), (-44, 522), (-31, 517.5), (-29, 580), (-45, 592), (-90, 603)]), X, Y)      # брак лепки на дне у пятки: мелкий «карман» с волнистым краем (владелец: не нужен) — фаска продолжается до плоского дна
-mb = binary_erosion(vnb & (ZB > Z_DNO + 0.7) & (dst >= 2.5) & (Y > 472.5) & (sbl <= S_UG + 12.0) & (X <= 0.2) & ~karman, structure=KRUG); mb &= ~((Y > 790.0) & (dst > np.interp(sbl, la, wE) - 2.0)); lab_, _ = label(mb); MB = np.isin(lab_, np.nonzero(np.bincount(lab_.ravel()) > 1500)[0][1:])      # точки фаски: выше дна, без кромок; у заднего ската — только сама фаска
-rB = distance_transform_edt(~MB) * HK; gb = vnb & ~MB & (rB > 5.0) & (X <= 0.2) & RED; gz = niz0_f(np.column_stack([X[gb], Y[gb]])) - 0.5 - 0.45 * rB[gb]                                                # подсказки: под плоским дном и у хвоста поверхность фаски уходит ниже тела
+mb = binary_erosion(vnb & (ZB > Z_DNO + 0.7) & (dst >= 2.5) & (Y > 472.5) & (sbl >= S_PYAT) & (sbl <= S_N0) & (X <= 0.2) & ~kar_, structure=KRUG); mb &= ~((Y > 790.0) & (dst > np.interp(sbl, la, wE) - 2.0)); lab_, _ = label(mb); MB = np.isin(lab_, np.nonzero(np.bincount(lab_.ravel()) > 1500)[0][1:])      # точки боковой фаски: выше дна, без кромок; у заднего ската — только сама фаска
+# ---- у хвоста боковая фаска — плоскость (у лепной деки она плоская с точностью до сотых): за длиной S_N0 поверхность продолжена этой плоскостью прямо, сквозь стенку хвоста. Угол хвоста она не огибает — веер вокруг угла и торчал «рогом»
+kq = ks_(S_N0); mq = MB & (sbl >= S_N0 - 20.0); Aq = np.column_stack([X[mq], Y[mq], np.ones(mq.sum())]); PLN = np.linalg.lstsq(Aq, ZB[mq], rcond=None)[0]; ostN = np.abs(Aq @ PLN - ZB[mq]); pln_f = lambda p: np.atleast_2d(p) @ PLN[:2] + PLN[2]
+tq = Wst[kq + 1] - Wst[kq - 1]; tq /= np.linalg.norm(tq); nq = np.array([tq[1], -tq[0]]); aa, dq2 = np.meshgrid(np.arange(0.0, 66.1, 1.5), np.arange(-5.0, 30.1, 1.5), indexing="ij"); pu = Wst[kq] + aa.ravel()[:, None] * tq + dq2.ravel()[:, None] * nq
+pu = pu[(pu[:, 1] <= 888.0) & (pu[:, 0] >= -154.0)]; uz = pln_f(pu); pol_pr = Polygon([Wst[kq] + a * tq + d * nq for a, d in ((-1.0, -7.0), (68.0, -7.0), (68.0, 32.0), (-1.0, 32.0))])      # опорные точки продолжения лежат на плоскости
+MBc = MB | shapely.contains_xy(pol_pr, X, Y); rB = distance_transform_edt(~MBc) * HK; gb = vnb & ~MBc & (rB > 5.0) & (X <= 0.2) & RED; gz = niz0_f(np.column_stack([X[gb], Y[gb]])) - 0.5 - 0.45 * rB[gb]         # подсказки: под плоским дном поверхность фаски уходит ниже тела
 zer2 = lambda a: np.r_[a, -a]; dv2 = lambda a: np.r_[a, a]
-DNF = setka(np.arange(-156.0, 156.1, HGD), np.arange(458.0, 890.1, HGD), [(zer2(X[MB]), dv2(Y[MB]), dv2(ZB[MB]), 1.0), (zer2(X[gb]), dv2(Y[gb]), dv2(gz), 0.25)], L_SGD)
-Bf, B_ = na_karte(DNF, -999.0); e_ = (Bf - ZB)[MB]; niz1 = lambda p: np.maximum(niz0_f(p), B_(p))                                                                                                        # низ без ленты хвоста
+DNF = setka(np.arange(-156.0, 156.1, HGD), np.arange(458.0, 890.1, HGD), [(zer2(X[MB]), dv2(Y[MB]), dv2(ZB[MB]), 1.0), (zer2(X[gb]), dv2(Y[gb]), dv2(gz), 0.25), (zer2(pu[:, 0]), dv2(pu[:, 1]), dv2(uz), 15.0)], L_SGD)
+Bf, B_ = na_karte(DNF, -999.0); e_ = (Bf - ZB)[MB]; niz1 = lambda p: np.maximum(niz0_f(p), B_(p))                                                                                                        # весь низ
 P_("нижняя фаска: %d×%d узлов через %.0f мм; от точек лепной деки (%.0f см² на половину) отходит в среднем на %.3f мм, 95 %% ближе %.2f мм, самое большое %.2f мм; под дном её продолжение ниже дна не меньше чем на %.2f мм" % (DNF["P"].shape[0], DNF["P"].shape[1], HGD, MB.sum() * HK * HK / 100, np.abs(e_).mean(), np.percentile(np.abs(e_), 95), np.abs(e_).max(), float((niz0_f(np.column_stack([X[gb], Y[gb]])) - Bf[gb]).min())))
-KB0 = ks_(S_UG + 4.0); zn_ = np.zeros(NS); mn_ = np.zeros(NS); dkn = np.zeros(NS); z3t = np.zeros(NS); mt_ = np.zeros(NS)
-for k in range(kh, NS):                                                                             # фаска хвоста снизу: от стенки (высота из сечения) до дна
-    z3t[k] = max(REZ[k, 0], niz1(Wst[k] + E2[k] * 0.05)[0] + 3.0); w = float(np.clip(REZ[k, 1], 3.0, 12.0)); mt_[k] = (niz1(Wst[k] + E2[k] * w)[0] - z3t[k]) / w
-z3ts = simm(z3t[kh:], 20.0); mts = simm(mt_[kh:], 20.0)
-for k in range(KB0, NS):
-    if k >= kh: zn_[k] = z3ts[k - kh]; mn_[k] = mts[k - kh]
-    else:                                                                                           # перед углом хвоста лента идёт под телом (на 2,5 мм ниже боковой фаски) и на углу плавно выходит на фаску хвоста
-        b0, b1 = B_(Wst[k] + E2[k] * 0.6)[0], B_(Wst[k] + E2[k] * 4.0)[0]; mb_ = (b1 - b0) / 3.4; t = ss_((la[k] - la[KB0]) / (la[kh] - la[KB0])); zn_[k] = (b0 - 0.6 * mb_ - 2.5) * (1 - t) + z3ts[0] * t; mn_[k] = mb_ * (1 - t) + mts[0] * t
-    dd = np.arange(0.2, 30.0, 0.1); f = zn_[k] + mn_[k] * dd - niz1(Wst[k] + np.outer(dd, E2[k])); j = np.nonzero((f[:-1] > 0) & (f[1:] <= 0))[0]; dkn[k] = (dd[j[0]] if len(j) else 2.0) + 4.0
-    while dkn[k] > 1.0 and zn_[k] + mn_[k] * dkn[k] > niz1(Wst[k] + E2[k] * dkn[k])[0] - 0.05: dkn[k] -= 0.2
-dd_ = np.arange(-0.5, dkn[KB0], 0.2); P_("лента нижней фаски хвоста: от длины по обводу %d мм; в начале она ниже тела на %.2f мм; ширина фаски хвоста %.1f…%.1f мм" % (la[KB0], float((niz1(Wst[KB0] + np.outer(dd_, E2[KB0])) - zn_[KB0] - mn_[KB0] * dd_).min()), (dkn[kh:] - 4.0).min(), (dkn[kh:] - 4.0).max()))
-per2 = 0
-for w_, k0_ in ((dkon + 2.0, K0), (dkn + 2.0, KB0)):
-    for k in range(k0_, NS - 1):
-        a_, b_, c_, d_ = Wst[k] - E2[k] * 4, Wst[k] + E2[k] * w_[k], Wst[k + 1] - E2[k + 1] * 4, Wst[k + 1] + E2[k + 1] * w_[k + 1]; per2 += int(kr(b_ - a_, c_ - a_) * kr(b_ - a_, d_ - a_) < 0 and kr(d_ - c_, a_ - c_) * kr(d_ - c_, b_ - c_) < 0)
-if per2: raise RuntimeError("станции пересекаются на ширине лент фасок (%d раз) — увеличить SIG_N" % per2)
+N0 = niz0_f(XY).reshape(X.shape); mpr = vnb & shapely.contains_xy(pol_pr, X, Y) & (Bf > N0 + 0.3); epr = np.abs(Bf - pln_f(XY).reshape(X.shape))[mpr]
+P_("боковая фаска у хвоста: с длины по обводу %d мм она плоская (наклон %.1f°; точки лепной деки на последних 20 мм отходят от плоскости в среднем на %.3f мм, самое большое на %.2f мм) и дальше идёт прямо, сквозь стенку хвоста; в теле поверхность отходит от этой плоскости не больше чем на %.3f мм" % (S_N0, np.degrees(np.arctan(np.hypot(PLN[0], PLN[1]))), ostN.mean(), ostN.max(), float(epr.max()) if len(epr) else 0.0))
+# ===================================================================  7а. кромка хвоста: узкая фаска вдоль всей стенки хвоста, сверху и снизу (у лепной деки — «рамка» хвоста)
+# Кромка — это сам верх (низ), сдвинутый по высоте на «пандус» h·(1 − d/w), где d — расстояние от стенки хвоста в плане: у стенки срезано h, на расстоянии w кромка сходит на нет.
+# Поэтому ребро кромки в плане — точная линия на расстоянии w от стенки (без волн на «клыке» и у тоннеля), а все рёбра верха и низа проходят через кромку не ломаясь.
+# За углами хвоста стенка для этого счёта продолжена по прямой: на скруглении угла кромка сходит на нет.
+kt = ks_(S_T0); selt = np.arange(kt, ks_(S_T0 + 48.0) + 1); c0_ = Wst[selt].mean(0); ts_ = np.linalg.svd(Wst[selt] - c0_)[2][0]; ts_ = ts_ if ts_[0] > 0 else -ts_; ns_ = np.array([ts_[1], -ts_[0]]); ot_ = np.abs((Wst - c0_) @ ns_); otk = float(ot_[selt].max()); YT = float(Wst[-1][1])
+# опорная линия кромки: наклонная часть стенки хвоста — точная прямая (и её продолжение за угол), середина хвоста — прямая y = YT, между ними — скругление самой стенки
+ks1 = max(k for k in range(kt, NS) if ot_[k] < 0.02 and Wst[k, 1] < YT - 0.5); km0 = min(k for k in range(ks1, NS) if YT - Wst[k, 1] < 2e-3); Qa = c0_ + ts_ * float((Wst[ks1] - c0_) @ ts_); Ma = np.array([Wst[km0, 0], YT])
+pp = np.vstack([Qa - np.outer(SHAG * np.arange(6, 0, -1), ts_), Qa[None], Wst[ks1 + 1:km0], Ma[None], Ma + np.outer(SHAG * np.arange(1, 7), [1.0, 0.0])]); sp_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pp, axis=0), axis=1))]; spp = make_interp_spline(sp_, pp, k=3)
+tp = np.arange(sp_[6], sp_[len(pp) - 7], 0.02); Gp = spp(tp); Gpt = spp(tp, 1); Gpt /= np.linalg.norm(Gpt, axis=1)[:, None]; al = np.arange(125.0, 0.0, -0.02); Gs = Qa - al[:, None] * ts_; xm = np.arange(Ma[0], 0.0, 0.02); Gm = np.column_stack([xm, np.full(len(xm), YT)])
+GLv = np.vstack([Gs, Gp, Gm]); GLt = np.vstack([np.repeat(ts_[None], len(Gs), 0), Gpt, np.repeat(np.array([[1.0, 0.0]]), len(Gm), 0)]); GAM = np.vstack([GLv, (GLv * [-1, 1])[::-1]]); GT = np.vstack([GLt, (GLt * [1, -1])[::-1]]); GN = np.column_stack([GT[:, 1], -GT[:, 0]]); derevo = cKDTree(GAM)
+
+
+def d_tochno(p):
+    """расстояние от опорной линии кромки (внутрь тела — плюс)"""
+    p = np.atleast_2d(p); i = derevo.query(p)[1]; return np.einsum("ij,ij->i", p - GAM[i], GN[i])
+
+
+# Расстояние берётся не напрямую, а одним сплайном по узлам через 2 мм (чётные координаты): все поверхности кромки строятся от одной и той же функции, и каждая заплатка
+# (узлы через 1 мм) воспроизводит её точно. Тогда рёбра, пересекающие кромку, сходятся с её ребром в одной точке, а не «почти в одной» (иначе FreeCAD делает рёбра длиной в микрон).
+xe = np.arange(-142.0, 142.1, 2.0); ye = np.arange(838.0, 892.1, 2.0); Xe, Ye = np.meshgrid(xe, ye, indexing="ij"); DSf = RectBivariateSpline(xe, ye, d_tochno(np.column_stack([Xe.ravel(), Ye.ravel()])).reshape(Xe.shape), kx=3, ky=3, s=0)
+
+
+def d_hv(p):
+    """расстояние от стенки хвоста в плане, мм (внутрь тела — плюс); за углами хвоста стенка продолжена по прямой; далеко от хвоста — 99"""
+    p = np.atleast_2d(p); r = np.full(len(p), 99.0); m_ = (p[:, 1] >= 838.0) & (p[:, 1] <= 892.0) & (np.abs(p[:, 0]) <= 142.0)
+    if m_.any(): r[m_] = DSf.ev(p[m_, 0], p[m_, 1])
+    return r
+
+
+def zaplata(xa, ya, baza, znak, R):
+    """поверхность «база + znak·пандус» через узлы сетки 1 мм — резак кромки для FreeCAD. Границы заплаток — чётные, сетки баз (2 и 3 мм) и сетка расстояния в них укладываются: значения точные не только в узлах"""
+    Xg, Yg = np.meshgrid(xa, ya, indexing="ij"); pg = np.column_stack([Xg.ravel(), Yg.ravel()]); return splajn(np.stack([Xg, Yg, (baza(xa, ya, pg) + znak * R(d_hv(pg))).reshape(Xg.shape)], axis=2), xa, ya)
+
+
+def pl_sdvig(n, d, znak, hw, lin):
+    """плоскость n·p = d, сдвинутая по высоте на znak·h·(1 − dl/w), где dl = lin[0]·x + lin[1]·y + lin[2] — расстояние от прямой стенки хвоста: снова плоскость"""
+    A1, B1, C1 = -n[0] / n[2], -n[1] / n[2], d / n[2]; h_, w_ = hw; A1 -= znak * h_ / w_ * lin[0]; B1 -= znak * h_ / w_ * lin[1]; C1 += znak * h_ * (1.0 - lin[2] / w_); nn = np.array([-A1 * n[2], -B1 * n[2], n[2]]); L_ = float(np.linalg.norm(nn)); return nn / L_, float(C1 * n[2] / L_)
+
+
+Rv = lambda d: GUB_V[0] * (1.0 - d / GUB_V[1]); Rn = lambda d: GUB_N[0] * (1.0 - d / GUB_N[1]); Dk = d_hv(XY).reshape(X.shape); Rvk = np.clip(Rv(Dk), 0.0, None); Rnk = np.clip(Rn(Dk), 0.0, None)
+spl_z = lambda S: (lambda xa, ya, pg: znachenie(S, xa, ya)[:, :, 2].ravel()); pl_z = lambda n, d: (lambda xa, ya, pg: zpl(n, d, pg))
+xa1 = np.arange(-138.0, -49.9, 1.0); ya1 = np.arange(844.0, 888.1, 1.0); GKR = zaplata(xa1, ya1, spl_z(KRL), -1.0, Rv)                     # кромка на крыле
+xa2 = np.arange(-74.0, 2.1, 1.0); ya2 = np.arange(864.0, 888.1, 1.0); GKL = zaplata(xa2, ya2, spl_z(KLK), -1.0, Rv)                        # на обрыве «клыка» (над языком идёт его продолжение — оно ниже языка)
+xa5 = np.arange(-74.0, 74.1, 1.0); jy = int(np.argmax([zpl(n, d, np.array([[0.0, 878.0]]))[0] for n, d in YAZ[0]])); GYP = zaplata(xa5, ya2, pl_z(*YAZ[0][jy]), -1.0, Rv)      # на языке вставки (у хвоста он — одна плоскость)
+il = int(np.argmax([zpl(n, d, np.array([[-100.0, 870.0]]))[0] for n, d in NB])); xa3 = np.arange(-138.0, -39.9, 1.0); GDN = zaplata(xa3, ya1, pl_z(*NB[il]), 1.0, Rn)      # на заднем скате (его левая плоскость)
+xa4 = np.arange(-138.0, -83.9, 1.0); ya4 = np.arange(846.0, 878.1, 1.0); GFD = zaplata(xa4, ya4, spl_z(DNF), 1.0, Rn)                       # на боковой фаске у угла
+it_ = int(np.argmin([zpl(n, d, np.array([[-55.0, 878.0]]))[0] for n, d in TON])); ir_ = [i for i, (n, d) in enumerate(TON) if abs(n[0]) < 1e-9][0]; GTN = zaplata(xa5, ya2, pl_z(*TON[it_]), 1.0, Rn); GSV = zaplata(xa5, ya2, pl_z(*TON[ir_]), 1.0, Rn)      # на левом скосе тоннеля и на его своде
+# на фаске плеча (у угла хвоста) стенка рядом прямая — там кромка остаётся плоскостью: расстояние до стенки линейно
+lin_s = np.r_[ns_, -float(Qa @ ns_)]; nS = np.array([-PLS[0], -PLS[1], 1.0]); LS_ = float(np.linalg.norm(nS)); GLN = pl_sdvig(nS / LS_, PLS[2] / LS_, -1.0, GUB_V, lin_s)
+N1 = niz1(XY).reshape(X.shape); VG = V1 - Rvk; NG = N1 + Rnk                                       # верх и низ с кромкой хвоста
+dls = X * lin_s[0] + Y * lin_s[1] + lin_s[2]; pls_ = pls_f(XY).reshape(X.shape); m2 = vn & (Rvk > 0) & (np.abs(V1 - pls_) < 1e-6) & (X < -90.0); assert m2.any(); e2 = float(np.abs(dls - Dk)[m2].max()); assert e2 < 1e-6, e2      # плоский резак работает только там, где его расстояние совпадает с общим
+m5 = vn & (Y >= 864.0) & (X <= 0.0); assert (np.argmax([zpl(n, d, XY) for n, d in YAZ[0]], axis=0).reshape(X.shape)[m5] == jy).all(); m4 = vnb & (Dk < 8.0) & (X < -39.0) & (X > -138.0) & (Y >= 844.0); assert (np.argmax([zpl(n, d, XY) for n, d in NB], axis=0).reshape(X.shape)[m4] == il).all()
+assert float(((pls_ - Rv(dls)) - VG)[vn & (X <= 0.0)].min()) > -1e-6; yy_, xx_ = np.nonzero(m2); ysl = (xs[xx_.min()] - 4.0, xs[xx_.max()] + 4.0, ys[yy_.min()] - 4.0, ys[yy_.max()] + 4.0)      # плоский резак кромки на фаске плеча нигде не опускается ниже верха; ящик вокруг места, где он работает
+pr_ = np.column_stack([np.random.default_rng(1).uniform(-136.0, 0.0, 4000), np.random.default_rng(2).uniform(846.0, 886.0, 4000)]); e0 = float(np.abs(d_hv(pr_) - d_tochno(pr_))[np.abs(d_tochno(pr_)) < 8.0].max())      # насколько сплайн расстояния отходит от настоящего расстояния возле стенки
+kg0 = ks_(458.0); hvl = np.array([verh0(Wst[k] + E2[k] * 0.05)[0] - zT[k] for k in range(kg0, NS)]); wvl = hvl / mT[kg0:]; hnl = np.array([REZ[k, 0] - niz0_f(Wst[k] + E2[k] * 0.05)[0] for k in range(kg0, NS)]); wnl = REZ[kg0:, 1]
+P_("кромка хвоста: сверху %.1f × %.1f мм (высота на стенке × ширина в плане), снизу %.1f × %.1f мм; у лепной деки медианы — сверху %.2f × %.2f, снизу %.2f × %.2f мм. Наклонная часть стенки хвоста прямая с точностью %.3f мм (кромка считается от точной прямой); общий сплайн расстояния отходит от настоящего расстояния до стенки не больше чем на %.4f мм" % (GUB_V[0], GUB_V[1], GUB_N[0], GUB_N[1], np.median(hvl), np.median(wvl), np.median(hnl), np.median(wnl), otk, e0))
+Cl = np.array([WL[i] + EL[i] * wCl[i] for i in iC if i >= ikb]); dC = d_hv(Cl); jv = np.nonzero((dC[:-1] > GUB_V[1]) & (dC[1:] <= GUB_V[1]))[0]; pCv = Cl[jv[0]] + (Cl[jv[0] + 1] - Cl[jv[0]]) * (dC[jv[0]] - GUB_V[1]) / (dC[jv[0]] - dC[jv[0] + 1]) if len(jv) else np.array([np.nan, np.nan])
+yy = np.arange(830.0, 872.0, 0.05); An, Bn, Cn = PLN[0] + NB[il][0][0] / NB[il][0][2], PLN[1] + NB[il][0][1] / NB[il][0][2], PLN[2] - NB[il][1] / NB[il][0][2]; Nl = np.column_stack([-(Bn * yy + Cn) / An, yy]); dN = d_hv(Nl); jnn = np.nonzero((dN[:-1] > GUB_N[1]) & (dN[1:] <= GUB_N[1]))[0]; pCn = Nl[jnn[0]] if len(jnn) else np.array([np.nan, np.nan])
+P_("углы хвоста: ребро фаски плеча (линия C) приходит на ребро кромки хвоста в точке (%.0f, %.0f) — %.0f мм по обводу; ребро боковой нижней фаски на заднем скате — прямая, приходит на ребро кромки в (%.0f, %.0f)" % (pCv[0], pCv[1], la[int(np.argmin(np.linalg.norm(Wst - pCv, axis=1)))] if np.isfinite(pCv[0]) else np.nan, pCn[0], pCn[1]))
 # ===================================================================  8. резаки-клинья лент для FreeCAD: в каждой станции треугольник «всё, что снаружи фаски»; всё для FreeCAD — в файл
-
-
-def klin(k0, z0, m, dk, verh):
-    T = np.zeros((NS - k0, 3, 3))
-    for i, k in enumerate(range(k0, NS)):
-        a = np.array([-2.0, z0[k] - 2.0 * m[k]]); b = np.array([dk[k], z0[k] + m[k] * dk[k]]); c = np.array([-3.0, (max(a[1], b[1]) + 6.0) if verh else (min(a[1], b[1]) - 6.0)])
-        for j, pt in enumerate((a, b, c)): T[i, j] = [Wst[k][0] + pt[0] * E2[k][0], Wst[k][1] + pt[0] * E2[k][1], pt[1]]
-    return np.vstack([T, (T * ZER)[-2::-1]])                                                        # у оси хвоста — отразить
 
 
 def krivye(T):
@@ -309,27 +473,22 @@ def krivye(T):
     kn, km = np.unique(np.round(sp[0].t, 13), return_counts=True); return np.stack([q.c for q in sp], axis=1), kn, km.astype(int)
 
 
-KV, KN = klin(K0, zw, mw, dkon, True), klin(KB0, zn_, mn_, dkn, False); out = dict(obvod=np.vstack([Wst, (Wst * [-1, 1])[-2::-1]]), SHAG=SHAG, PLATO=PLATO, Y_PL=Y_PL, plato_kontur=np.array(PL_KONTUR, float))
-for nm, T in (("verh", KV), ("niz", KN)):
-    Pp, kn, km = krivye(T); out["klin_%s_P" % nm] = Pp; out["klin_%s_k" % nm] = kn; out["klin_%s_m" % nm] = km
-for nm, S in (("krylo", KRL), ("klyk", KLK), ("fdno", DNF)): out.update({nm + "_P": S["P"], nm + "_uk": S["uk"], nm + "_um": S["um"], nm + "_vk": S["vk"], nm + "_vm": S["vm"]})
+out = dict(obvod=np.vstack([Wst, (Wst * [-1, 1])[-2::-1]]), SHAG=SHAG, PLATO=PLATO, Y_PL=Y_PL, pyatka_P=PYAT_P, styk_n=STYK_N, styk_d=STYK_D, kan_gl=KAN_GL, kan_vst=np.stack(berega(KAN_VST, KAN_SH / 2)), kan_soed=np.stack(berega(KAN_SOED, KAN_SH / 2)), uzel=UZEL)
+Pp, kn, km = krivye(KV); out["klin_verh_P"] = Pp; out["klin_verh_k"] = kn; out["klin_verh_m"] = km
+for nm, S in (("krylo", KRL), ("klyk", KLK), ("fdno", DNF), ("guba_krylo", GKR), ("guba_klyk", GKL), ("guba_dno", GDN), ("guba_fdno", GFD), ("guba_ton", GTN), ("guba_svod", GSV), ("guba_yaz", GYP)): out.update({nm + "_P": S["P"], nm + "_uk": S["uk"], nm + "_um": S["um"], nm + "_vk": S["vk"], nm + "_vm": S["vm"]})
 for nm, sp in (("dno", NB), ("tonnel", TON), ("yaz_0", YAZ[0]), ("yaz_1", YAZ[1])): out[nm + "_n"] = np.array([n for n, d in sp]); out[nm + "_d"] = np.array([d for n, d in sp])
+out.update(guba_lenta_n=GLN[0], guba_lenta_d=GLN[1], guba_lenta_yashchik=np.array(ysl), guba_v=np.array(GUB_V), guba_n=np.array(GUB_N))
 np.savez_compressed(os.path.join(H, "cad_dannye.npz"), **out)
 # ===================================================================  9. проверка до FreeCAD: верх и низ, собранные из этих поверхностей, против лепной деки
 
 
-def lenta_na_karte(T, zap):
-    n_ = len(T); tri = []
-    for i in range(n_ - 1): tri += [[i, i + 1, n_ + i + 1], [i, n_ + i + 1, n_ + i]]
-    return mtri.LinearTriInterpolator(mtri.Triangulation(np.r_[T[:, 0, 0], T[:, 1, 0]], np.r_[T[:, 0, 1], T[:, 1, 1]], np.array(tri)), np.r_[T[:, 0, 2], T[:, 1, 2]])(X, Y).filled(zap)
-
-
-VERH = np.minimum(verh0(XY).reshape(X.shape), lenta_na_karte(KV[:NS - K0], 999.0)); VERH[~vn] = np.nan; otv = vn & (VERH - Z > 6.0); dv = (VERH - Z)[vn & ~otv]        # otv — отверстия в лепной деке (их в модели нет)
-NIZ = np.maximum(niz1(XY).reshape(X.shape), lenta_na_karte(KN[:NS - KB0], -999.0)); NIZ[~vnb] = np.nan; otn = vnb & (ZB - NIZ > 6.0); dn = (NIZ - ZB)[vnb & ~otn]
+VERH = VG.copy(); VERH = np.where(k_vst, np.minimum(VERH, yaz_f(XY).reshape(X.shape) - KAN_GL), VERH); VERH = np.where(k_soed, np.minimum(VERH, Ff - KAN_GL), VERH); VERH[~vn] = np.nan; otv = vn & (VERH - Z > 6.0); dv = (VERH - Z)[vn & ~otv]        # otv — отверстия в лепной деке (их в модели нет)
+NIZ = NG.copy(); NIZ[~vnb] = np.nan; otn = vnb & (ZB - NIZ > 6.0); dn = (NIZ - ZB)[vnb & ~otn]
 P_("ВЕРХ против лепной деки (по всей половине, вместе со скруглёнными кромками лепной): в среднем %.2f мм; 90 %% ближе %.2f мм, 99 %% ближе %.2f мм; выступает до %.2f мм, врезается до %.2f мм" % (np.abs(dv).mean(), np.percentile(np.abs(dv), 90), np.percentile(np.abs(dv), 99), dv.max(), -dv.min()))
 P_("НИЗ против лепной деки: в среднем %.2f мм; 90 %% ближе %.2f мм, 99 %% ближе %.2f мм; выступает до %.2f мм, врезается до %.2f мм" % (np.abs(dn).mean(), np.percentile(np.abs(dn), 90), np.percentile(np.abs(dn), 99), -dn.min(), dn.max()))
-zA = np.array([min(verh0(Wst[k] + E2[k] * 0.05)[0], (zw[k] + 0.05 * mw[k]) if k >= K0 else 999.0) for k in range(NS)]); zD = np.array([max(niz1(Wst[k] + E2[k] * 0.05)[0], (zn_[k] + 0.05 * mn_[k]) if k >= KB0 else -999.0) for k in range(NS)])
-Cx = np.array([np.r_[Wst[k] + E2[k] * wCx[k], zw[k] + mw[k] * wCx[k]] for k in range(K0, NS) if np.isfinite(wCx[k])])
+verh_f = lambda p: np.minimum(verh0(p), lenta_f(p)) - np.clip(Rv(d_hv(p)), 0.0, None); niz_f = lambda p: niz1(p) + np.clip(Rn(d_hv(p)), 0.0, None)      # верх и низ целиком — как функции точки плана
+zA = np.array([verh_f(Wst[k] + E2[k] * 0.05)[0] for k in range(NS)]); zD = np.array([niz_f(Wst[k] + E2[k] * 0.05)[0] for k in range(NS)])
+Cx = np.array([np.r_[WL[i] + EL[i] * wCl[i], zst[i] + mst[i] * wCl[i]] for i in iC])
 np.savez_compressed(os.path.join(H, "cad_linii.npz"), stenka=Wst, la=la, zA=zA, zD=zD, C=Cx, xs=xs, ys=ys, verh=VERH, niz=NIZ, lepnaya_verh=np.where(vn, Z, np.nan), lepnaya_niz=np.where(vnb, ZB, np.nan))
 open(os.path.join(H, "cad_linii.txt"), "w", encoding="utf-8").write("\n".join(OTCH) + "\n")
 # ===================================================================  10. картинки
@@ -348,16 +507,13 @@ for nm, Zl, Zc, mk, zn_k, ttl in (("verh", Z, VERH, vn, 1.0, "верх"), ("niz"
     ax[2].imshow(svet(np.where(mk, Zl, np.nan), mk, nm == "niz"), origin="upper", extent=ext, cmap="gray", vmin=0.25, vmax=1.0); ax[2].set_title("лепная дека: боковой свет")
     ax[3].imshow(svet(Zc, mk, nm == "niz"), origin="upper", extent=ext, cmap="gray", vmin=0.25, vmax=1.0); ax[3].set_title("CAD-модель: боковой свет")
     im = ax[4].imshow(zn_k * (Zc - np.where(mk, Zl, np.nan)), origin="upper", extent=ext, cmap="bwr", vmin=-1.5, vmax=1.5); ax[4].set_title("CAD минус лепная, мм: красное — CAD выступает, синее — врезается (шкала ±1,5)")
-    if nm == "verh": ax[1].plot(*np.array(PL_KONTUR)[[10, 9, 8]].T, "-", color="lime", lw=0.6)
     for a in ax: a.set_xlim(-150, 2); a.set_ylim(884, 466); a.set_aspect("equal"); a.set_xticks(np.arange(-150, 1, 10)); a.set_yticks(np.arange(470, 885, 10)); a.grid(alpha=0.2, lw=0.3)
     plt.tight_layout(); plt.savefig(os.path.join(IMG, "cad_karta_%s.png" % nm), dpi=40); plt.close()
-fig, a = plt.subplots(1, 1, figsize=(26, 6)); a.plot(Wst[:, 1], zA, "-", color="tab:red", lw=1.6, label="верхнее ребро стенки"); a.plot(Cx[:, 1], Cx[:, 2], "-", color="tab:orange", lw=1.2, label="ребро фаски плеча (линия C) и фаски хвоста"); a.plot(Wst[:, 1], zD, "-", color="tab:blue", lw=1.6, label="нижнее ребро стенки")
+fig, a = plt.subplots(1, 1, figsize=(26, 6)); a.plot(Wst[:, 1], zA, "-", color="tab:red", lw=1.6, label="верхнее ребро стенки"); a.plot(Cx[:, 1], Cx[:, 2], "-", color="tab:orange", lw=1.2, label="ребро фаски плеча (линия C)"); a.plot(Wst[:, 1], zD, "-", color="tab:blue", lw=1.6, label="нижнее ребро стенки")
 a.set_aspect("equal"); a.grid(alpha=0.3); a.legend(loc="center left", fontsize=8); a.set_title("вид сбоку (гриф слева, хвост справа): линии рёбер стенки"); plt.tight_layout(); plt.savefig(os.path.join(IMG, "cad_linii_sboku.png"), dpi=60); plt.close()
 ks = [10, 30, 55, 80, 95, 106, 112, 118, 124, 130, 136, 145, 160, 175, 190, 205, 212, 218, 226, 240, 255, 265, 272, NS - 1]; fig, ax = plt.subplots(4, 6, figsize=(42, 26))
 for a, k in zip(ax.ravel(), ks):
-    q = PRF[k]; a.plot(q[:, 0] - dw[k], q[:, 1], "-", color="0.5", lw=2.4, label="лепная дека"); dd = np.arange(0.0, 62.0, 0.1); Pq = Wst[k] + np.outer(dd, E2[k]); zv = verh0(Pq); zb_ = niz1(Pq)
-    if k >= K0: zv = np.minimum(zv, np.where(dd <= dkon[k], zw[k] + mw[k] * dd, 999.0))
-    if k >= KB0: zb_ = np.maximum(zb_, np.where(dd <= dkn[k], zn_[k] + mn_[k] * dd, -999.0))
+    q = PRF[k]; a.plot(q[:, 0] - dw[k], q[:, 1], "-", color="0.5", lw=2.4, label="лепная дека"); dd = np.arange(0.0, 62.0, 0.1); Pq = Wst[k] + np.outer(dd, E2[k]); zv = verh_f(Pq); zb_ = niz_f(Pq)
     a.plot(np.r_[dd[::-1], dd], np.r_[zb_[::-1], zv], "-", color="tab:red", lw=1.0, label="CAD-модель"); a.set_xlim(-4, 62); a.set_ylim(-48, 32); a.set_aspect("equal"); a.grid(alpha=0.3); a.set_title("станция %d: длина по обводу %d мм, точка (%.0f, %.0f)" % (k, la[k], obs[k][0], obs[k][1]))
 ax[0, 0].legend(); plt.tight_layout(); plt.savefig(os.path.join(IMG, "cad_linii_secheniya.png"), dpi=42); plt.close()
 P_("готово: cad_dannye.npz, %.0f с" % (time.time() - t00)); open(os.path.join(H, "cad_linii.txt"), "w", encoding="utf-8").write("\n".join(OTCH) + "\n")
