@@ -1,0 +1,11 @@
+# пересобирается скриптами
+nakladki_gladkie.step
+stl_gladkie/
+gladkie_dannye.npz
+gladkie_poyas.npz
+_styk.npy
+*.FCBak
+__pycache__/
+
+# картинки этой папки нужны (общее правило dizajn их прячет)
+!img/

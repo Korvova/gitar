@@ -16,7 +16,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 VD = "futur" if "futur" in ARGS else "monolit"; BR = "bronza" in ARGS; TL = "tolst" in ARGS and VD == "monolit"
 KT = 71.0 / 50.3 if TL else 1.0                                           # «tolst»: чистая дека monolit, растянутая по толщине до 71 мм, как у futur, — хвост становится «машиной сзади»
 SIM = 2 if "simm2" in ARGS else (1 if "simm" in ARGS else 0)               # «simm»: одну половину деки убрать, другую отзеркалить (идея владельца); simm2 — наоборот
-SUF = "_" + VD + ("_tolst" if TL else "") + ("_simm2" if SIM == 2 else "_simm" if SIM else "") + ("_bronza" if BR else "")
+SUF = "_" + VD + ("_tolst" if TL else "") + ("_simm2" if SIM == 2 else "_simm" if SIM else "") + ("_bronza" if BR else "") + "".join("_" + q[2:] for q in ARGS if q.startswith("v="))   # v=метка — сохранить под новым именем: сцену, открытую у владельца в Blender, не перезаписывать
 INFO = json.load(open(os.path.join(REF, "deka_%s.json" % VD), encoding="utf-8"))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 sc.unit_settings.system = 'METRIC'; sc.unit_settings.scale_length = 0.001; sc.unit_settings.length_unit = 'MILLIMETERS'
@@ -225,6 +225,28 @@ tri = np.empty(nf * 3, np.int32); me.polygons.foreach_get("vertices", tri); tri 
 sogl = np.ones(nv, np.float32); np.minimum.at(sogl, tri.ravel(), (nrf[:, None, :] * nrv[tri]).sum(-1).ravel())
 vg = dk.vertex_groups.new(name="гладить (ровные места)"); vg.add(np.nonzero(sogl > UG_GL)[0].tolist(), 1.0, 'REPLACE')
 md = dk.modifiers.new("убрать рябь", 'SMOOTH'); md.factor = 0.5; md.iterations = IT_GL; md.vertex_group = vg.name; print("гладим вершин: %d из %d" % (int((sogl > UG_GL).sum()), nv))
+# ---- швы между крыльями и углами хвоста убраны (владелец 10.12: «эти линии убрать»): полоса вдоль шва сглаживается, канавка затягивается, резкость рёбер там снята.
+#      Линия шва снята с сетки (сторона x < 0, вторая зеркальна): от конца «клинка» вставки наружу к боку и вниз по стенке.
+if VD == "monolit" and "shvy" not in ARGS:                               # ключ shvy — оставить швы, как в сетке
+    SH = np.array([(-48.0, 828.7), (-55.0, 826.0), (-65.0, 822.5), (-75.0, 819.0), (-85.0, 815.5), (-95.0, 812.0), (-105.0, 808.5), (-115.0, 805.0), (-125.0, 802.0), (-135.0, 799.5), (-147.0, 796.5)])
+    P2 = np.column_stack([-np.abs(V[:, 0]), V[:, 1]]).astype(np.float64); a_, e_ = SH[:-1], SH[1:] - SH[:-1]; w_ = P2[:, None, :] - a_[None]
+    t_ = np.clip((w_ * e_[None]).sum(-1) / (e_ * e_).sum(-1)[None], 0, 1); dsh = np.sqrt(((w_ - e_[None] * t_[..., None]) ** 2).sum(-1)).min(axis=1)
+    verh = V[:, 2] > ZMIN + 0.25 * (ZMAX - ZMIN); R_SH = 22.0                    # лицо и верх стенки; низ стенки и тыл не трогаем. Полоса широкая: уходит не только канавка, но и перегиб
+    ves = np.where(verh, np.clip((R_SH - dsh) / (R_SH - 3.6), 0.0, 1.0), 0.0)
+    chuzh = np.nonzero((sogl < 0.955) & (dsh > 3.6) & (dsh < R_SH + 8.0) & verh)[0]; svoi = np.nonzero(ves > 0)[0]      # чужие кромки рядом (контур, грани угла, «клинок» вставки) — их бережём
+    if len(chuzh) and len(svoi):
+        dch = np.full(len(svoi), 1e9)
+        for k0 in range(0, len(chuzh), 400): dch = np.minimum(dch, np.sqrt(((V[svoi][:, None, :] - V[chuzh[k0:k0 + 400]][None]) ** 2).sum(-1)).min(axis=1))
+        ves[svoi] *= np.clip(dch / 6.0, 0.0, 1.0)
+    vg2 = dk.vertex_groups.new(name="швы у хвоста (сглажены)")
+    for k in range(1, 11):
+        ii = np.nonzero(np.round(ves * 10) == k)[0]
+        if len(ii): vg2.add(ii.tolist(), k / 10.0, 'REPLACE')
+    md2 = dk.modifiers.new("убрать швы у хвоста", 'SMOOTH'); md2.factor = 0.5; md2.iterations = 220; md2.vertex_group = vg2.name; shov = ves > 0.05
+    rb = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", rb); rb = rb.reshape(-1, 2); at_ = me.attributes.get("sharp_edge")
+    if at_ is not None:
+        rz_ = np.empty(len(me.edges), bool); at_.data.foreach_get("value", rz_); rz_[shov[rb[:, 0]] & shov[rb[:, 1]]] = False; at_.data.foreach_set("value", rz_)
+    print("швы у хвоста: в сглаживании вершин %d, из них с полным весом %d" % (int(shov.sum()), int((ves > 0.95).sum())))
 # ---- вырез в деке под гриф и рельсы толкателя: настоящий карман от края деки на длину хода; сам вырез в рендер не идёт
 vyr = box("ВЫРЕЗ под гриф и рельсы толкателя (режет деку, в рендер не идёт)", -26.6, 26.6, Y0 - 6.0, Y0 + 338.0, -4.0, ZR + 3.0, SHCHEL(), root); vyr.display_type = 'WIRE'; vyr.hide_render = True
 bl = dk.modifiers.new("вырез под гриф и рельсы", 'BOOLEAN'); bl.operation = 'DIFFERENCE'; bl.object = vyr; bl.solver = 'EXACT'
