@@ -47,9 +47,10 @@ def odno(sh, name):
     return s
 
 
-def klin(D, nm):
-    """клин-резак вдоль обвода: три линейчатые грани между тремя кривыми (общие узлы) и два треугольных торца"""
-    Pp = D["klin_%s_P" % nm]; kn = [float(x) for x in D["klin_%s_k" % nm]]; km = [int(x) for x in D["klin_%s_m" % nm]]; gr = []
+def klin(D, nm, sdvig=None):
+    """клин-резак вдоль обвода: три линейчатые грани между тремя кривыми (общие узлы) и два треугольных торца; sdvig = (a, b, c) — опустить его на a·x + b·y + c (кромка хвоста)"""
+    Pp = D["klin_%s_P" % nm].copy(); kn = [float(x) for x in D["klin_%s_k" % nm]]; km = [int(x) for x in D["klin_%s_m" % nm]]; gr = []
+    if sdvig is not None: Pp[..., 2] -= float(sdvig[0]) * Pp[..., 0] + float(sdvig[1]) * Pp[..., 1] + float(sdvig[2])
     for i, j in ((0, 1), (1, 2), (2, 0)):
         s = Part.BSplineSurface(); s.buildFromPolesMultsKnots([[vv(Pp[k, i]), vv(Pp[k, j])] for k in range(len(Pp))], km, [2, 2], kn, [0.0, 1.0], False, False, 3, 1); gr.append(s.toShape())
     for k in (0, len(Pp) - 1): gr.append(Part.Face(Part.makePolygon([vv(Pp[k, 0]), vv(Pp[k, 1]), vv(Pp[k, 2]), vv(Pp[k, 0])])))
@@ -94,10 +95,10 @@ try:
     t0 = time.time(); w = KUB
     for n, d in zip(D["tonnel_n"], D["tonnel_d"]): w = w.cut(yashchik(n, d, False))
     telo = shag(telo, w, "тоннель у хвоста", t0)
-    t0 = time.time(); Pp = D["pyatka_P"]; pv = Part.BSplineSurface(); pv.buildFromPolesMultsKnots([[vv(Pp[0, 0]), vv(Pp[0, 1])], [vv(Pp[1, 0]), vv(Pp[1, 1])]], [2, 2], [2, 2], [0.0, 1.0], [0.0, 1.0], False, False, 1, 1)
-    rez = pv.toShape().extrude(V(0, 0, -90.0))                                                       # скос дна вдоль наклонной стенки у пятки: грань между двумя прямыми, всё ниже неё срезается
+    t0 = time.time(); R0, R1 = D["pyatka_R0"], D["pyatka_R1"]; pv = Part.BSplineSurface(); pv.buildFromPolesMultsKnots([[vv(R0[i]), vv(R1[i])] for i in range(len(R0))], [int(x) for x in D["pyatka_m"]], [2, 2], [float(x) for x in D["pyatka_k"]], [0.0, 1.0], False, False, 3, 1)
+    rez = pv.toShape().extrude(V(0, 0, -90.0))                                                       # скос дна вдоль наклонной стенки у пятки: линейчатая грань между прямым ребром-стыком и линией на боковой фаске; всё ниже неё срезается
     if obem(rez, 1.0)[0] < 0: rez.reverse()
-    rez = odno(rez.common(yashchik(D["styk_n"], float(D["styk_d"]), True)), "скос у пятки")           # перед ребром-стыком с поперечным скосом грань не действует: резак обрезан вертикальной плоскостью через это ребро
+    rez = odno(rez.common(yashchik(D["styk_n"], float(D["styk_d"]), True)).common(yashchik(D["plecho_n"], float(D["plecho_d"]), True)), "скос у пятки")      # перед ребром-стыком с поперечным скосом и за ребром у плеча грань не действует: резак обрезан вертикальными плоскостями через эти рёбра
     telo = shag(telo, rez, "скос дна у пятки слева", t0); t0 = time.time(); telo = shag(telo, rez.mirror(V(0, 0, 0), V(1, 0, 0)), "скос дна у пятки справа", t0)
     t0 = time.time(); rez, sh_ = pov_rezak(D, "fdno", -90.0); P("резак «ниже нижней фаски»: поверхность %d×%d полюсов, годен %s, %.1f с" % (sh_[0], sh_[1], rez.isValid(), time.time() - t0)); t0 = time.time(); telo = shag(telo, rez, "нижняя фаска вдоль боков", t0)
     # кромка хвоста снизу: низ, сдвинутый вверх на «пандус» от стенки хвоста (поверхности и плоскости посчитаны в cad_1_linii.py)
@@ -116,7 +117,7 @@ try:
     telo = para(telo, klin(D, "verh"), "фаска плеча")
     # кромка хвоста сверху: верх, сдвинутый вниз на «пандус» от стенки хвоста
     rez, sh_ = pov_rezak(D, "guba_krylo", 90.0); telo = para(telo, rez, "кромка хвоста на крыле")
-    x0, x1, y0, y1 = [float(v) for v in D["guba_lenta_yashchik"]]; rez = odno(yashchik(D["guba_lenta_n"], float(D["guba_lenta_d"]), True).common(Part.makeBox(x1 - x0, y1 - y0, 90.0, V(x0, y0, -20.0))), "кромка на фаске плеча"); telo = para(telo, rez, "кромка хвоста на фаске плеча")
+    x0, x1, y0, y1 = [float(v) for v in D["guba_lenta_yashchik"]]; rez = odno(klin(D, "verh", D["guba_lenta_sdvig"]).common(Part.makeBox(x1 - x0, y1 - y0, 90.0, V(x0, y0, -20.0))), "кромка на фаске плеча"); telo = para(telo, rez, "кромка хвоста на фаске плеча")
     yz, sh_ = pov_rezak(D, "guba_yaz", 90.0); rez, sh_ = pov_rezak(D, "guba_klyk", 90.0); lev = Part.makeBox(220.0, 520.0, 160.0, V(-220.0, 420.0, -90.0))      # язык — одна поверхность на обе половины: левый и правый резаки встречаются на оси и не накладываются
     t0 = time.time(); w = odno(yz.common(rez).common(lev), "кромка на языке слева"); telo = shag(telo, w, "кромка хвоста на языке и «клыке» слева", t0)
     t0 = time.time(); w = odno(yz.common(zerk(rez)).common(zerk(lev)), "кромка на языке справа"); telo = shag(telo, w, "кромка хвоста на языке и «клыке» справа", t0)
@@ -139,7 +140,9 @@ try:
     t0 = time.time(); nk = nad_krylom.copy(); nk.translate(V(0, 0, -gl)); w = odno(nk.common(stolb(D["kan_soed"])), "канавка соединения"); telo = shag(telo, w, "канавка линии соединения слева", t0); t0 = time.time(); telo = shag(telo, w.mirror(V(0, 0, 0), V(1, 0, 0)), "канавка линии соединения справа", t0)
     try:
         t0 = time.time(); r = telo.removeSplitter()
-        if r.isValid() and len(r.Solids) == 1 and abs(obem(r, 0.3)[0] - obem(telo, 0.3)[0]) < 50.0: P("лишние швы на гранях убраны: граней %d → %d, %.1f с" % (len(telo.Faces), len(r.Faces), time.time() - t0)); telo = odno(r, "швы")
+        dob = abs(obem(r, 0.1)[0] - obem(telo, 0.1)[0]) if r.isValid() and len(r.Solids) == 1 else 1e9                       # объём по сетке: у слитых граней сетка другая, на 5,7 дм³ расхождение в доли см³ — это шум
+        if dob < 800.0: P("лишние швы на гранях убраны: граней %d → %d, %.1f с" % (len(telo.Faces), len(r.Faces), time.time() - t0)); telo = odno(r, "швы")
+        else: P("лишние швы на гранях НЕ убраны: после слияния годное %s, тел %d, объём по сетке ушёл на %.0f мм³" % (r.isValid(), len(r.Solids), dob))
     except Exception as e: P("швы не убраны: %s" % e)
     try: telo.limitTolerance(5e-4); P("допуски рёбер и вершин не меньше 0,0005 мм (линии пересечения плавных поверхностей посчитаны с точностью ~0,0001 мм)")
     except Exception as e: P("допуски не изменены: %s" % e)
