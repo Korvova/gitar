@@ -180,6 +180,7 @@ python cad_3_proverka.py                      # сверка с лепной д�
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" cad_4_nakladki.py   # детали вокруг короба → nakladki_cad.FCStd (~1,5 мин)
 python cad_5_kartinki.py                      # картинки img/korob_*.png
 python cad_6_pechat.py                        # как класть детали на стол → cad_pechat.txt
+python cad_7_izvily.py                        # проверка линий рёбер счётом → cad_izvily.txt
 ```
 
 ```
