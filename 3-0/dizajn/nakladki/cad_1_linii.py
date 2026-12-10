@@ -529,6 +529,10 @@ Pp, kn, km = krivye(KV); out["klin_verh_P"] = Pp; out["klin_verh_k"] = kn; out["
 for nm, S in (("krylo", KRL), ("klyk", KLK), ("fdno", DNF), ("guba_krylo", GKR), ("guba_klyk", GKL), ("guba_dno", GDN), ("guba_fdno", GFD), ("guba_ton", GTN), ("guba_svod", GSV), ("guba_yaz", GYP)): out.update({nm + "_P": S["P"], nm + "_uk": S["uk"], nm + "_um": S["um"], nm + "_vk": S["vk"], nm + "_vm": S["vm"]})
 for nm, sp in (("dno", NB), ("tonnel", TON), ("yaz_0", YAZ[0]), ("yaz_1", YAZ[1])): out[nm + "_n"] = np.array([n for n, d in sp]); out[nm + "_d"] = np.array([d for n, d in sp])
 out.update(guba_lenta_sdvig=SDV, guba_lenta_yashchik=np.array(ysl), guba_v=np.array(GUB_V), guba_n=np.array(GUB_N))
+# ---- швы между деталями (накладки вокруг короба, cad_4_nakladki.py): контур «бутылки» — ось канавки вставки и дальше по подножию обрыва до хвоста; линия соединения — от стенки у талии
+#      к узлу и дальше поперёк к коробу. У каждого шва два берега на расстоянии зазора ZAZ_D
+ZAZ_D = 0.3; yk2 = np.arange(836.0, 890.1, 6.0); SH_VST = np.vstack([KAN_VST, np.column_stack([x_vn(yk2), yk2])]); SH_SOED = np.vstack([KAN_SOED[0] + (KAN_SOED[0] - KAN_SOED[1]) / np.linalg.norm(KAN_SOED[0] - KAN_SOED[1]) * 70.0, KAN_SOED, [[-36.0, Y_PL]]])
+out.update(shov_vst=np.stack(berega(SH_VST, ZAZ_D / 2, 1.0)), shov_soed=np.stack(berega(SH_SOED, ZAZ_D / 2, 1.0)), shov_zaz=ZAZ_D, hvost_y=YT, kan_x=np.array(KAN_X), kan_y=np.array(KAN_Y), z_dno=Z_DNO)
 np.savez_compressed(os.path.join(H, "cad_dannye.npz"), **out)
 # ===================================================================  9. проверка до FreeCAD: верх и низ, собранные из этих поверхностей, против лепной деки
 
