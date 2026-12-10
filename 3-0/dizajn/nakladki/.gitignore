@@ -5,6 +5,12 @@ gladkie_dannye.npz
 gladkie_poyas.npz
 _styk.npy
 *.FCBak
+cad_kesh.pkl
+cad_linii.npz
+stl_cad/
+img/cad_*_lepnaya.png
+img/cad_*_cad.png
+img/cad_*_cad_linii.png
 __pycache__/
 
 # картинки этой папки нужны (общее правило dizajn их прячет)
