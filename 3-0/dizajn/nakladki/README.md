@@ -92,8 +92,8 @@
 ### Сборка в Blender (`cad_9_blender.py` → `sborka_deki.blend`)
 
 Девять деталей и короб-заглушка одной сценой: имена, цвета, миллиметры, те же координаты, что в CAD. У пустышки «РАЗНЕСТИ» есть свойство
-`raznesti` (Object Properties → Custom Properties): 0 — детали собраны, 1 — разнесены вокруг короба. Привязка сделана через Delta Location,
-поэтому детали можно двигать и рукой. Предпросмотр — `img/sborka_blender.png`, `img/sborka_blender_razneseno.png`.
+`raznesti` (Object Properties → Custom Properties): 0 — детали собраны, 1 — разнесены вокруг короба. Точка привязки каждой детали — в её середине, место в сборке
+записано в Delta Location: Location = (0, 0, 0) значит «собрано», детали свободно двигаются рукой, Alt+G возвращает деталь на место. Предпросмотр — `img/sborka_blender.png`, `img/sborka_blender_razneseno.png`.
 
 ### Макет 1:4 под печать (`cad_8_maket.py` → папка `maket/`)
 

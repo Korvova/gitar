@@ -3,9 +3,12 @@
 # Берёт STL деталей из stl_nakladki/ (их пишет cad_4_nakladki.py), даёт им имена и цвета, ставит короб-заглушку и сохраняет sborka_deki.blend.
 # Единицы — миллиметры, координаты те же, что в CAD и в сцене гитары (x поперёк, y вдоль грифа, z вверх).
 # В сцене есть пустышка «РАЗНЕСТИ»: её свойство raznesti (0…1) раздвигает детали — видно, как они собираются вокруг короба.
+# У каждой детали точка привязки — в её середине (стрелки перемещения стоят на самой детали). Место детали в сборке записано в Delta Location,
+# поэтому Location = (0, 0, 0) значит «собрано»: деталь можно свободно двигать рукой, а Alt+G возвращает её на место.
 # Запуск:  blender.exe -b --factory-startup -P cad_9_blender.py -- <эта папка>      (потом открыть sborka_deki.blend в Blender)
 import bpy, os, sys, math
-from mathutils import Vector
+import numpy as np
+from mathutils import Vector, Matrix
 H = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(os.path.abspath(__file__)); S = os.path.join(H, "stl_nakladki")
 KOROB = dict(ks=40.0, y=(495.0, 845.0), z=(-26.2, 17.8))                      # короб-заглушка, как в cad_4_nakladki.py
 CVET = {"Бок у грифа": (0.30, 0.36, 0.48, 1), "Бок у хвоста": (0.17, 0.21, 0.30, 1), "Бутылка": (0.72, 0.50, 0.24, 1), "Дно": (0.045, 0.047, 0.055, 1), "Короб": (0.80, 0.82, 0.85, 1)}
@@ -50,19 +53,20 @@ for line in open(os.path.join(S, "SPISOK.txt"), encoding="utf-8"):
     fn, nm = [x.strip() for x in line.split("—", 1)]; pered = set(bpy.data.objects); bpy.ops.wm.stl_import(filepath=os.path.join(S, fn)); ob = [o for o in bpy.data.objects if o not in pered][0]
     ob.name = nm; ob.data.name = nm
     for c in list(ob.users_collection): c.objects.unlink(ob)
-    kol.objects.link(ob); me = ob.data
+    kol.objects.link(ob); me = ob.data; co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); c = Vector(0.5 * (co.min(0) + co.max(0)))
+    me.transform(Matrix.Translation(-c)); me.update(); ob.delta_location = c                        # сетка — вокруг своей середины, место в сборке — в Delta Location
     try: me.set_sharp_from_angle(angle=math.radians(28.0)); me.shade_smooth()                        # гладкие грани, острые рёбра
     except Exception as e: print("сглаживание:", e)
     me.materials.append(MAT[vid(nm)]); det.append(ob)
 bpy.ops.mesh.primitive_cube_add(size=1.0); kb = bpy.context.active_object; kb.name = "Короб (заглушка 80 × 350 × 44)"; kb.data.name = "Короб"
-kb.dimensions = (2 * KOROB["ks"], KOROB["y"][1] - KOROB["y"][0], KOROB["z"][1] - KOROB["z"][0]); kb.location = (0.0, 0.5 * sum(KOROB["y"]), 0.5 * sum(KOROB["z"]))
+kb.dimensions = (2 * KOROB["ks"], KOROB["y"][1] - KOROB["y"][0], KOROB["z"][1] - KOROB["z"][0]); kb.delta_location = (0.0, 0.5 * sum(KOROB["y"]), 0.5 * sum(KOROB["z"]))
 for c in list(kb.users_collection): c.objects.unlink(kb)
 kol.objects.link(kb); kb.data.materials.append(MAT["Короб"]); bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT'); kb.select_set(True); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-for ob in det:                                                                                   # разнесённый вид: добавочный сдвиг детали (Delta Location) = сдвиг × raznesti; само положение (Location) свободно — деталь можно двигать рукой
-    d = sdvig(ob.name)
+for ob in det:                                                                                   # разнесённый вид: Delta Location = место в сборке + сдвиг × raznesti; само положение (Location) свободно — деталь можно двигать рукой
+    d = sdvig(ob.name); c = ob.delta_location.copy()
     for i in range(3):
         if abs(d[i]) < 1e-9: continue
-        fc = ob.driver_add("delta_location", i); dr = fc.driver; dr.type = 'SCRIPTED'; v = dr.variables.new(); v.name = "k"; v.type = 'SINGLE_PROP'; v.targets[0].id = upr; v.targets[0].data_path = '["raznesti"]'; dr.expression = "k*%.3f" % d[i]
+        fc = ob.driver_add("delta_location", i); dr = fc.driver; dr.type = 'SCRIPTED'; v = dr.variables.new(); v.name = "k"; v.type = 'SINGLE_PROP'; v.targets[0].id = upr; v.targets[0].data_path = '["raznesti"]'; dr.expression = "%.4f+k*%.3f" % (c[i], d[i])
 # ---- вид в окне: сплошная заливка цветами материалов, обзор три четверти со стороны хвоста
 cam_p, cel = Vector((-520.0, 1500.0, 560.0)), Vector((0.0, 675.0, -8.0)); rot = (cel - cam_p).to_track_quat('-Z', 'Y')
 for scr in bpy.data.screens:
