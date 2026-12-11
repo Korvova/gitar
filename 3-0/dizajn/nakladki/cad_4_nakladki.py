@@ -25,7 +25,7 @@ import os, time, traceback, numpy as np
 import FreeCAD as App, Part
 from FreeCAD import Vector as V
 H = os.environ.get("NAKL_DIR") or os.path.dirname(os.path.abspath(__file__)); LOG = open(os.path.join(H, "cad_nakladki_log.txt"), "w", encoding="utf-8")
-import sys; sys.path.insert(0, H); import cad_privod_param as PR       # размеры привода толкателя: окно в пятке, карман под мотор и втулки в дне короба
+import sys; sys.path.insert(0, H); import cad_privod_param as PR, cad_grif_param as GP     # размеры привода толкателя и грифа: окно в пятке, карман под мотор и втулки в дне короба
 # ---------------------------------------------------------------- параметры
 KS = 40.0                     # половина ширины короба (короб 80 мм)
 KOR_Y = (495.0, 845.0)        # короб вдоль деки: длина 350 мм (у грифа дека уже короба до y ≈ 485)
@@ -124,8 +124,8 @@ try:
     gr = [400.0] + list(REZ_D) + [960.0]
     for i in range(len(gr) - 1): det["Дно %d" % (i + 1) if REZ_D else "Дно"] = glavnoe(Dn.common(kub(-BIG, BIG, gr[i] + (g if i else 0), gr[i + 1] - (g if i < len(gr) - 2 else 0), -100, 100)), "дно %d" % (i + 1))[0]
     k_ = [k for k in det if k.startswith("Дно") and det[k].BoundBox.YMin < Y0k - 5.0 < det[k].BoundBox.YMax][0]           # окно в пятке под толкатель; низ окна — на уровне плиты грифа, толкатель по нему скользит
-    det[k_] = glavnoe(det[k_].cut(kub(-PR.TW / 2 - PR.OKNO_ZAZ, PR.TW / 2 + PR.OKNO_ZAZ, 400, Y0k, PR.ZP, PR.ZP + PR.TH + PR.OKNO_ZAZ)), k_)[0]
-    P("окно в пятке под толкатель: %.1f × %.1f мм, низ на z = %.1f; над окном до верха стенки %.2f мм" % (PR.TW + 2 * PR.OKNO_ZAZ, PR.TH + PR.OKNO_ZAZ, PR.ZP, Z1 - g - (PR.ZP + PR.TH + PR.OKNO_ZAZ)))
+    wo = max(PR.TW, GP.GW) / 2 + PR.OKNO_ZAZ; det[k_] = glavnoe(det[k_].cut(kub(-wo, wo, 400, Y0k, GP.Z_NIZ - GP.VHOD_ZAZ, PR.ZP + PR.TH + PR.OKNO_ZAZ)), k_)[0]      # в то же окно снизу входит гриф (плита и подложка), толкатель едет по его плите
+    P("окно в пятке под гриф и толкатель: %.1f × %.1f мм, от z = %.1f (низ грифа) до %.1f (верх толкателя); над окном до верха стенки %.2f мм" % (2 * wo, PR.ZP + PR.TH + PR.OKNO_ZAZ - (GP.Z_NIZ - GP.VHOD_ZAZ), GP.Z_NIZ - GP.VHOD_ZAZ, PR.ZP + PR.TH + PR.OKNO_ZAZ, Z1 - g - (PR.ZP + PR.TH + PR.OKNO_ZAZ)))
     # ---------------------------------------------------------------- 3. короб: полый лоток, открыт сверху и спереди (туда входит гриф) — по наброску владельца в Blender
     # Место под короб — KS·2 × KOR_Y × KOR_Z. Наружные грани лотка доведены до соседних деталей (бока, дно, задняя стенка дна, «бутылка»):
     # детали стягиваются с ним винтами, и щель между ними увела бы их с мест — на видимых стыках вышли бы ступеньки. Спереди зазор g.

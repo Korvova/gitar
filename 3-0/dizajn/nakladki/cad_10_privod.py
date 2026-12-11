@@ -22,7 +22,7 @@ import os, sys, math, time, traceback, numpy as np
 import FreeCAD as App, Part
 from FreeCAD import Vector as V
 H = os.environ.get("NAKL_DIR") or os.path.dirname(os.path.abspath(__file__)); LOG = open(os.path.join(H, "cad_privod_log.txt"), "w", encoding="utf-8")
-sys.path.insert(0, H); import cad_privod_param as PR
+sys.path.insert(0, H); import cad_privod_param as PR, cad_grif_param as GP
 SHL_W, SHL_T, SHL_R = 25.4, 1.8, 12.0      # шлейф условно: два плоских кабеля по 20 жил друг на друге (ширина, толщина пачки) и радиус петли
 PLATY = (6.0, 32.0, 585.0, 825.0, 15.0)    # место под платы на дне короба: x от и до, y от и до, высота
 
@@ -82,6 +82,7 @@ def tolkatel(yr):
     t = t.cut(kub(PR.KAN_X[0], PR.KAN_X[1], yr - PR.TL - 1.0, yr + 1.0, z0 - 1.0, z0 + PR.KAN_Z))                     # канал проводов и уступ под его крышку
     t = t.cut(kub(PR.KAN_X[0] - PR.KR_P, PR.KAN_X[1] + PR.KR_P, yr - PR.TL - 1.0, yr + 1.0, z0 - 1.0, z0 + PR.KR_T))
     t = t.fuse(kub(x0, x1, yr - PR.UP_L, yr, z0 - PR.UP_H, z0)).removeSplitter()                                      # упор снизу на заднем торце
+    for xs in GP.STRUNY_X: t = t.cut(kub(xs - GP.STR_SH / 2, xs + GP.STR_SH / 2, yr - PR.TL - 1.0, yr + 1.0, z0 + PR.TH - GP.RIS_GL, z0 + PR.TH + 1.0))    # струны нарисованы и на толкателе — продолжают струны грифа
     kr = kub(PR.KAN_X[0] - PR.KR_P + 0.1, PR.KAN_X[1] + PR.KR_P - 0.1, yr - PR.TL, yr - PR.UP_L - 0.2, z0 + 0.1, z0 + PR.KR_T)
     return t, kr, (k1 - k0, wt * 2, p - 2 * wr)
 
@@ -114,6 +115,7 @@ try:
     st = st.cut(cil(PR.XA, PR.YA, zs0 - 0.01, PR.MOT_PIL[0] + 0.4, PR.MOT_PIL[1] + 0.3)).cut(cil(PR.XA, PR.YA, zs0 - 1.0, PR.SHM[0] + 2.4, PR.ST_T + 2.0))      # гнездо под буртик мотора и проход вала с шестерёнкой
     for zn in (-1, 1): st = st.cut(cil(PR.XA, PR.YA + zn * us, zs0 - 1.0, 3.4, PR.ST_T + 2.0)).cut(cil(PR.XA, PR.YA + zn * us, zs1 - 3.2, 6.2, 3.3))               # винты М3×6 мотора, головки утоплены
     for x_, y_ in PR.VINT_ST: st = st.cut(cil(x_, y_, ZPOL - 1.0, 3.4, zs1 - ZPOL + 2.0))
+    for x_, y_ in GP.HV_VINT: st = st.cut(cil(x_, y_, zs0 - 1.0, 3.4, PR.ST_T + 2.0)).cut(cil(x_, y_, zs1 - 3.2, 6.2, 3.3))                                 # два винта М3×8 сверху во втулки хвостовика грифа: гриф притянут к столу снизу
     det["Стол привода"] = st
     # ---------------------------------------------------------------- скоба над толкателем
     zb0 = PR.ZP + PR.TH + PR.ZAZ_V; zb1 = zb0 + PR.SK_T; xb = PR.TW / 2 + PR.ZAZ_B
