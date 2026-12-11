@@ -25,7 +25,7 @@ import os, time, traceback, numpy as np
 import FreeCAD as App, Part
 from FreeCAD import Vector as V
 H = os.environ.get("NAKL_DIR") or os.path.dirname(os.path.abspath(__file__)); LOG = open(os.path.join(H, "cad_nakladki_log.txt"), "w", encoding="utf-8")
-import sys; sys.path.insert(0, H); import cad_privod_param as PR, cad_grif_param as GP     # размеры привода толкателя и грифа: окно в пятке, карман под мотор и втулки в дне короба
+import sys; sys.path.insert(0, H); import cad_shema2_param as S2     # схема 2: гриф — плита 2 мм, толкатель под ней, мотор привода над толкателем (окно в пятке и втулки в дне короба)
 # ---------------------------------------------------------------- параметры
 KS = 40.0                     # половина ширины короба (короб 80 мм)
 KOR_Y = (495.0, 845.0)        # короб вдоль деки: длина 350 мм (у грифа дека уже короба до y ≈ 485)
@@ -124,8 +124,8 @@ try:
     gr = [400.0] + list(REZ_D) + [960.0]
     for i in range(len(gr) - 1): det["Дно %d" % (i + 1) if REZ_D else "Дно"] = glavnoe(Dn.common(kub(-BIG, BIG, gr[i] + (g if i else 0), gr[i + 1] - (g if i < len(gr) - 2 else 0), -100, 100)), "дно %d" % (i + 1))[0]
     k_ = [k for k in det if k.startswith("Дно") and det[k].BoundBox.YMin < Y0k - 5.0 < det[k].BoundBox.YMax][0]           # окно в пятке под толкатель; низ окна — на уровне плиты грифа, толкатель по нему скользит
-    wo = max(PR.TW, GP.GW) / 2 + PR.OKNO_ZAZ; det[k_] = glavnoe(det[k_].cut(kub(-wo, wo, 400, Y0k, GP.Z_NIZ - GP.VHOD_ZAZ, PR.ZP + PR.TH + PR.OKNO_ZAZ)), k_)[0]      # в то же окно снизу входит гриф (плита и подложка), толкатель едет по его плите
-    P("окно в пятке под гриф и толкатель: %.1f × %.1f мм, от z = %.1f (низ грифа) до %.1f (верх толкателя); над окном до верха стенки %.2f мм" % (2 * wo, PR.ZP + PR.TH + PR.OKNO_ZAZ - (GP.Z_NIZ - GP.VHOD_ZAZ), GP.Z_NIZ - GP.VHOD_ZAZ, PR.ZP + PR.TH + PR.OKNO_ZAZ, Z1 - g - (PR.ZP + PR.TH + PR.OKNO_ZAZ)))
+    wo = max(S2.TW, S2.GW) / 2 + 0.3; det[k_] = glavnoe(det[k_].cut(kub(-wo, wo, 400, Y0k, S2.Z_TN, 0.3)), k_)[0]      # окно: снизу по нему скользит толкатель, сверху проходит плита грифа
+    P("окно в пятке под толкатель и плиту грифа: %.1f × %.1f мм, от z = %.1f (низ толкателя) до 0.3; над окном до верха стенки %.2f мм" % (2 * wo, 0.3 - S2.Z_TN, S2.Z_TN, Z1 - g - 0.3))
     # ---------------------------------------------------------------- 3. короб: полый лоток, открыт сверху и спереди (туда входит гриф) — по наброску владельца в Blender
     # Место под короб — KS·2 × KOR_Y × KOR_Z. Наружные грани лотка доведены до соседних деталей (бока, дно, задняя стенка дна, «бутылка»):
     # детали стягиваются с ним винтами, и щель между ними увела бы их с мест — на видимых стыках вышли бы ступеньки. Спереди зазор g.
@@ -166,10 +166,9 @@ try:
         for y_ in MAG_Y:
             for x_ in (-(KS - 0.5 * KOR_ST), KS - 0.5 * KOR_ST):
                 gn(gde("Бутылка", y_), "магнит", x_, y_, Z1 + g - 0.01, MAG_D, MAG_H, (0, 0, 1)); gn("Короб", "магнит", x_, y_, Z1 + g + 0.01, MAG_D, MAG_H, (0, 0, -1)); schet["магниты"] += 1
-        kg = (Z0 + KOR_DNO) - (PR.ZP - PR.ST_T - PR.MOT_H) + 0.3; assert 0.0 < kg < KOR_DNO - 2.5, kg                              # привод толкателя: карман под мотор в дне короба и 4 сквозных гнезда под втулки (винты стола и скобы)
-        otv_k.append(Part.makeCylinder(PR.MOT_D / 2.0 + 0.5, kg + 0.01, V(PR.XA, PR.YA, Z0 + KOR_DNO - kg)))
-        for x_, y_ in PR.VINT_ST: otv_k.append(cil(x_, y_, Z0 + KOR_DNO + 1.0, VT_D, KOR_DNO + g + 2.0, (0, 0, -1)))
-        P("привод толкателя: карман под мотор в дне короба Ø%.1f глубиной %.1f мм (под ним остаётся %.2f мм), 4 сквозных гнезда под втулки M3 для стола и скобы" % (PR.MOT_D + 1.0, kg, KOR_DNO + g - kg))
+        # привод толкателя: 4 сквозных гнезда под втулки в дне короба (винты плиты грифа и салазок привода); кармана под мотор больше нет — мотор стоит над толкателем
+        for x_, y_ in S2.VINT: otv_k.append(cil(x_, y_, Z0 + KOR_DNO + 1.0, VT_D, KOR_DNO + g + 2.0, (0, 0, -1)))
+        P("привод толкателя: 4 сквозных гнезда под втулки M3 в дне короба для салазок привода и плиты грифа")
         for k in det:
             for c in otv[k]: det[k] = det[k].cut(c)
             det[k] = glavnoe(det[k], k)[0]

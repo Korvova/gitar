@@ -1,29 +1,30 @@
 # -*- coding: utf-8 -*-
 # CAD-МОДЕЛЬ ДЕКИ, шаг 9 (11.12.2026): сборка деталей вокруг короба — файлом Blender (владелец: «можешь открыть в блендер сборную модель?»).
-# Берёт все STL деталей из stl_nakladki/ по SPISOK.txt (их пишет cad_4_nakladki.py; «Короб 1» и «Короб 2» — обычные детали) и привод толкателя из stl_privod/
-# (cad_10_privod.py; второе положение толкателя — в скрытой коллекции «Привод: толкатель выдвинут») и гриф из stl_grif/ (cad_12_grif.py, коллекция «Гриф»),
-# даёт имена и цвета и сохраняет sborka_deki_3.blend.
+# Берёт все STL деталей из stl_nakladki/ по SPISOK.txt (их пишет cad_4_nakladki.py; «Короб 1» и «Короб 2» — обычные детали) и схему 2 из stl_shema2/
+# (cad_14_shema2.py: гриф-плита, привод, толкатель; коллекция «Гриф и привод (схема 2)», второе положение толкателя — в скрытой «Схема 2: толкатель выдвинут»),
+# плюс условную платформу из stl_platforma/blok_lenta_x2.npz (коллекция «Платформа (условно)», все сетки — дети одной пустышки);
+# даёт имена и цвета и сохраняет sborka_deki_4.blend. Схема 1 (stl_privod/, stl_grif/) в сцену больше не входит.
 # Единицы — миллиметры, координаты те же, что в CAD и в сцене гитары (x поперёк, y вдоль грифа, z вверх).
 # В сцене есть пустышка «РАЗНЕСТИ»: её свойство raznesti (0…1) раздвигает детали — видно, как они собираются вокруг короба.
-# У каждой детали (деки, привода и грифа) точка привязки — в её середине (стрелки перемещения стоят на самой детали). Место детали в сборке записано в Delta Location,
+# У каждой детали (деки и схемы 2) точка привязки — в её середине (стрелки перемещения стоят на самой детали). Место детали в сборке записано в Delta Location,
 # поэтому Location = (0, 0, 0) значит «собрано»: деталь можно свободно двигать рукой, а Alt+G возвращает её на место.
-# Запуск:  blender.exe -b --factory-startup -P cad_9_blender.py -- <эта папка>      (потом открыть sborka_deki_3.blend в Blender)
+# Запуск:  blender.exe -b --factory-startup -P cad_9_blender.py -- <эта папка>      (потом открыть sborka_deki_4.blend в Blender)
 import bpy, os, sys, math
 import numpy as np
 from mathutils import Vector, Matrix
 H = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(os.path.abspath(__file__)); S = os.path.join(H, "stl_nakladki")
 CVET = {"Бок у грифа": (0.30, 0.36, 0.48, 1), "Бок у хвоста": (0.17, 0.21, 0.30, 1), "Бутылка": (0.72, 0.50, 0.24, 1), "Дно": (0.045, 0.047, 0.055, 1), "Короб": (0.80, 0.82, 0.85, 1)}
-CV_PRIVOD = (("Мотор", (0.36, 0.38, 0.44)), ("Стол", (0.95, 0.58, 0.18)), ("Скоба", (0.98, 0.82, 0.30)), ("Шестерня", (0.85, 0.18, 0.18)), ("Толкатель", (0.20, 0.47, 0.85)),   # цвета привода — как CV в cad_11_privod_kartinki.py
-             ("Крышка", (0.60, 0.78, 0.96)), ("Шлейф", (0.12, 0.62, 0.32)), ("Место", (0.62, 0.86, 0.66)))
-CV_GRIF = (("Подложка грифа 1", (0.55, 0.36, 0.62)), ("Подложка грифа 2", (0.36, 0.62, 0.58)), ("Плита", (0.13, 0.13, 0.15)), ("Блок", (0.90, 0.52, 0.30)))   # как CV в cad_13_grif_kartinki.py
+CV_SH2 = (("Мотор", (0.36, 0.38, 0.44)), ("Салазки", (0.95, 0.58, 0.18)), ("Шестерня", (0.85, 0.18, 0.18)), ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)),   # как CV в cad_15_shema2_kartinki.py
+          ("Крышка", (0.72, 0.85, 0.98)), ("Место", (0.62, 0.86, 0.66)), ("Гриф", (0.13, 0.13, 0.15)), ("Выступ", (0.55, 0.36, 0.62)))
+sys.path.insert(0, H); import cad_shema2_param as SP2                                         # положение платформы — из параметров схемы 2
 VYD = " — выдвинут"
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)   # пустая сцена: без куба, лампы и камеры из заводского файла
 sc = bpy.context.scene; sc.name = "Сборка деки (CAD)"; sc.unit_settings.system = 'METRIC'; sc.unit_settings.scale_length = 0.001; sc.unit_settings.length_unit = 'MILLIMETERS'
 kol = bpy.data.collections.new("Детали вокруг короба"); sc.collection.children.link(kol)
-kol_pr = bpy.data.collections.new("Привод толкателя"); sc.collection.children.link(kol_pr)
-kol_gr = bpy.data.collections.new("Гриф"); sc.collection.children.link(kol_gr)
-kol_vyd = bpy.data.collections.new("Привод: толкатель выдвинут"); sc.collection.children.link(kol_vyd); kol_vyd.hide_render = True
+kol_sh = bpy.data.collections.new("Гриф и привод (схема 2)"); sc.collection.children.link(kol_sh)
+kol_pl = bpy.data.collections.new("Платформа (условно)"); sc.collection.children.link(kol_pl)
+kol_vyd = bpy.data.collections.new("Схема 2: толкатель выдвинут"); sc.collection.children.link(kol_vyd); kol_vyd.hide_render = True
 bpy.context.view_layer.layer_collection.children[kol_vyd.name].hide_viewport = True          # второе положение толкателя скрыто (глаз в Outliner) и не рендерится
 
 
@@ -36,8 +37,7 @@ def material(name, rgba, metall=0.0, sher=0.5):
 
 MAT = {"Бок у грифа": material("бок у грифа — графит светлый", CVET["Бок у грифа"], 0.2, 0.42), "Бок у хвоста": material("бок у хвоста — графит тёмный", CVET["Бок у хвоста"], 0.2, 0.42),
        "Бутылка": material("«бутылка» — бронза", CVET["Бутылка"], 0.7, 0.35), "Дно": material("дно — чёрный сатин", CVET["Дно"], 0.0, 0.5), "Короб": material("короб — светло-серый", CVET["Короб"], 0.0, 0.6)}
-for k, c in CV_PRIVOD: MAT[k] = material("привод — " + k.lower(), c + (1,), 0.0, 0.5)
-for k, c in CV_GRIF: MAT[k] = material("гриф — " + k.lower(), c + (1,), 0.0, 0.5)
+for k, c in CV_SH2: MAT[k] = material("схема 2 — " + k.lower(), c + (1,), 0.0, 0.5)
 
 
 def vid(nm):
@@ -76,16 +76,19 @@ def stl(path, nm, kuda):
 for line in open(os.path.join(S, "SPISOK.txt"), encoding="utf-8"):                              # детали деки — все по списку
     if not line.startswith("detal_"): continue
     fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(S, fn), nm, kol); ob.data.materials.append(MAT[vid(nm)]); det.append(ob)
-SP = os.path.join(H, "stl_privod"); pr = []
-for line in open(os.path.join(SP, "SPISOK.txt"), encoding="utf-8"):                             # привод толкателя: основное положение и « — выдвинут»
-    if not line.startswith("privod_"): continue
-    fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(SP, fn), nm, kol_vyd if nm.endswith(VYD) else kol_pr)
-    ob.data.materials.append(next((MAT[k] for k, _ in CV_PRIVOD if nm.startswith(k)), MAT["Короб"])); pr.append(ob)
-SG = os.path.join(H, "stl_grif"); gr = []
-for line in open(os.path.join(SG, "SPISOK.txt"), encoding="utf-8"):                              # гриф: подложка, плита, условный блок тележек; при разнесении стоит на месте
-    if not line.startswith("grif_"): continue
-    fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(SG, fn), nm, kol_gr)
-    ob.data.materials.append(next((MAT[k] for k, _ in CV_GRIF if nm.startswith(k)), MAT["Короб"])); gr.append(ob)
+SS = os.path.join(H, "stl_shema2"); sh = []
+for line in open(os.path.join(SS, "SPISOK.txt"), encoding="utf-8"):                             # схема 2: основное положение и « — выдвинут»; при разнесении стоит на месте
+    if not line.startswith("shema2_"): continue
+    fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(SS, fn), nm, kol_vyd if nm.endswith(VYD) else kol_sh)
+    ob.data.materials.append(next((MAT[k] for k, _ in CV_SH2 if nm.startswith(k)), MAT["Короб"])); sh.append(ob)
+# условная платформа с тележками: сетки в координатах своего файла, все — дети пустышки; пустышка ставит платформу к переднему торцу толкателя
+PL = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2.npz"), allow_pickle=False); plat = []
+pu = bpy.data.objects.new("ПЛАТФОРМА (условно, двигать за эту пустышку)", None); pu.empty_display_type = 'ARROWS'; pu.empty_display_size = 30.0; kol_pl.objects.link(pu)
+pu.delta_location = (0.0, (SP2.Y_VDV - SP2.TL + SP2.PLAT_POD) - SP2.PLAT_Y1_NPZ, 0.0)
+for i, nm in enumerate(str(x) for x in PL["imena"]):
+    me = bpy.data.meshes.new(nm); v = PL["v%d" % i].astype(float); f = PL["f%d" % i].astype(int); me.from_pydata(v.tolist(), [], f.tolist()); me.update()
+    rgba = tuple(float(c) for c in PL["cveta"][i]) + (1.0,); me.materials.append(material("платформа — " + nm, rgba, 0.0, 0.5))
+    ob = bpy.data.objects.new(nm, me); kol_pl.objects.link(ob); ob.parent = pu; plat.append(ob)
 for ob in det:                                                                                   # разнесённый вид: Delta Location = место в сборке + сдвиг × raznesti; само положение (Location) свободно — деталь можно двигать рукой
     d = sdvig(ob.name); c = ob.delta_location.copy()
     for i in range(3):
@@ -105,4 +108,4 @@ sc.render.engine = 'BLENDER_WORKBENCH'; sc.display.shading.color_type = 'MATERIA
 for k, name in ((0.0, "sborka_blender.png"), (1.0, "sborka_blender_razneseno.png")):
     upr["raznesti"] = k; upr.update_tag(); bpy.context.view_layer.update(); sc.frame_set(sc.frame_current); sc.render.filepath = os.path.join(H, "img", name); bpy.ops.render.render(write_still=True)
 upr["raznesti"] = 0.0; upr.update_tag(); bpy.context.view_layer.update(); sc.frame_set(sc.frame_current); bpy.ops.object.select_all(action='DESELECT')
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "sborka_deki_3.blend")); print("СОХРАНЕНО: sborka_deki_3.blend, деталей деки", len(det), "+ привод", len(pr), "+ гриф", len(gr))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "sborka_deki_4.blend")); print("СОХРАНЕНО: sborka_deki_4.blend, деталей деки", len(det), "+ схема 2", len(sh), "+ платформа", len(plat))
