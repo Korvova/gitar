@@ -89,6 +89,12 @@
 - Дно — торцом вниз (стоя, 205 мм): нависает 11 см² (кромки и тоннель); плашмя хуже (44–65 см²).
 - Блок у грифа длиной 263 мм на стол 256 × 256 ложится только по диагонали.
 
+### Сборка в Blender (`cad_9_blender.py` → `sborka_deki.blend`)
+
+Девять деталей и короб-заглушка одной сценой: имена, цвета, миллиметры, те же координаты, что в CAD. У пустышки «РАЗНЕСТИ» есть свойство
+`raznesti` (Object Properties → Custom Properties): 0 — детали собраны, 1 — разнесены вокруг короба. Привязка сделана через Delta Location,
+поэтому детали можно двигать и рукой. Предпросмотр — `img/sborka_blender.png`, `img/sborka_blender_razneseno.png`.
+
 ### Макет 1:4 под печать (`cad_8_maket.py` → папка `maket/`)
 
 Владелец 11.12: «давай сделаем маленький макет, пока примерно с 10 см, поставлю на печать, посмотрю, как вживую будет выглядеть.
@@ -191,6 +197,7 @@ python cad_5_kartinki.py                      # картинки img/korob_*.png
 python cad_6_pechat.py                        # как класть детали на стол → cad_pechat.txt
 python cad_7_izvily.py                        # проверка линий рёбер счётом → cad_izvily.txt
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" cad_8_maket.py      # макет 1:4 под печать → maket/*.stl (~2,5 мин)
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P cad_9_blender.py -- %CD%   # сборка для Blender → sborka_deki.blend
 ```
 
 ```
