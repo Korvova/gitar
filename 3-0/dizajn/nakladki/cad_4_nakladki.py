@@ -9,8 +9,8 @@
 #   «бутылка»      — верхняя крышка по контуру вставки (шов — по оси канавки вставки, дальше по подножию «клыка» до кромки хвоста):
 #                    лежит на коробе и на полках боковых блоков; у хвоста кончается на ребре кромки;
 #   боковые блоки  — по два с каждой стороны (у грифа и у хвоста), шов между ними — по линии соединения (от талии к узлу у «клыка»)
-#                    и дальше поперёк к коробу. Внутренняя грань каждого — плоскость вдоль стенки короба. У грифа, где «бутылка»
-#                    уже короба, блок накрывает край короба узкой губой — так рисунок «бутылки» остаётся как у владельца;
+#                    и дальше поперёк к коробу. Внутренняя грань каждого — одна плоскость вдоль стенки короба: горлышко «бутылки»
+#                    сделано шириной с короб (решение владельца 11.12), поэтому блоки нигде не заходят на короб и печатаются плашмя;
 #   дно            — корыто под коробом: полоса шириной с короб, с передней и задней стенками (пятка и середина хвоста).
 # Между соседними деталями зазор ZAZ, между деталями и коробом — тоже ZAZ.
 # Соединения (под печать, без клея): боковые блоки — винтами M3 изнутри короба во вплавляемые втулки; между верхним и нижним
@@ -75,12 +75,16 @@ def cil(x, y, z, d, h, os_):
 
 try:
     t00 = time.time(); D = np.load(os.path.join(H, "cad_dannye.npz")); ZAZ = float(D["shov_zaz"]); g = ZAZ / 2.0; YT = float(D["hvost_y"]); GW = float(D["guba_v"][1]); Z1 = KOR_Z[1]; Z0 = KOR_Z[0]; Y0k, Y1k = KOR_Y; BIG = 300.0
+    gx = abs(float(D["kan_x"][0])); XBK = gx + g if 0.0 <= gx + g - (KS + ZAZ) < 0.6 else KS + ZAZ      # где внутренняя грань боковых блоков: если горлышко «бутылки» шириной с короб — по её шву (одна плоскость снизу доверху), иначе в зазоре ZAZ от короба
     doc0 = App.openDocument(os.path.join(H, "deka_cad.FCStd")); telo = doc0.getObject("Deka").Shape.copy(); ob0 = obem(telo)[0]; P("тело деки: граней %d, объём %.0f см³" % (len(telo.Faces), ob0 / 1000))
     # ---------------------------------------------------------------- 1. области в плане: «бутылка» и половины по линии соединения
     bv = D["shov_vst"]; vnut, nar = (bv[0], bv[1]) if bv[0][:, 0].mean() > bv[1][:, 0].mean() else (bv[1], bv[0])      # у левой половины внутренний берег шва — тот, что ближе к оси
 
     def butylka(bereg):
-        L = bereg; R = bereg[::-1] * [-1.0, 1.0]; return prizma([krivaya(L), otrezok(L[-1], R[0]), krivaya(R), otrezok(R[-1], L[0])])
+        """область «бутылки» в плане. Прямой участок берега у грифа — настоящий отрезок (у призмы там плоская грань): с горлышком шириной с короб
+        эта грань лежит в одной плоскости с внутренней гранью бокового блока, и две плоскости FreeCAD сливает надёжно"""
+        L = bereg; k = int(np.nonzero(np.abs(L[:, 0] - L[0][0]) > 1e-6)[0][0]) - 1; c = Part.BSplineCurve(); c.interpolate(Points=[V(float(x), float(y), -90.0) for x, y in L[k:]], InitialTangent=V(0, 1, 0))
+        lev_ = [otrezok(L[0], L[k]), c.toShape()]; return prizma(lev_ + [e.mirror(V(0, 0, 0), V(1, 0, 0)) for e in lev_] + [otrezok(L[-1], L[-1] * [-1.0, 1.0]), otrezok(L[0] * [-1.0, 1.0], L[0])])
 
     BUT_in, BUT_out = butylka(vnut), butylka(nar); Ylip = YT - GW                                      # ребро кромки хвоста: за ним «бутылки» нет
     # Средняя часть «бутылки» (между поперечными резами, там она шире короба и её контур — прямые x = ±XB) садится на полки под 45°:
@@ -102,7 +106,7 @@ try:
     t0 = time.time(); T = glavnoe(telo.common(BUT_in.common(kub(-BIG, BIG, 400, Ylip - g, Z1 + g, 100))), "бутылка")[0]; P("«бутылка» целиком: годна %s, граней %d, %.0f см³, %.1f с" % (T.isValid(), len(T.Faces), obem(T)[0] / 1000, time.time() - t0))
     t0 = time.time(); AD = kub(-KS, KS, 400, 960, -100, Z0 - g).fuse(kub(-KS, KS, 400, Y0k - g, -100, Z1 - g)).fuse(kub(-KS, KS, Y1k + g, 960, -100, Z1 - g)).fuse(kub(-KS, KS, Ylip + g, 960, -100, 100))
     Dn = glavnoe(telo.common(AD), "дно")[0]; P("дно-корыто целиком: годно %s, граней %d, %.0f см³, %.1f с" % (Dn.isValid(), len(Dn.Faces), obem(Dn)[0] / 1000, time.time() - t0))
-    t0 = time.time(); EX = kub(-KS - ZAZ, KS + ZAZ, 400, 960, -100, Z1 + g).fuse(kub(-KS - ZAZ, KS + ZAZ, Ylip - g, 960, -100, 100)).fuse(BUT_out.common(kub(-BIG, BIG, 400, Ylip + g, Z1 - g, 100)))
+    t0 = time.time(); EX = kub(-XBK, XBK, 400, 960, -100, Z1 + g).fuse(kub(-XBK, XBK, Ylip - g, 960, -100, 100)).fuse(BUT_out.common(kub(-BIG, BIG, 400, Ylip + g, Z1 - g, 100)))
     boka = glavnoe(telo.cut(EX), "бока", 2); lev, prav = (boka[0], boka[1]) if boka[0].BoundBox.Center.x < 0 else (boka[1], boka[0]); P("бока: два тела, годны %s и %s, %.0f и %.0f см³, %.1f с" % (lev.isValid(), prav.isValid(), obem(lev)[0] / 1000, obem(prav)[0] / 1000, time.time() - t0))
     det = {}                                                                                           # имя → тело
     t0 = time.time(); det["Бок левый у грифа"] = glavnoe(lev.common(OBL_V), "бок левый у грифа")[0]; det["Бок левый у хвоста"] = glavnoe(lev.common(OBL_N), "бок левый у хвоста")[0]
@@ -114,7 +118,7 @@ try:
     korob = kub(-KS, KS, Y0k, Y1k, Z0, Z1)
     # ---------------------------------------------------------------- 3. соединения
     if SOED:
-        t0 = time.time(); zs = 0.5 * (Z0 + Z1); otv = {k: [] for k in det}; otv_k = []; xb = KS + ZAZ
+        t0 = time.time(); zs = 0.5 * (Z0 + Z1); otv = {k: [] for k in det}; otv_k = []; xb = XBK
         for nm, ys_ in (("Бок левый у грифа", (520.0, 600.0, 690.0)), ("Бок левый у хвоста", (770.0, 830.0))):                   # винты M3 изнутри короба во втулки в блоках
             for y_ in ys_:
                 for z_ in (zs - 12.0, zs + 12.0):
@@ -140,6 +144,11 @@ try:
             for c in otv[k]: det[k] = det[k].cut(c)
             det[k] = glavnoe(det[k], k)[0]
         for c in otv_k: korob = korob.cut(c)
+    for k in det:                                                                                      # лишние швы на гранях (грань блока к коробу — одна плоскость)
+        try:
+            r = det[k].removeSplitter()
+            if r.isValid() and len(r.Solids) == 1 and abs(obem(r)[0] - obem(det[k])[0]) < 60.0: det[k] = r
+        except Exception as e: P("    «%s»: швы не убраны: %s" % (k, e))
         P("соединения: гнёзда под втулки M3 — 20 (по 6 в блоках у грифа и по 4 в блоках у хвоста); штифты Ø4 — 4 (по два на шов между верхним и нижним блоком); магниты — 4 пары 5×2 «бутылка — полка блока» и 8 пар 6×2 «бутылка — крышка короба»; винты M3 сквозь дно в короб — 8; %.1f с" % (time.time() - t0))
     # ---------------------------------------------------------------- 4. отчёт и файлы
     summa = 0.0; P("ДЕТАЛИ (зазор между соседними %.2f мм):" % ZAZ)
@@ -148,8 +157,8 @@ try:
         try: s.check(True); prv = "без замечаний"
         except Exception as e: prv = "%d замечаний" % str(e).count("Error")
         P("  %-22s годна %s, тел %d, граней %3d, объём %6.0f см³, габариты %5.1f × %5.1f × %4.1f мм%s; проверка: %s" % (k + ":", s.isValid(), len(s.Solids), len(s.Faces), ob / 1000, bb.XLength, bb.YLength, bb.ZLength, "  (ДЛИННЕЕ 256 мм)" if rz[0] > 256.0 else "", prv))
-    obk = (2 * KS) * (Y1k - Y0k) * (Z1 - Z0); P("короб (заглушка): %.0f × %.0f × %.0f мм, y %.0f…%.0f, z %.1f…%.1f" % (2 * KS, Y1k - Y0k, Z1 - Z0, Y0k, Y1k, Z0, Z1))
-    P("объёмы: детали %.0f см³ + место под короб с зазорами + швы = тело деки %.0f см³ (в швы и зазоры ушло %.0f см³)" % (summa / 1000, ob0 / 1000, (ob0 - summa - obem(telo.common(kub(-KS - ZAZ, KS + ZAZ, Y0k - g, Y1k + g, Z0 - g, Z1 + g)))[0]) / 1000))
+    obk = (2 * KS) * (Y1k - Y0k) * (Z1 - Z0); P("короб (заглушка): %.0f × %.0f × %.0f мм, y %.0f…%.0f, z %.1f…%.1f; внутренние грани боковых блоков на x = ±%.2f (до стенки короба %.2f мм); горлышко «бутылки» %.1f мм" % (2 * KS, Y1k - Y0k, Z1 - Z0, Y0k, Y1k, Z0, Z1, XBK, XBK - KS, 2 * gx))
+    P("объёмы: детали %.0f см³ + место под короб с зазорами + швы = тело деки %.0f см³ (в швы и зазоры ушло %.0f см³)" % (summa / 1000, ob0 / 1000, (ob0 - summa - obem(telo.common(kub(-XBK, XBK, Y0k - g, Y1k + g, Z0 - g, Z1 + g)))[0]) / 1000))
     if "nakladki_cad" in App.listDocuments(): App.closeDocument("nakladki_cad")
     doc = App.newDocument("nakladki_cad"); cveta = {"Бок": (0.36, 0.40, 0.47), "Бут": (0.72, 0.58, 0.36), "Дно": (0.25, 0.27, 0.31), "Кор": (0.80, 0.82, 0.85)}; vse = []
     for i, (k, s) in enumerate(list(det.items()) + [("Короб (заглушка)", korob)]):

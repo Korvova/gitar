@@ -58,7 +58,7 @@ ST = []
 for i, nm in enumerate(IM):
     f = os.path.join(H, "stl_nakladki", "detal_%02d.stl" % i)
     ST.append(trimesh.load(f) if os.path.exists(f) else trimesh.creation.box(extents=(2 * KS, Y1k - Y0k, Z1 - Z0), transform=trimesh.transformations.translation_matrix([0, 0.5 * (Y0k + Y1k), 0.5 * (Z0 + Z1)])))
-YS = [(540.0, "y = 540 — у грифа: «бутылка» уже короба, боковые блоки накрывают его края губой"), (690.0, "y = 690 — середина: «бутылка» шире короба и лежит на полках боковых блоков"), (800.0, "y = 800 — у хвоста: язык вставки, «клык», снизу начинается тоннель")]
+YS = [(540.0, "y = 540 — у грифа: горлышко «бутылки» шириной с короб, боковые блоки стоят вплотную к его стенкам"), (690.0, "y = 690 — середина: «бутылка» шире короба и лежит на полках боковых блоков"), (800.0, "y = 800 — у хвоста: язык вставки, «клык», снизу начинается тоннель")]
 fig, ax = plt.subplots(len(YS), 1, figsize=(15, 5.2 * len(YS)))
 for a, (y0, ttl) in zip(ax, YS):
     for i, nm in enumerate(IM):
