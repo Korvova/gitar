@@ -1,15 +1,18 @@
 # -*- coding: utf-8 -*-
 # CAD-МОДЕЛЬ ДЕКИ, шаг 6: как класть детали на стол принтера. Для каждой детали перебираются положения («что вниз»),
 # по сетке считается: площадь опоры на стол, площадь нависающих граней (смотрят вниз круче 45° и не лежат на столе), высота печати.
-# Вход: stl_nakladki/detal_NN.stl и detali.npz. Выход: cad_pechat.txt.   Запуск: python cad_6_pechat.py
+# Вход: stl_nakladki/detal_NN.stl и detali.npz, печатные детали привода из stl_privod/privod_NN.stl. Выход: cad_pechat.txt.   Запуск: python cad_6_pechat.py
 import os, numpy as np, trimesh
 H = os.path.dirname(os.path.abspath(__file__)); A = np.load(os.path.join(H, "stl_nakladki", "detali.npz")); IM = [str(x) for x in A["imena"]]; OUT = []
 POL = {"внутренней гранью вниз": lambda nm: np.array([-1.0, 0, 0]) if "левый" in nm else np.array([1.0, 0, 0]), "низом вниз": lambda nm: np.array([0, 0, 1.0]), "верхом вниз": lambda nm: np.array([0, 0, -1.0]),
        "торцом у грифа вниз": lambda nm: np.array([0, 1.0, 0]), "торцом у хвоста вниз": lambda nm: np.array([0, -1.0, 0])}
 def P(s): print(s); OUT.append(s)
 P("Как класть детали на стол (нависание — грани, что смотрят вниз круче 45° и не лежат на столе):")
-for i, nm in enumerate(IM):
-    f = os.path.join(H, "stl_nakladki", "detal_%02d.stl" % i)
+PB = os.path.join(H, "stl_privod"); IMB = [str(x) for x in np.load(os.path.join(PB, "detali.npz"))["imena"]]
+PECH = ("Стол привода", "Скоба толкателя", "Шестерня m1 z12", "Толкатель", "Крышка канала")             # печатные детали привода (мотор, шлейф, место под платы и « — выдвинут» — нет)
+SPIS = [(nm, os.path.join(H, "stl_nakladki", "detal_%02d.stl" % i)) for i, nm in enumerate(IM)] + [(nm, os.path.join(PB, "privod_%02d.stl" % i)) for i, nm in enumerate(IMB) if nm in PECH]
+for k, (nm, f) in enumerate(SPIS):
+    if k == len(IM): P("Печатные детали привода толкателя (stl_privod):")
     if not os.path.exists(f): continue
     m = trimesh.load(f); n = m.face_normals; ar = m.area_faces; c = m.triangles_center; res = []
     for pn, fu in POL.items():

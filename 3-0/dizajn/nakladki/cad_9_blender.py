@@ -1,21 +1,27 @@
 # -*- coding: utf-8 -*-
 # CAD-МОДЕЛЬ ДЕКИ, шаг 9 (11.12.2026): сборка деталей вокруг короба — файлом Blender (владелец: «можешь открыть в блендер сборную модель?»).
-# Берёт STL деталей из stl_nakladki/ (их пишет cad_4_nakladki.py), даёт им имена и цвета, ставит короб-заглушку и сохраняет sborka_deki.blend.
+# Берёт все STL деталей из stl_nakladki/ по SPISOK.txt (их пишет cad_4_nakladki.py; «Короб 1» и «Короб 2» — обычные детали) и привод толкателя из stl_privod/
+# (cad_10_privod.py; второе положение толкателя — в скрытой коллекции «Привод: толкатель выдвинут»), даёт имена и цвета и сохраняет sborka_deki_2.blend.
 # Единицы — миллиметры, координаты те же, что в CAD и в сцене гитары (x поперёк, y вдоль грифа, z вверх).
 # В сцене есть пустышка «РАЗНЕСТИ»: её свойство raznesti (0…1) раздвигает детали — видно, как они собираются вокруг короба.
-# У каждой детали точка привязки — в её середине (стрелки перемещения стоят на самой детали). Место детали в сборке записано в Delta Location,
+# У каждой детали (и деки, и привода) точка привязки — в её середине (стрелки перемещения стоят на самой детали). Место детали в сборке записано в Delta Location,
 # поэтому Location = (0, 0, 0) значит «собрано»: деталь можно свободно двигать рукой, а Alt+G возвращает её на место.
-# Запуск:  blender.exe -b --factory-startup -P cad_9_blender.py -- <эта папка>      (потом открыть sborka_deki.blend в Blender)
+# Запуск:  blender.exe -b --factory-startup -P cad_9_blender.py -- <эта папка>      (потом открыть sborka_deki_2.blend в Blender)
 import bpy, os, sys, math
 import numpy as np
 from mathutils import Vector, Matrix
 H = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(os.path.abspath(__file__)); S = os.path.join(H, "stl_nakladki")
-KOROB = dict(ks=40.0, y=(495.0, 845.0), z=(-26.2, 17.8))                      # короб-заглушка, как в cad_4_nakladki.py
 CVET = {"Бок у грифа": (0.30, 0.36, 0.48, 1), "Бок у хвоста": (0.17, 0.21, 0.30, 1), "Бутылка": (0.72, 0.50, 0.24, 1), "Дно": (0.045, 0.047, 0.055, 1), "Короб": (0.80, 0.82, 0.85, 1)}
+CV_PRIVOD = (("Мотор", (0.36, 0.38, 0.44)), ("Стол", (0.95, 0.58, 0.18)), ("Скоба", (0.98, 0.82, 0.30)), ("Шестерня", (0.85, 0.18, 0.18)), ("Толкатель", (0.20, 0.47, 0.85)),   # цвета привода — как CV в cad_11_privod_kartinki.py
+             ("Крышка", (0.60, 0.78, 0.96)), ("Шлейф", (0.12, 0.62, 0.32)), ("Место", (0.62, 0.86, 0.66)))
+VYD = " — выдвинут"
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)   # пустая сцена: без куба, лампы и камеры из заводского файла
 sc = bpy.context.scene; sc.name = "Сборка деки (CAD)"; sc.unit_settings.system = 'METRIC'; sc.unit_settings.scale_length = 0.001; sc.unit_settings.length_unit = 'MILLIMETERS'
 kol = bpy.data.collections.new("Детали вокруг короба"); sc.collection.children.link(kol)
+kol_pr = bpy.data.collections.new("Привод толкателя"); sc.collection.children.link(kol_pr)
+kol_vyd = bpy.data.collections.new("Привод: толкатель выдвинут"); sc.collection.children.link(kol_vyd); kol_vyd.hide_render = True
+bpy.context.view_layer.layer_collection.children[kol_vyd.name].hide_viewport = True          # второе положение толкателя скрыто (глаз в Outliner) и не рендерится
 
 
 def material(name, rgba, metall=0.0, sher=0.5):
@@ -26,7 +32,8 @@ def material(name, rgba, metall=0.0, sher=0.5):
 
 
 MAT = {"Бок у грифа": material("бок у грифа — графит светлый", CVET["Бок у грифа"], 0.2, 0.42), "Бок у хвоста": material("бок у хвоста — графит тёмный", CVET["Бок у хвоста"], 0.2, 0.42),
-       "Бутылка": material("«бутылка» — бронза", CVET["Бутылка"], 0.7, 0.35), "Дно": material("дно — чёрный сатин", CVET["Дно"], 0.0, 0.5), "Короб": material("короб — заглушка", CVET["Короб"], 0.0, 0.6)}
+       "Бутылка": material("«бутылка» — бронза", CVET["Бутылка"], 0.7, 0.35), "Дно": material("дно — чёрный сатин", CVET["Дно"], 0.0, 0.5), "Короб": material("короб — светло-серый", CVET["Короб"], 0.0, 0.6)}
+for k, c in CV_PRIVOD: MAT[k] = material("привод — " + k.lower(), c + (1,), 0.0, 0.5)
 
 
 def vid(nm):
@@ -43,25 +50,33 @@ def sdvig(nm):
     return Vector((0.0, 0.0, 0.0))
 
 
-upr = bpy.data.objects.new("РАЗНЕСТИ (свойство raznesti: 0 — собрано, 1 — разнесено)", None); upr.empty_display_type = 'PLAIN_AXES'; upr.empty_display_size = 20.0; upr.location = (0.0, 440.0, 0.0); kol.objects.link(upr)
+upr = bpy.data.objects.new("РАЗНЕСТИ (свойство raznesti: 0 — собрано, 1 — разнесено)", None); upr.empty_display_type = 'PLAIN_AXES'; upr.empty_display_size = 20.0; upr.delta_location = (0.0, 440.0, 0.0); kol.objects.link(upr)
 upr["raznesti"] = 0.0
 try: upr.id_properties_ui("raznesti").update(min=0.0, max=1.0, soft_min=0.0, soft_max=1.0, description="0 — детали собраны вокруг короба, 1 — разнесены")
 except Exception as e: print("свойство без границ:", e)
 det = []
-for line in open(os.path.join(S, "SPISOK.txt"), encoding="utf-8"):
-    if not line.startswith("detal_"): continue
-    fn, nm = [x.strip() for x in line.split("—", 1)]; pered = set(bpy.data.objects); bpy.ops.wm.stl_import(filepath=os.path.join(S, fn)); ob = [o for o in bpy.data.objects if o not in pered][0]
+
+
+def stl(path, nm, kuda):
+    """загрузить STL, сетку — вокруг середины детали, место в сборке — в Delta Location"""
+    pered = set(bpy.data.objects); bpy.ops.wm.stl_import(filepath=path); ob = [o for o in bpy.data.objects if o not in pered][0]
     ob.name = nm; ob.data.name = nm
     for c in list(ob.users_collection): c.objects.unlink(ob)
-    kol.objects.link(ob); me = ob.data; co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); c = Vector(0.5 * (co.min(0) + co.max(0)))
+    kuda.objects.link(ob); me = ob.data; co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); c = Vector(0.5 * (co.min(0) + co.max(0)))
     me.transform(Matrix.Translation(-c)); me.update(); ob.delta_location = c                        # сетка — вокруг своей середины, место в сборке — в Delta Location
     try: me.set_sharp_from_angle(angle=math.radians(28.0)); me.shade_smooth()                        # гладкие грани, острые рёбра
     except Exception as e: print("сглаживание:", e)
-    me.materials.append(MAT[vid(nm)]); det.append(ob)
-bpy.ops.mesh.primitive_cube_add(size=1.0); kb = bpy.context.active_object; kb.name = "Короб (заглушка 80 × 350 × 44)"; kb.data.name = "Короб"
-kb.dimensions = (2 * KOROB["ks"], KOROB["y"][1] - KOROB["y"][0], KOROB["z"][1] - KOROB["z"][0]); kb.delta_location = (0.0, 0.5 * sum(KOROB["y"]), 0.5 * sum(KOROB["z"]))
-for c in list(kb.users_collection): c.objects.unlink(kb)
-kol.objects.link(kb); kb.data.materials.append(MAT["Короб"]); bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT'); kb.select_set(True); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return ob
+
+
+for line in open(os.path.join(S, "SPISOK.txt"), encoding="utf-8"):                              # детали деки — все по списку
+    if not line.startswith("detal_"): continue
+    fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(S, fn), nm, kol); ob.data.materials.append(MAT[vid(nm)]); det.append(ob)
+SP = os.path.join(H, "stl_privod"); pr = []
+for line in open(os.path.join(SP, "SPISOK.txt"), encoding="utf-8"):                             # привод толкателя: основное положение и « — выдвинут»
+    if not line.startswith("privod_"): continue
+    fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(SP, fn), nm, kol_vyd if nm.endswith(VYD) else kol_pr)
+    ob.data.materials.append(next((MAT[k] for k, _ in CV_PRIVOD if nm.startswith(k)), MAT["Короб"])); pr.append(ob)
 for ob in det:                                                                                   # разнесённый вид: Delta Location = место в сборке + сдвиг × raznesti; само положение (Location) свободно — деталь можно двигать рукой
     d = sdvig(ob.name); c = ob.delta_location.copy()
     for i in range(3):
@@ -76,9 +91,9 @@ for scr in bpy.data.screens:
         try: r3 = sp.region_3d; r3.view_perspective = 'PERSP'; r3.view_location = cel; r3.view_rotation = rot; r3.view_distance = 900.0
         except Exception as e: print("вид:", e)
 # ---- картинка-предпросмотр (то же, что будет видно в окне)
-cam = bpy.data.objects.new("Камера (предпросмотр)", bpy.data.cameras.new("Камера")); cam.location = cam_p; cam.rotation_euler = rot.to_euler(); cam.data.lens = 60.0; cam.data.clip_start = 10.0; cam.data.clip_end = 20000.0; kol.objects.link(cam); sc.camera = cam; cam.hide_viewport = True
+cam = bpy.data.objects.new("Камера (предпросмотр)", bpy.data.cameras.new("Камера")); cam.location = cam_p; cam.rotation_euler = rot.to_euler(); cam.data.lens = 60.0; cam.data.clip_start = 10.0; cam.data.clip_end = 20000.0; kol.objects.link(cam); sc.camera = cam; cam.hide_viewport = True; cam.delta_location = cam.location.copy(); cam.location = (0.0, 0.0, 0.0)   # Location = 0 у всех объектов
 sc.render.engine = 'BLENDER_WORKBENCH'; sc.display.shading.color_type = 'MATERIAL'; sc.display.shading.light = 'STUDIO'; sc.display.shading.show_cavity = True; sc.render.resolution_x, sc.render.resolution_y = 1600, 1000; sc.render.film_transparent = False
 for k, name in ((0.0, "sborka_blender.png"), (1.0, "sborka_blender_razneseno.png")):
     upr["raznesti"] = k; upr.update_tag(); bpy.context.view_layer.update(); sc.frame_set(sc.frame_current); sc.render.filepath = os.path.join(H, "img", name); bpy.ops.render.render(write_still=True)
 upr["raznesti"] = 0.0; upr.update_tag(); bpy.context.view_layer.update(); sc.frame_set(sc.frame_current); bpy.ops.object.select_all(action='DESELECT')
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "sborka_deki.blend")); print("СОХРАНЕНО: sborka_deki.blend, деталей", len(det), "+ короб")
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(H, "sborka_deki_2.blend")); print("СОХРАНЕНО: sborka_deki_2.blend, деталей деки", len(det), "+ привод", len(pr))
