@@ -2,7 +2,8 @@
 # CAD-МОДЕЛЬ ДЕКИ, шаг 9 (11.12.2026): сборка деталей вокруг короба — файлом Blender (владелец: «можешь открыть в блендер сборную модель?»).
 # Берёт все STL деталей из stl_nakladki/ по SPISOK.txt (их пишет cad_4_nakladki.py; «Короб 1» и «Короб 2» — обычные детали) и схему 2 из stl_shema2/
 # (cad_14_shema2.py: гриф-плита, привод, толкатель; коллекция «Гриф и привод (схема 2)», второе положение толкателя — в скрытой «Схема 2: толкатель выдвинут»),
-# плюс условную платформу из stl_platforma/blok_lenta_x2.npz (коллекция «Платформа (условно)», все сетки — дети одной пустышки);
+# плюс условную платформу из stl_platforma/blok_lenta_x2_korpus.npz (коллекция «Платформа (условно)», все сетки — дети одной пустышки; кожухи моторов
+# и низ кожуха — детали схемы 2);
 # даёт имена и цвета и сохраняет sborka_deki_4.blend. Схема 1 (stl_privod/, stl_grif/) в сцену больше не входит.
 # Единицы — миллиметры, координаты те же, что в CAD и в сцене гитары (x поперёк, y вдоль грифа, z вверх).
 # В сцене есть пустышка «РАЗНЕСТИ»: её свойство raznesti (0…1) раздвигает детали — видно, как они собираются вокруг короба.
@@ -14,7 +15,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 H = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(os.path.abspath(__file__)); S = os.path.join(H, "stl_nakladki")
 CVET = {"Бок у грифа": (0.30, 0.36, 0.48, 1), "Бок у хвоста": (0.17, 0.21, 0.30, 1), "Бутылка": (0.72, 0.50, 0.24, 1), "Дно": (0.045, 0.047, 0.055, 1), "Короб": (0.80, 0.82, 0.85, 1)}
-CV_SH2 = (("Мотор", (0.36, 0.38, 0.44)), ("Салазки", (0.95, 0.58, 0.18)), ("Шестерня", (0.85, 0.18, 0.18)), ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)),   # как CV в cad_15_shema2_kartinki.py
+CV_SH2 = (("Кожух", (0.30, 0.34, 0.42)), ("Низ кожуха", (0.24, 0.27, 0.34)), ("Мотор", (0.36, 0.38, 0.44)), ("Салазки", (0.95, 0.58, 0.18)), ("Шестерня", (0.85, 0.18, 0.18)), ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)),   # как CV в cad_15_shema2_kartinki.py
           ("Крышка", (0.72, 0.85, 0.98)), ("Место", (0.62, 0.86, 0.66)), ("Гриф", (0.13, 0.13, 0.15)), ("Выступ", (0.55, 0.36, 0.62)))
 sys.path.insert(0, H); import cad_shema2_param as SP2                                         # положение платформы — из параметров схемы 2
 VYD = " — выдвинут"
@@ -82,7 +83,7 @@ for line in open(os.path.join(SS, "SPISOK.txt"), encoding="utf-8"):             
     fn, nm = [x.strip() for x in line.split("—", 1)]; ob = stl(os.path.join(SS, fn), nm, kol_vyd if nm.endswith(VYD) else kol_sh)
     ob.data.materials.append(next((MAT[k] for k, _ in CV_SH2 if nm.startswith(k)), MAT["Короб"])); sh.append(ob)
 # условная платформа с тележками: сетки в координатах своего файла, все — дети пустышки; пустышка ставит платформу к переднему торцу толкателя
-PL = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2.npz"), allow_pickle=False); plat = []
+PL = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2_korpus.npz"), allow_pickle=False); plat = []
 pu = bpy.data.objects.new("ПЛАТФОРМА (условно, двигать за эту пустышку)", None); pu.empty_display_type = 'ARROWS'; pu.empty_display_size = 30.0; kol_pl.objects.link(pu)
 pu.delta_location = (0.0, (SP2.Y_VDV - SP2.TL + SP2.PLAT_POD) - SP2.PLAT_Y1_NPZ, 0.0)
 for i, nm in enumerate(str(x) for x in PL["imena"]):

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-# CAD-МОДЕЛЬ ДЕКИ, шаг 15 (12.12.2026): картинки схемы 2 — гриф-плита, толкатель под ней, мотор привода над толкателем, платформа сверху.
-# Вход: stl_nakladki/ (cad_4), stl_shema2/ (cad_14), stl_platforma/blok_lenta_x2.npz (платформа условно: два блока klepka2, пол 1 мм, центральная балка).
+# CAD-МОДЕЛЬ ДЕКИ, шаг 15 (11.12.2026): картинки схемы 2 — гриф-плита, толкатель под ней, мотор привода над толкателем, платформа сверху.
+# Вход: stl_nakladki/ (cad_4), stl_shema2/ (cad_14), stl_platforma/blok_lenta_x2_korpus.npz (платформа условно: два блока klepka2, пол 1 мм, центральная балка,
+#       углы кронштейнов срезаны под кожухи — platforma_6_ugly.py).
 # Выход: img/shema2_razrezy.png, img/shema2_vid.png.   Запуск: python cad_15_shema2_kartinki.py  (venv .venv-b123d)
 import os, sys, numpy as np, trimesh, pyvista as pv
 from PIL import Image, ImageDraw, ImageFont
@@ -8,10 +9,10 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MPoly
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import cad_shema2_param as S; IMG = os.path.join(H, "img"); os.makedirs(IMG, exist_ok=True)
 Z = {k: np.load(os.path.join(H, "stl_" + k, "detali.npz"), allow_pickle=False) for k in ("nakladki", "shema2")}; IM = {k: [str(x) for x in Z[k]["imena"]] for k in Z}; PREF = {"nakladki": "detal", "shema2": "shema2"}
-PLF = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2.npz"), allow_pickle=False); IMP = [str(x) for x in PLF["imena"]]
+PLF = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2_korpus.npz"), allow_pickle=False); IMP = [str(x) for x in PLF["imena"]]
 VYD = " — выдвинут"; PER = S.Y_VDV - S.TL                        # передний торец толкателя во вдвинутом положении
 CV = (("Бок", (0.42, 0.47, 0.56)), ("Бут", (0.78, 0.62, 0.38)), ("Дно", (0.20, 0.21, 0.24)), ("Короб", (0.80, 0.81, 0.84)), ("Мотор", (0.36, 0.38, 0.44)), ("Салазки", (0.95, 0.58, 0.18)), ("Шестерня", (0.85, 0.18, 0.18)),
-      ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)), ("Крышка", (0.72, 0.85, 0.98)), ("Место", (0.62, 0.86, 0.66)), ("Гриф", (0.13, 0.13, 0.15)), ("Выступ", (0.55, 0.36, 0.62)))
+      ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)), ("Крышка", (0.72, 0.85, 0.98)), ("Место", (0.62, 0.86, 0.66)), ("Гриф", (0.13, 0.13, 0.15)), ("Кожух", (0.30, 0.34, 0.42)), ("Низ кожуха", (0.24, 0.27, 0.34)))
 
 
 def cvet(nm): return next((c for k, c in CV if nm.startswith(k)), (0.7, 0.7, 0.7))
@@ -62,7 +63,8 @@ a1.set_xlim(425, 850); a1.set_ylim(-46, 40); a1.set_aspect("equal"); a1.grid(alp
 for a, nab, vyd, ttl in ((a2, N0, False, "Платформа у деки (толкатель вдвинут)"), (a3, N1, True, "Платформа у порожка: толкатель выдвинут на %.0f мм" % S.HOD)):
     sech(a, nab, [xm, 0, 0], [1, 0, 0], [1, 2], lambda nm: nm.startswith("платформа"), 0.45); sech(a, nab, [4.0, 0, 0], [1, 0, 0], [1, 2])                # x = 4: тележки платформы и сплошная стенка толкателя между каналом и пазом
     pk = (PER - (S.HOD if vyd else 0.0)) + S.PLAT_POD; pn = pk - S.PLAT_L; a.set_xlim(110, 860); a.set_ylim(-48, 42); a.set_aspect("equal"); a.grid(alpha=0.25); a.set_ylabel("высота, мм"); a.set_title(ttl, fontsize=14)
-    podpis(a, "выступ под руку у деки —\nконец толкателя", (pk - 14, S.Z_TN + 3), (pk + 70, -38)); podpis(a, "выступ под руку\nу порожка", (pn + 14, S.Z_TN + 3), (pn - 60, -38)); podpis(a, "рука держит здесь: под тележками\nтолько пол платформы и гриф", (0.5 * (pk + pn), -1.0), (0.5 * (pk + pn) + 6, -36))
+    podpis(a, "низ кожуха у деки —\nконец толкателя", (pk - 14, S.Z_TN + 3), (pk + 62, -36)); podpis(a, "низ кожуха —\nвыступ под руку", (pn + 14, S.Z_TN + 3), (pn - 52, -36)); podpis(a, "кожухи моторов", (pn + 16, S.KOZH_Z - 1), (pn - 48, 36))
+    podpis(a, "рука держит здесь:\nпод тележками только\nпол платформы и гриф", (0.5 * (pk + pn), -1.0), (0.5 * (pk + pn), -31))
 podpis(a2, "порожек", (S.Y_POR, 0.5), (S.Y_POR + 45, 30)); podpis(a2, "место под пятку\nс телефоном", (S.Y_KONEC + 6, -2.5), (S.Y_KONEC + 45, -30)); a3.set_xlabel("вдоль грифа, мм (порожек слева, дека справа)")
 # --- поперёк: через мотор привода в деке и через тележку платформы
 sech(a4, N0, [0, S.YM, 0], [0, 1, 0], [0, 2])
@@ -105,7 +107,7 @@ def kadr(vyd, pos, foc, massh, size, bez=()):
 
 
 kadry = [("Платформа у деки", kadr(False, (-560, 60, 470), (0, 500, -8), 232.0, (2400, 1150))), ("Платформа у порожка: толкатель выдвинут на %.0f мм и идёт под грифом" % S.HOD, kadr(True, (-560, 60, 470), (0, 500, -8), 232.0, (2400, 1150))),
-         ("Снизу: под грифом только толкатель у деки и выступ под руку у порожка", kadr(True, (-520, 20, -420), (0, 400, 0), 170.0, (2400, 1150)))]
+         ("Снизу: под грифом только толкатель у деки и низ кожуха у порожка", kadr(True, (-520, 20, -420), (0, 400, 0), 170.0, (2400, 1150)))]
 f1 = shrift(34); L = Image.new("RGB", (2400, sum(k.size[1] for _, k in kadry)), "white"); d = ImageDraw.Draw(L); y = 0
 for ttl, k in kadry: L.paste(k, (0, y)); d.text((30, y + 22), ttl, fill=(0, 0, 0), font=f1); y += k.size[1]
 L.save(os.path.join(IMG, "shema2_vid.png")); print("картинки: img/shema2_razrezy.png, shema2_vid.png")
