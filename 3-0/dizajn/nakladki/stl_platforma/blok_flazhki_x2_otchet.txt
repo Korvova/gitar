@@ -1,0 +1,118 @@
+шаг 11.25: 32 пар пересекаются
+   telezhka1 × telezhka2: до 81.46 мм³ (+0/+0, +21/-21, -21/+21)
+   telezhka1_zerk × telezhka2_zerk: до 81.46 мм³ (+0/+0, +21/-21, -21/+21)
+   telezhka2 × telezhka2_zerk: до 40.95 мм³ (+0/+0, +21/+21, -21/-21)
+   lenta_flazhok_B1 × lenta_flazhok_B2: до 9.40 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_B1_zerk × lenta_flazhok_B2_zerk: до 9.40 мм³ (+0/+0, +21/-21, -21/+21)
+   telezhka1_zerk × vint_telezhki2_zerk: до 8.14 мм³ (+0/+0, +21/-21, -21/+21)
+   vint_telezhki1_zerk × telezhka2_zerk: до 8.14 мм³ (+0/+0, +21/-21, -21/+21)
+   vint_telezhki1 × telezhka2: до 8.14 мм³ (+0/+0, +21/-21, -21/+21)
+   telezhka1 × vint_telezhki2: до 8.14 мм³ (+0/+0, +21/-21, -21/+21)
+   ugolok2 × ugolok2_zerk: до 4.14 мм³ (неподв.)
+   vint_telezhki1 × lenta_flazhok_B2: до 2.83 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_B1 × vint_telezhki2: до 2.83 мм³ (+0/+0, +21/-21, -21/+21)
+   vint_telezhki1_zerk × lenta_flazhok_B2_zerk: до 2.83 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_B1_zerk × vint_telezhki2_zerk: до 2.83 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_B1_zerk × telezhka2_zerk: до 1.80 мм³ (+0/+0, +21/-21, -21/+21)
+   telezhka1_zerk × lenta_flazhok_B2_zerk: до 1.80 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_B1 × telezhka2: до 1.80 мм³ (+0/+0, +21/-21, -21/+21)
+   telezhka1 × lenta_flazhok_B2: до 1.80 мм³ (+0/+0, +21/-21, -21/+21)
+   vint_telezhki1_zerk × vint_telezhki2_zerk: до 1.39 мм³ (+0/+0, +21/-21, -21/+21)
+   vint_telezhki1 × vint_telezhki2: до 1.39 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_A1 × lenta_flazhok_A2: до 1.17 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_A1_zerk × lenta_flazhok_A2_zerk: до 1.17 мм³ (+0/+0, +21/-21, -21/+21)
+   vint_telezhki1 × lenta_flazhok_A2: до 0.35 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_A1 × vint_telezhki2: до 0.35 мм³ (+0/+0, +21/-21, -21/+21)
+   lenta_flazhok_A1_zerk × vint_telezhki2_zerk: до 0.35 мм³ (+0/+0, +21/-21, -21/+21)
+шаг 11.50: 32 пар пересекаются
+шаг 11.75: 32 пар пересекаются
+шаг 12.00: 24 пар пересекаются
+шаг 12.25: 20 пар пересекаются
+шаг 12.50: 16 пар пересекаются
+шаг 12.75: 12 пар пересекаются
+шаг 13.00: 10 пар пересекаются
+шаг 13.25: 10 пар пересекаются
+шаг 13.50: 2 пар пересекаются
+шаг 13.75: 2 пар пересекаются
+шаг 14.00: ЧИСТО
+ШАГ 14.00, зеркало y = 21.000; объектов 79; габарит x -33.70…33.70, y -50.45…92.45 (длина 142.90), z 0.00…24.65
+  dno                        x  -33.70…  33.70  y  -50.45…  92.45  z   0.00…  1.00
+  doska1                     x  -26.00…  26.00  y   -5.00…   2.30  z  20.30… 22.80
+  doska2                     x  -26.00…  26.00  y   11.70…  19.00  z  20.30… 22.80
+  lenta1                     x  -25.54…  25.54  y   -2.50…   6.30  z   7.16… 17.84
+  lenta2                     x  -25.54…  25.54  y    7.70…  16.50  z   7.16… 17.84
+  lenta_flazhok_A1           x   -1.50…   1.50  y   -2.50…   6.30  z  17.44… 17.84
+  lenta_flazhok_A2           x   -1.50…   1.50  y    7.70…  16.50  z  17.44… 17.84
+  lenta_flazhok_B1           x   -1.50…   1.50  y   -2.50…   6.30  z  17.84… 21.04
+  lenta_flazhok_B2           x   -1.50…   1.50  y    7.70…  16.50  z  17.84… 21.04
+  motor_A                    x    9.20…  31.20  y  -38.95… -18.45  z   1.50… 23.50
+  motor_B                    x  -31.20…  -9.20  y  -38.95… -18.45  z   1.50… 23.50
+  perehodnik_A               x    9.20…  31.20  y  -18.45… -13.45  z   1.50… 23.50
+  perehodnik_B               x  -31.20…  -9.20  y  -18.45… -13.45  z   1.50… 23.50
+  platforma_B                x  -31.20…  -9.20  y  -13.45…  -8.95  z   1.50… 23.50
+  rolik1                     x  -25.14… -15.26  y   -2.50…   2.50  z   7.56… 17.44
+  rolik2                     x   15.26…  25.14  y   11.50…  16.50  z   7.56… 17.44
+  salazki_A                  x    6.70…  33.70  y  -50.45… -28.55  z   1.00… 24.50
+  salazki_B                  x  -33.70…  -6.70  y  -50.45… -28.55  z   1.00… 24.50
+  shtyk_dlinnyj_B            x  -22.90… -17.50  y   -8.95…  14.80  z   9.80… 15.20
+  shtyk_platforma_A          x    9.20…  31.20  y  -13.45…   0.69  z   1.50… 23.50
+  stolbik_pered1             x  -24.30… -16.10  y    3.00…   6.05  z   0.50… 16.70
+  stolbik_pered2             x   16.10…  24.30  y    7.95…  11.00  z   0.50… 16.70
+  stolbik_rolika1            x  -24.30… -16.10  y   -8.60…   2.50  z   0.50… 16.70
+  stolbik_rolika2            x   16.10…  24.30  y   11.50…  21.00  z   0.50… 16.70
+  telezhka1                  x   -4.25…   4.25  y   -6.20…   7.00  z  18.80… 24.65
+  telezhka2                  x   -4.25…   4.25  y    7.00…  20.20  z  18.80… 24.65
+  ugolok1                    x  -26.00…  26.00  y   -6.20…   4.75  z   0.50… 21.30
+  ugolok2                    x  -26.00…  26.00  y    9.25…  20.20  z   0.50… 21.30
+  vint_motora_A              x    9.80…  30.60  y  -21.45… -10.15  z   2.10… 22.90
+  vint_motora_B              x  -30.60…  -9.80  y  -21.45… -10.15  z   2.10… 22.90
+  vint_stolbika1             x  -24.70… -15.70  y   -6.30…   6.30  z   0.00…  4.00
+  vint_stolbika2             x   15.70…  24.70  y    7.70…  20.30  z   0.00…  4.00
+  vint_telezhki1             x   -1.90…   1.90  y    2.70…   6.50  z  17.24… 23.24
+  vint_telezhki2             x   -1.90…   1.90  y    7.50…  11.30  z  17.24… 23.24
+  vint_ugolka1               x  -26.50…  26.50  y   -1.90…   1.90  z   0.00…  4.00
+  vint_ugolka2               x  -26.50…  26.50  y   12.10…  15.90  z   0.00…  4.00
+  vint_zvezdochki1           x   18.30…  22.10  y   -3.50…   2.50  z  10.60… 14.40
+  vint_zvezdochki2           x  -22.10… -18.30  y   11.50…  17.50  z  10.60… 14.40
+  zvezdochka1                x   14.56…  25.84  y   -0.80…   2.50  z   6.86… 18.14
+  zvezdochka2                x  -25.84… -14.56  y   11.50…  14.80  z   6.86… 18.14
+  doska1_zerk                x  -26.00…  26.00  y   39.70…  47.00  z  20.30… 22.80
+  doska2_zerk                x  -26.00…  26.00  y   23.00…  30.30  z  20.30… 22.80
+  lenta1_zerk                x  -25.54…  25.54  y   35.70…  44.50  z   7.16… 17.84
+  lenta2_zerk                x  -25.54…  25.54  y   25.50…  34.30  z   7.16… 17.84
+  lenta_flazhok_A1_zerk      x   -1.50…   1.50  y   35.70…  44.50  z  17.44… 17.84
+  lenta_flazhok_A2_zerk      x   -1.50…   1.50  y   25.50…  34.30  z  17.44… 17.84
+  lenta_flazhok_B1_zerk      x   -1.50…   1.50  y   35.70…  44.50  z  17.84… 21.04
+  lenta_flazhok_B2_zerk      x   -1.50…   1.50  y   25.50…  34.30  z  17.84… 21.04
+  motor_A_zerk               x    9.20…  31.20  y   60.45…  80.95  z   1.50… 23.50
+  motor_B_zerk               x  -31.20…  -9.20  y   60.45…  80.95  z   1.50… 23.50
+  perehodnik_A_zerk          x    9.20…  31.20  y   55.45…  60.45  z   1.50… 23.50
+  perehodnik_B_zerk          x  -31.20…  -9.20  y   55.45…  60.45  z   1.50… 23.50
+  platforma_B_zerk           x  -31.20…  -9.20  y   50.95…  55.45  z   1.50… 23.50
+  rolik1_zerk                x  -25.14… -15.26  y   39.50…  44.50  z   7.56… 17.44
+  rolik2_zerk                x   15.26…  25.14  y   25.50…  30.50  z   7.56… 17.44
+  salazki_A_zerk             x    6.70…  33.70  y   70.55…  92.45  z   1.00… 24.50
+  salazki_B_zerk             x  -33.70…  -6.70  y   70.55…  92.45  z   1.00… 24.50
+  shtyk_dlinnyj_B_zerk       x  -22.90… -17.50  y   27.20…  50.95  z   9.80… 15.20
+  shtyk_platforma_A_zerk     x    9.20…  31.20  y   41.31…  55.45  z   1.50… 23.50
+  stolbik_pered1_zerk        x  -24.30… -16.10  y   35.95…  39.00  z   0.50… 16.70
+  stolbik_pered2_zerk        x   16.10…  24.30  y   31.00…  34.05  z   0.50… 16.70
+  stolbik_rolika1_zerk       x  -24.30… -16.10  y   39.50…  50.60  z   0.50… 16.70
+  stolbik_rolika2_zerk       x   16.10…  24.30  y   21.00…  30.50  z   0.50… 16.70
+  telezhka1_zerk             x   -4.25…   4.25  y   35.00…  48.20  z  18.80… 24.65
+  telezhka2_zerk             x   -4.25…   4.25  y   21.80…  35.00  z  18.80… 24.65
+  ugolok1_zerk               x  -26.00…  26.00  y   37.25…  48.20  z   0.50… 21.30
+  ugolok2_zerk               x  -26.00…  26.00  y   21.80…  32.75  z   0.50… 21.30
+  vint_motora_A_zerk         x    9.80…  30.60  y   52.15…  63.45  z   2.10… 22.90
+  vint_motora_B_zerk         x  -30.60…  -9.80  y   52.15…  63.45  z   2.10… 22.90
+  vint_stolbika1_zerk        x  -24.70… -15.70  y   35.70…  48.30  z   0.00…  4.00
+  vint_stolbika2_zerk        x   15.70…  24.70  y   21.70…  34.30  z   0.00…  4.00
+  vint_telezhki1_zerk        x   -1.90…   1.90  y   35.50…  39.30  z  17.24… 23.24
+  vint_telezhki2_zerk        x   -1.90…   1.90  y   30.70…  34.50  z  17.24… 23.24
+  vint_ugolka1_zerk          x  -26.50…  26.50  y   40.10…  43.90  z   0.00…  4.00
+  vint_ugolka2_zerk          x  -26.50…  26.50  y   26.10…  29.90  z   0.00…  4.00
+  vint_zvezdochki1_zerk      x   18.30…  22.10  y   39.50…  45.50  z  10.60… 14.40
+  vint_zvezdochki2_zerk      x  -22.10… -18.30  y   24.50…  30.50  z  10.60… 14.40
+  zvezdochka1_zerk           x   14.56…  25.84  y   39.50…  42.80  z   6.86… 18.14
+  zvezdochka2_zerk           x  -25.84… -14.56  y   27.20…  30.50  z   6.86… 18.14
+УСЛОВНО: stolbik_rolika2: срезан по y = 21.00 (было до 22.60)

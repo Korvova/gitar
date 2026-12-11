@@ -2,7 +2,8 @@
 # CAD-МОДЕЛЬ ДЕКИ, шаг 16 (11.12.2026): анимация «как это будет в работе» поверх собранной сцены.
 # Просьба владельца: «покажешь итоговую сбоку в блендер и сделать анимацию, как это будет в работе в итоге».
 # 11.12, владелец: «давай в корпус двигатели, чтобы было эстетично и красиво, чтобы только тележки были видны» — в сцене кожухи моторов и итоговые цвета.
-# Берёт sborka_deki_4.blend (cad_9_blender.py), добавляет ключи и камеры, сохраняет sborka_deki_6_korpus.blend (исходную сцену не меняет)
+# Берёт sborka_deki_4.blend (cad_9_blender.py), добавляет ключи и камеры, сохраняет sborka_deki_7_flazhki.blend (исходную сцену не меняет;
+# sborka_deki_6_korpus.blend — прежняя сцена с платформой из блоков klepka2, в ней владелец ставил свои наброски — её не перезаписывать)
 # и рисует кадры в anim_kadry/ и anim_kadry_pl/ (из них cad_17_rolik.py собирает ролики). Имя новой сцены менять, если прежняя открыта у владельца в Blender.
 #   ход платформы  — толкатель (обе части и крышки канала), кожухи моторов, низ кожуха и платформа едут вдоль грифа: от деки к порожку (весь ход),
 #                    назад до середины, потом к деке; шестерня привода при этом крутится по зацеплению;
@@ -15,12 +16,12 @@
 import bpy, sys, os
 from mathutils import Vector
 H = sys.argv[sys.argv.index("--") + 1]; sys.path.insert(0, H); import cad_shema2_param as S
-SRC, DST, KADRY = "sborka_deki_4.blend", "sborka_deki_6_korpus.blend", os.path.join(H, "anim_kadry")
+SRC, DST, KADRY = "sborka_deki_4.blend", "sborka_deki_7_flazhki.blend", os.path.join(H, "anim_kadry")
 bpy.ops.wm.open_mainfile(filepath=os.path.join(H, SRC)); sc = bpy.context.scene; ob = bpy.data.objects; sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 240
 # ---------------------------------------------------------------- ход платформы и шестерня
 HODY = [(1, 0.0), (30, 0.0), (80, 1.0), (130, 1.0), (170, 0.45), (205, 0.45), (240, 0.0)]            # кадр → доля хода (0 — у деки, 1 — у порожка)
 plat = next(o for o in ob if o.type == 'EMPTY' and o.name.startswith("ПЛАТФОРМА"))
-edut = [ob[n] for n in ("Толкатель 1 (с рейкой)", "Толкатель 2 (к платформе)", "Крышка канала 1", "Крышка канала 2", "Кожух моторов у порожка", "Кожух моторов у деки", "Низ кожуха у порожка (выступ под руку)")] + [plat]
+edut = [ob[n] for n in ("Толкатель 1 (с рейкой)", "Толкатель 2 (к платформе)", "Крышка канала 1", "Крышка канала 2", "Кожух моторов у порожка", "Кожух моторов у деки", "Низ кожуха у порожка (выступ под руку)", "Стенка у тележек левая", "Стенка у тележек правая")] + [plat]
 for o in edut:
     y0 = o.location.y
     for f, p in HODY: o.location.y = y0 - S.HOD * p; o.keyframe_insert("location", index=1, frame=f)
@@ -30,15 +31,15 @@ for f, p in HODY: sh.rotation_euler.z = z0 - S.HOD * p / S.RD; sh.keyframe_inser
 def centr_y(o): return sum((Vector(b) for b in o.bound_box), Vector()).y / 8.0
 
 
-deti = list(plat.children); tel = sorted([c for c in deti if "telezhka" in c.name], key=centr_y); gn = [c for c in deti if "gnezdo" in c.name]
+deti = list(plat.children); tel = sorted([c for c in deti if c.name.startswith("telezhka")], key=centr_y); gn = [c for c in deti if any(k in c.name for k in ("gnezdo", "flazhok", "vint_telezhki"))]   # с тележкой едут флажки ленты и её винт
 KD = [1, 10, 20, 30, 80, 92, 104, 116, 130, 170, 182, 194, 205, 240]                                 # кадры ключей тележек (на остановках платформы)
 SEQ = [[3, 5, 2, 3, 3, 1, 4, 2, 3, 3, 4, 2, 3, 3], [2, 0, 3, 2, 2, 4, 1, 5, 2, 2, 1, 3, 2, 2], [4, 2, 5, 4, 4, 0, 3, 1, 4, 4, 5, 3, 4, 4], [1, 3, 0, 1, 1, 5, 2, 4, 1, 1, 2, 0, 1, 1]]
 for k, t in enumerate(tel):
-    para = [t] + [g for g in gn if abs(centr_y(g) - centr_y(t)) < 3.0]                               # тележка и выступ ленты под ней
+    para = [t] + [g for g in gn if abs(centr_y(g) - centr_y(t)) < 5.0]                               # тележка и то, что к ней привинчено (флажки ленты, винт)
     for o in para:
         x0 = o.location.x
         for f, i in zip(KD, SEQ[k % 4]): o.location.x = x0 + S.STRUNY_X[i]; o.keyframe_insert("location", index=0, frame=f)
-print("анимация: едут %d объектов, тележек %d (с выступами лент %d), ход %.1f мм, шестерня на %.1f оборота" % (len(edut), len(tel), len(gn), S.HOD, S.HOD / S.RD / 6.2832))
+print("анимация: едут %d объектов, тележек %d (с ними флажков и винтов %d), ход %.1f мм, шестерня на %.1f оборота" % (len(edut), len(tel), len(gn), S.HOD, S.HOD / S.RD / 6.2832))
 # ---------------------------------------------------------------- итоговые цвета: на виду только тележки (бронза, как «бутылка» деки), кожухи — как бока деки
 def mat(nm, c, met=0.0, sher=0.5):
     m = bpy.data.materials.new(nm); m.diffuse_color = (c[0], c[1], c[2], 1.0); m.metallic = met; m.roughness = sher; return m
@@ -48,11 +49,12 @@ M_TEL = bpy.data.materials.get("«бутылка» — бронза") or mat("и
 M_LEN, M_TEM, M_MET, M_NIZ = mat("итог: лента", (0.035, 0.035, 0.04)), mat("итог: короб тележек", (0.13, 0.14, 0.17)), mat("итог: металл", (0.33, 0.34, 0.37), 0.6, 0.4), mat("итог: низ кожуха и толкатель", (0.10, 0.11, 0.13), 0.1, 0.5)
 for c in deti:
     if c.type != 'MESH': continue
-    m = M_TEL if "telezhka" in c.name else M_LEN if ("remen" in c.name or "gnezdo" in c.name) else M_TEM if any(k in c.name for k in ("dno", "korob", "balka", "motor", "perehodnik", "platforma")) else M_MET
+    m = (M_TEL if c.name.startswith("telezhka") else M_LEN if any(k in c.name for k in ("remen", "gnezdo", "lenta")) else
+         M_TEM if any(k in c.name for k in ("dno", "korob", "balka", "motor", "perehodnik", "platforma", "doska", "ugolok", "stolbik", "salazki", "shtyk")) else M_MET)
     c.data.materials.clear(); c.data.materials.append(m)
 for o in ob:
     if o.type != 'MESH' or o.parent is plat: continue
-    m = M_KOZH if o.name.startswith("Кожух") else M_NIZ if o.name.startswith(("Низ кожуха", "Толкатель", "Крышка канала")) else None
+    m = M_KOZH if o.name.startswith(("Кожух", "Стенка")) else M_NIZ if o.name.startswith(("Низ кожуха", "Толкатель", "Крышка канала")) else None
     if m is not None: o.data.materials.clear(); o.data.materials.append(m)
 # ---------------------------------------------------------------- камеры
 def kamera(name, loc, target, massh, roditel=None):

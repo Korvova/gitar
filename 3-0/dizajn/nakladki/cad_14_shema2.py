@@ -13,10 +13,11 @@
 #   толкатель      — брус 52 × 12 мм под плитой: паз с рейкой и канал проводов открыты вверх (их закрывает плита), печатается дном вниз.
 #                    Из двух частей: задняя с рейкой (295 мм, на стол по диагонали) и передняя (к платформе); стык внахлёст в плане, два винта сбоку.
 #                    Передний торец — под парой моторов платформы у деки; дальше под грифом толкателя нет. Упор сверху на заднем торце;
-#   платформа      — условно: два блока klepka2 (stl_platforma/blok_lenta_x2.npz), здесь только место и ход. Крепление к толкателю не сделано;
+#   платформа      — условно: два блока из узла ленты с доской и флажками (stl_platforma/blok_flazhki_x2.npz, platforma_8_flazhki.py), здесь только место и ход;
 #   корпус         — (11.12, владелец: «давай в корпус двигатели, чтобы было эстетично и красиво, чтобы только тележки были видны») над каждой парой моторов
 #                    платформы — гранёный кожух, под плитой грифа — его низ (у деки это широкий передний конец толкателя 2, у порожка отдельная деталь,
-#                    он же выступ под руку). Кожух с низом обхватывают плиту кругом и стянуты 4 винтами M3 снизу; на виду остаются только тележки.
+#                    он же выступ под руку). Кожух с низом обхватывают плиту кругом и стянуты 4 винтами M3 снизу, между ними зажат широкий пол платформы;
+#                    по бокам области пальцев — стенки-пластины в прорезях кожухов. На виду остаются доски и тележки.
 # Вход: nakladki_cad.FCStd и stl_nakladki/detali.npz (cad_4). Выход: shema2.FCStd, stl_shema2/*.stl, stl_shema2/detali.npz, cad_shema2_log.txt.
 # Запуск (после cad_4):  set NAKL_DIR=<эта папка>;  "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" cad_14_shema2.py
 import os, sys, math, time, traceback, numpy as np
@@ -63,20 +64,24 @@ def klin_yz(yk, zy, zk, zz, f, x0, x1):
 
 def niz_kozhuha(y0, y1, k_palcam_y1, nar_ot_x=0.0):
     """низ кожуха под плитой грифа (он же выступ под руку): брусок шириной с кожух, нижние кромки с фасками; k_palcam_y1 — область пальцев со стороны y1.
+    По бокам от плиты — плечи до её верха: на них лежит широкий пол платформы, а сами они входят между стенками кожуха.
     nar_ot_x > 0 — фаска наружного торца только при |x| больше этого (у деки между уступами идёт брус толкателя)"""
-    X, zn, zv, f = S.KOZH_X, S.Z_TN, S.Z_TV, S.KOZH_FN; b = kub(-X, X, y0, y1, zn, zv)
+    X, zn, zv, f, t = S.KOZH_X, S.Z_TN, S.Z_TV, S.KOZH_FN, S.KOZH_T; b = kub(-X, X, y0, y1, zn, zv)
     for zx in (-1, 1): b = b.cut(profil_xz([(zx * (X - f), zn), (zx * X, zn + f), (zx * (X + 1), zn + f), (zx * (X + 1), zn - 1), (zx * (X - f), zn - 1)], y0 - 1, y1 + 1))
     (yp, yn, zy) = (y1, y0, -1.0) if k_palcam_y1 else (y0, y1, 1.0)                                                    # yp — торец к пальцам (в него упирается рука), yn — наружный; zy — от yp внутрь детали
     b = b.cut(klin_yz(yp, zy, zn, 1.0, S.KOZH_FNP, -X - 1, X + 1))
-    if nar_ot_x <= 0.0: return b.cut(klin_yz(yn, -zy, zn, 1.0, S.KOZH_FNT, -X - 1, X + 1))
-    for zx in (-1, 1): b = b.cut(klin_yz(yn, -zy, zn, 1.0, S.KOZH_FNT, *sorted((zx * nar_ot_x, zx * (X + 1)))))
-    return b
+    if nar_ot_x <= 0.0: b = b.cut(klin_yz(yn, -zy, zn, 1.0, S.KOZH_FNT, -X - 1, X + 1))
+    else:
+        for zx in (-1, 1): b = b.cut(klin_yz(yn, -zy, zn, 1.0, S.KOZH_FNT, *sorted((zx * nar_ot_x, zx * (X + 1)))))
+    ya, yb = sorted((yp + zy * (t + 0.15), yn - zy * (t + 0.15)))                                                      # плечи — между торцевыми стенками кожуха
+    for zx in (-1, 1): b = b.fuse(kub(*sorted((zx * S.KOZH_PLECHO, zx * (X - t - 0.1))), ya, yb, zv - 0.01, 0.0))
+    return b.removeSplitter()
 
 
 def kozhuh(y0, y1, k_palcam_y1, ys_bob):
     """кожух моторов: гранёная оболочка над зоной моторов от y0 до y1; боковые стенки спускаются мимо кромок плиты до низа кожуха.
-    Торец к пальцам — стенка от высоты KOZH_YUB (под ней проходят штыки к звёздочкам, сразу за ней стенка короба тележек), по бокам от плиты она
-    спускается до низа; наружный торец — с проёмом под плиту грифа. В боковых пазухах — бобышки с гнёздами под втулки M3 (ys_bob — где по y)"""
+    Торец к пальцам — стенка от высоты KOZH_YUB (под ней проходят столбик ролика и валы к звёздочкам), по бокам она спускается до низа, в ней
+    прорези под концы боковых стенок; наружный торец — с проёмом под плиту грифа. Над широким полом платформы — бобышки с втулками M3 (ys_bob — где по y)"""
     X, Zk, t, f, zv = S.KOZH_X, S.KOZH_Z, S.KOZH_T, S.KOZH_FAS, S.Z_TV; d = t * 2 ** 0.5; pr = S.KOZH_PROEM
     nar = [(-X, zv), (X, zv), (X, Zk - f), (X - f, Zk), (-X + f, Zk), (-X, Zk - f)]
     xi = X - t; zi = Zk - t; ci = (X + Zk - f) - d                                                                    # внутренний контур: стенка, потолок и фаска на толщину t внутрь
@@ -85,29 +90,33 @@ def kozhuh(y0, y1, k_palcam_y1, ys_bob):
     k = profil_xz(nar, min(y0, y1), max(y0, y1)); pol = profil_xz(vn, min(yn - zy * t, yp + zy * t), max(yn - zy * t, yp + zy * t))
     for yk, zn_, fk in ((yn, -zy, S.KOZH_FT), (yp, zy, S.KOZH_FV)):                                                    # фаски верхних кромок торцов; полость под ними — с тем же скосом, стенка везде t
         k = k.cut(klin_yz(yk, zn_, Zk, -1.0, fk, -X - 1, X + 1)); pol = pol.cut(klin_yz(yk, zn_, Zk, -1.0, fk + d, -X - 1, X + 1))
-    k = k.cut(pol)
-    k = k.cut(kub(-pr, pr, min(yp, yp + zy * (t + 0.5)) - 0.1, max(yp, yp + zy * (t + 0.5)) + 0.1, zv - 1, S.KOZH_YUB))                                             # проём в торце к пальцам
+    k = k.cut(pol); ya, yb_ = min(yp, yp + zy * (t + 0.5)) - 0.1, max(yp, yp + zy * (t + 0.5)) + 0.1; xm, zm = S.KOZH_MEH
+    k = k.cut(kub(-pr, pr, ya, yb_, zv - 1, zm)).cut(kub(-xm, xm, ya, yb_, zv - 1, S.KOZH_YUB))                                                                     # проёмы в торце к пальцам: плита с полом и механика
+    for zx in (-1, 1): k = k.cut(kub(*sorted((zx * (S.ST_X[0] - 0.1), zx * (S.ST_X[1] + 0.1))), ya, yb_, zv - 1, S.ST_Z1 + 0.2))                                    # прорези под концы боковых стенок
     k = k.cut(kub(-pr, pr, min(yn, yn - zy * (t + 0.5)) - 0.1, max(yn, yn - zy * (t + 0.5)) + 0.1, zv - 1, 0.4))                                                    # проём под плиту грифа в наружном торце
-    tk, zr, tr, xr, hr = S.KOZH_REB; ur = S.KOZH_ZA + tk + zr; ya, yb_ = sorted((yn - zy * ur, yn - zy * (ur + tr)))                                               # рёбра за кронштейном моторов
-    for zx in (-1, 1): k = k.fuse(profil_xz([(zx * xr, zv), (zx * (xi + 0.2), zv), (zx * (xi + 0.2), hr + (xi + 0.2 - xr)), (zx * xr, hr)], ya, yb_))
-    (bx0, bx1), xv, _, bz = S.KOZH_BOB; dv, _, _, dg, hg = S.KOZH_VINT
+    (bx0, bz), xv, _, bl = S.KOZH_BOB; dv, _, _, dg, hg = S.KOZH_VINT; z0 = S.PLAT_POL                                                                              # бобышки стоят на широком полу платформы
     for yb in ys_bob:
         for zx in (-1, 1):
-            k = k.fuse(profil_xz([(zx * bx0, zv), (zx * (xi + 0.2), zv), (zx * (xi + 0.2), bz + (xi + 0.2 - bx0)), (zx * bx0, bz)], yb - 3.5, yb + 3.5)).cut(cil(zx * xv, yb, zv - 0.01, dg, hg))
+            k = k.fuse(profil_xz([(zx * bx0, z0), (zx * (xi + 0.2), z0), (zx * (xi + 0.2), bz + (xi + 0.2 - bx0)), (zx * bx0, bz)], yb - bl, yb + bl)).cut(cil(zx * xv, yb, z0 - 0.01, dg, hg))
     return k.removeSplitter()
 
 
 def vinty_niza(niz, ys_bob):
-    """в низе кожуха: отверстия под винты M3 снизу и гнёзда под головки (выходят на скос нижней кромки)"""
+    """в низе кожуха: отверстия под винты M3 снизу (сквозь плечи) и гнёзда под головки (выходят на скос нижней кромки)"""
     _, xv, _, _ = S.KOZH_BOB; dv, dgol, telo, _, _ = S.KOZH_VINT; zn, zv = S.Z_TN, S.Z_TV
     for yb in ys_bob:
-        for zx in (-1, 1): niz = niz.cut(cil(zx * xv, yb, zn - 1.0, dv, zv - zn + 2.0)).cut(cil(zx * xv, yb, zn - 1.0, dgol, zv - zn - telo + 1.0))
+        for zx in (-1, 1): niz = niz.cut(cil(zx * xv, yb, zn - 1.0, dv, 1.5 - zn)).cut(cil(zx * xv, yb, zn - 1.0, dgol, zv - zn - telo + 1.0))
     return niz
 
 
 def ys_bobyshek(sd, u_deki):
     """где по y стоят бобышки кожуха (у порожка — как в KOZH_BOB, у деки — зеркально относительно середины области пальцев); sd — сдвиг платформы"""
     zer = S.PLAT_KOR_NPZ[0] + S.PLAT_KOR_NPZ[1]; return [(zer - y_ if u_deki else y_) + sd for y_ in S.KOZH_BOB[2]]
+
+
+def paz_provodov(sd):
+    """паз для проводов в широком конце толкателя: между винтами кожуха у деки, со стороны кнопок; возвращает (y0, y1) в координатах гитары"""
+    ys = ys_bobyshek(sd, True); w = abs(ys[0] - ys[1]) - S.KOZH_VINT[1] - 1.6; yc = 0.5 * (ys[0] + ys[1]); return yc - w / 2, yc + w / 2
 
 
 def shesternya(fi):
@@ -148,8 +157,8 @@ def tolkatel(yr):
     for y_ in (yj - 7.0, yj - 18.0):
         per = per.cut(cil(xn1 + 1.0, y_, zs, 3.4, xn1 - xs + 2.0, (-1, 0, 0))).cut(cil(xn1 + 0.01, y_, zs, 6.5, 3.21, (-1, 0, 0)))      # винт М3×12 сбоку сквозь язык передней части, головка утоплена в боковую грань
         zad = zad.cut(cil(xs + 0.01, y_, zs, 4.0, 6.0, (-1, 0, 0)))                                                                     # втулка в языке задней части
-    xp = S.KOZH_X - S.KOZH_T; xs_ = S.KOZH_X - S.KOZH_FN; zd = zn + S.KAN_DNO; dz = 2.0                                     # паз для проводов из боковой пазухи кожуха в канал — в обход кромки плиты грифа;
-    per = per.cut(profil_xz([(-xp, zv + 1.0), (-xp, zn + (xp - xs_) + dz), (-(xs_ + zd - zn - dz), zd), (S.KAN_X[0] + 1.0, zd), (S.KAN_X[0] + 1.0, zv + 1.0)], yr - S.TL + 13.0, yr - S.TL + 21.0))   # дно паза идёт вдоль скоса нижней кромки (стенка 1,4 мм)
+    xp = S.KOZH_X - S.KOZH_T; xs_ = S.KOZH_X - S.KOZH_FN; zd = zn + S.KAN_DNO; dz = 2.0; yp0, yp1 = paz_provodov((yr - S.TL) - S.PLAT_KOR_NPZ[1])   # паз для проводов из-под кожуха в канал — в обход кромки плиты грифа, между винтами;
+    per = per.cut(profil_xz([(-xp, 0.1), (-xp, zn + (xp - xs_) + dz), (-(xs_ + zd - zn - dz), zd), (S.KAN_X[0] + 1.0, zd), (S.KAN_X[0] + 1.0, 0.1)], yp0, yp1))                                   # дно паза идёт вдоль скоса нижней кромки (стенка 1,4 мм)
     kr1 = kub(S.KAN_X[0] - S.KR_P + 0.1, S.KAN_X[1] + S.KR_P - 0.1, yj + 0.1, yr - 0.2, zv - S.KR_T, zv - 0.1); kr2 = kub(S.KAN_X[0] - S.KR_P + 0.1, S.KAN_X[1] + S.KR_P - 0.1, yr - S.TL + S.KAN_TOR - S.KR_P + 0.1, yj - 0.1, zv - S.KR_T, zv - 0.1)
     per = vinty_niza(per, ys_bobyshek((yr - S.TL) - S.PLAT_KOR_NPZ[1], True))                                               # винты M3 снизу в бобышки кожуха у деки
     return zad.removeSplitter(), per.removeSplitter(), kr1, kr2, (k1 - k0, wt * 2, p - 2 * wr)
@@ -186,8 +195,9 @@ try:
     def korpus(yr):
         """кожухи моторов и низ кожуха у порожка для положения толкателя yr (низ кожуха у деки — часть толкателя 2)"""
         sd = (yr - S.TL) - S.PLAT_KOR_NPZ[1]; yp0, yp1 = S.Y_K_NPZ[0] + sd, S.PLAT_KOR_NPZ[0] + sd; yd0, yd1 = S.PLAT_KOR_NPZ[1] + sd, S.Y_K_NPZ[1] + sd
+        st = lambda zx: kub(*sorted((zx * S.ST_X[0], zx * S.ST_X[1])), yp1 - S.ST_ZAH, yd0 + S.ST_ZAH, S.Z_TV, S.ST_Z1)                      # боковая стенка у тележек: пластина, концы в вырезах кожухов
         return {"Кожух моторов у порожка": kozhuh(yp0, yp1, True, ys_bobyshek(sd, False)), "Кожух моторов у деки": kozhuh(yd0, yd1, False, ys_bobyshek(sd, True)),
-                "Низ кожуха у порожка (выступ под руку)": vinty_niza(niz_kozhuha(yp0, yp1, True), ys_bobyshek(sd, False))}
+                "Низ кожуха у порожка (выступ под руку)": vinty_niza(niz_kozhuha(yp0, yp1, True), ys_bobyshek(sd, False)), "Стенка у тележек левая": st(-1), "Стенка у тележек правая": st(1)}
 
     det.update(korpus(S.Y_VDV))
     V1, V2, VK1, VK2, _ = tolkatel(S.Y_VYD); sh2, _ = shesternya(-S.HOD / S.RD); sh2.translate(V(S.XA, S.YM, zsh))
@@ -215,12 +225,12 @@ try:
     def obsh(a_, b_):
         try: return a_.common(b_).Volume
         except Exception: return -1.0
-    P("корпус платформы (слова владельца 11.12: «давай в корпус двигатели, чтобы было эстетично и красиво, чтобы только тележки были видны»): в каждой зоне моторов кожух %.0f × %.1f мм, верх %.1f мм над плитой грифа, стенка %.1f, фаски верхних боковых кромок %.1f мм; под плитой — низ кожуха %.0f мм (у деки это передний конец толкателя, у порожка отдельная деталь) — он же выступ под руку. Между кожухами область пальцев %.1f мм шириной 52. Кожух с низом стянут 4 винтами M3 снизу во втулки в бобышках. Кронштейн моторов зажат между наружным торцом кожуха и двумя рёбрами на его боковых стенках — так кожух у деки (привинчен к толкателю) тянет и толкает платформу; других креплений платформы нет"
-      % (2 * S.KOZH_X, S.KOZH_L, S.KOZH_Z, S.KOZH_T, S.KOZH_FAS, S.TH, S.PLAT_KOR_NPZ[1] - S.PLAT_KOR_NPZ[0]))
-    mx, mz, mr = S.MOT_PL; d2 = S.KOZH_T * 2 ** 0.5; mzap = ((S.KOZH_X + S.KOZH_Z - S.KOZH_FAS) - d2 - (mx + mz)) / 2 ** 0.5 - mr; (bx0, _), _, _, bz = S.KOZH_BOB
+    P("корпус платформы (слова владельца 11.12: «давай в корпус двигатели, чтобы было эстетично и красиво, чтобы только тележки были видны»): в каждой зоне моторов кожух %.0f × %.1f мм, верх %.1f мм над плитой грифа, стенка %.1f, фаски верхних боковых кромок %.1f мм; под плитой — низ кожуха %.0f мм (у деки это передний конец толкателя, у порожка отдельная деталь) — он же выступ под руку. Между кожухами область пальцев %.1f мм шириной 52. Кожух с низом стянут 4 винтами M3×10 снизу во втулки в бобышках; между бобышками и плечами низа зажат широкий пол платформы (в нём 4 отверстия) — это и есть крепление платформы: кожух у деки стоит на широком конце толкателя. По бокам области пальцев — стенки-пластины %.1f мм (верх %.1f мм над плитой, концы на %.1f мм в вырезах кожухов), с ними область пальцев шириной %.1f мм"
+      % (2 * S.KOZH_X, S.KOZH_L, S.KOZH_Z, S.KOZH_T, S.KOZH_FAS, S.TH, S.PLAT_KOR_NPZ[1] - S.PLAT_KOR_NPZ[0], S.ST_T, S.ST_Z1, S.ST_ZAH, 2 * S.ST_X[1]))
+    mx, mz, mr = S.MOT_PL; d2 = S.KOZH_T * 2 ** 0.5; mzap = ((S.KOZH_X + S.KOZH_Z - S.KOZH_FAS) - d2 - (mx + mz)) / 2 ** 0.5 - mr; (bx0, bz), _, _, _ = S.KOZH_BOB
     P("  просветы кожуха до мотора платформы Ø%.0f (ось x ±%.2f, z %.1f) по расчёту: до бокового скоса %.2f мм, до боковой стенки %.2f мм, до потолка %.2f мм, до скоса наружного торца %.2f мм, до скоса торца у пальцев (фланец штыка) %.2f мм, до бобышки %.2f мм"
-      % (2 * mr, mx, mz, mzap, S.KOZH_X - S.KOZH_T - mx - mr, S.KOZH_Z - S.KOZH_T - mz - mr, ((S.KOZH_ZA + 2.5) + (S.KOZH_Z - mz - mr) - S.KOZH_FT - d2) / 2 ** 0.5,
-         ((S.PLAT_KOR_NPZ[0] + 8.95) + (S.KOZH_Z - mz - mr) - S.KOZH_FV - d2) / 2 ** 0.5, abs((mx - mz) - (bx0 - bz)) / 2 ** 0.5 - mr))
+      % (2 * mr, mx, mz, mzap, S.KOZH_X - S.KOZH_T - mx - mr, S.KOZH_Z - S.KOZH_T - mz - mr, ((S.PLAT_KR[1] - S.Y_K_NPZ[0]) + (S.KOZH_Z - mz - mr) - S.KOZH_FT - d2) / 2 ** 0.5,
+         ((S.PLAT_KOR_NPZ[0] - S.PLAT_FLANEC) + (S.KOZH_Z - mz - mr) - S.KOZH_FV - d2) / 2 ** 0.5, abs((mx - mz) - (bx0 - bz)) / 2 ** 0.5 - mr))
     pary = []; svoi = [k for k in det if "Место" not in k]
     for sost, nab in (("вдвинут", det), ("выдвинут", dict(det, **vyd))):
         for i, a_ in enumerate(svoi):
@@ -244,7 +254,7 @@ try:
     doc.recompute(); doc.saveAs(os.path.join(H, "shema2.FCStd")); os.makedirs(os.path.join(H, "stl_shema2"), exist_ok=True)
     import MeshPart
     arr = {}; imena = [k for k, _ in vse]
-    open(os.path.join(H, "stl_shema2", "SPISOK.txt"), "w", encoding="utf-8").write("Схема 2 (cad_14_shema2.py), мм. Печатаются: салазки, шестерня, толкатель 1 и 2, крышки канала 1 и 2, два кожуха моторов и низ кожуха у порожка. Гриф — плита 2 мм (по расчёту сталь). Мотор и «место под платы» — условные тела.\n" + "".join("shema2_%02d.stl — %s\n" % (i, nm) for i, nm in enumerate(imena)))
+    open(os.path.join(H, "stl_shema2", "SPISOK.txt"), "w", encoding="utf-8").write("Схема 2 (cad_14_shema2.py), мм. Печатаются: салазки, шестерня, толкатель 1 и 2, крышки канала 1 и 2, два кожуха моторов, низ кожуха у порожка и две стенки у тележек. Гриф — плита 2 мм (по расчёту сталь). Мотор и «место под платы» — условные тела.\n" + "".join("shema2_%02d.stl — %s\n" % (i, nm) for i, nm in enumerate(imena)))
     for i, (k, s) in enumerate(vse):
         MeshPart.meshFromShape(Shape=s, LinearDeflection=0.03, AngularDeflection=0.1, Relative=False).write(os.path.join(H, "stl_shema2", "shema2_%02d.stl" % i))
         vs, fs, n0 = [], [], 0

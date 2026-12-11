@@ -9,10 +9,10 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MPoly
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import cad_shema2_param as S; IMG = os.path.join(H, "img"); os.makedirs(IMG, exist_ok=True)
 Z = {k: np.load(os.path.join(H, "stl_" + k, "detali.npz"), allow_pickle=False) for k in ("nakladki", "shema2")}; IM = {k: [str(x) for x in Z[k]["imena"]] for k in Z}; PREF = {"nakladki": "detal", "shema2": "shema2"}
-PLF = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2_korpus.npz"), allow_pickle=False); IMP = [str(x) for x in PLF["imena"]]
+PLF = np.load(os.path.join(H, "stl_platforma", S.PLAT_FAJL), allow_pickle=False); IMP = [str(x) for x in PLF["imena"]]
 VYD = " — выдвинут"; PER = S.Y_VDV - S.TL                        # передний торец толкателя во вдвинутом положении
 CV = (("Бок", (0.42, 0.47, 0.56)), ("Бут", (0.78, 0.62, 0.38)), ("Дно", (0.20, 0.21, 0.24)), ("Короб", (0.80, 0.81, 0.84)), ("Мотор", (0.36, 0.38, 0.44)), ("Салазки", (0.95, 0.58, 0.18)), ("Шестерня", (0.85, 0.18, 0.18)),
-      ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)), ("Крышка", (0.72, 0.85, 0.98)), ("Место", (0.62, 0.86, 0.66)), ("Гриф", (0.13, 0.13, 0.15)), ("Кожух", (0.30, 0.34, 0.42)), ("Низ кожуха", (0.24, 0.27, 0.34)))
+      ("Толкатель 1", (0.20, 0.47, 0.85)), ("Толкатель 2", (0.33, 0.62, 0.93)), ("Крышка", (0.72, 0.85, 0.98)), ("Место", (0.62, 0.86, 0.66)), ("Гриф", (0.13, 0.13, 0.15)), ("Кожух", (0.30, 0.34, 0.42)), ("Низ кожуха", (0.24, 0.27, 0.34)), ("Стенка", (0.36, 0.40, 0.48)))
 
 
 def cvet(nm): return next((c for k, c in CV if nm.startswith(k)), (0.7, 0.7, 0.7))
@@ -72,7 +72,7 @@ podpis(a4, "мотор NEMA 14", (S.XA + 8, 9), (66, 33)); podpis(a4, "плит�
 podpis(a4, "канал проводов\n%.1f × %.1f мм" % (S.KAN_X[1] - S.KAN_X[0], S.TH - S.KAN_DNO - S.KR_T), (-10, -8), (-72, -10)); podpis(a4, "салазки", (-29.5, -10), (-72, -27)); podpis(a4, "короб", (-36.6, -22), (-74, -38))
 a4.set_xlim(-98, 98); a4.set_ylim(-46, 40); a4.set_aspect("equal"); a4.grid(alpha=0.25); a4.set_xlabel("поперёк деки, мм"); a4.set_ylabel("высота, мм"); a4.set_title("Поперёк деки через мотор привода (y = %.0f)" % S.YM, fontsize=14)
 yt = float(np.median(PM[next(i for i, nm in enumerate(IMP) if nm.startswith("telezhka1"))].vertices[:, 1])) + plat_sdvig(False)[1]; sech(a5, N0, [0, yt, 0], [0, 1, 0], [0, 2])
-zp = max(m.vertices[:, 2].max() for nm, m in zip(IMP, PM) if nm.startswith("telezhka")); a5.annotate("", (40, -S.PL_T), (40, zp), arrowprops=dict(arrowstyle="<->", color="k", lw=1.2)); a5.text(60, 12, "от низа грифа:\nпалец лежит на %.1f мм,\nверх бортиков\nтележки %.1f мм" % (zp + S.PL_T - 2.5, zp + S.PL_T), fontsize=12.5, ha="center", va="center", bbox=dict(fc="white", ec="0.6", alpha=0.95))
+zp = max(m.vertices[:, 2].max() for nm, m in zip(IMP, PM) if nm.startswith("telezhka")); a5.annotate("", (40, -S.PL_T), (40, zp), arrowprops=dict(arrowstyle="<->", color="k", lw=1.2)); a5.text(62, 12, "от низа грифа:\nверх тележки\n(на нём палец)\n%.1f мм" % (zp + S.PL_T), fontsize=12.5, ha="center", va="center", bbox=dict(fc="white", ec="0.6", alpha=0.95))
 podpis(a5, "гриф 52 × 2", (-18, -1.0), (-62, -12)); podpis(a5, "под тележками толкателя нет", (0, -4.5), (0, -24)); podpis(a5, "тележка", (0, zp - 2), (-58, 30))
 a5.set_xlim(-98, 98); a5.set_ylim(-46, 40); a5.set_aspect("equal"); a5.grid(alpha=0.25); a5.set_xlabel("поперёк грифа, мм"); a5.set_title("Поперёк грифа через тележку платформы", fontsize=14)
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "shema2_razrezy.png"), dpi=88); plt.close()

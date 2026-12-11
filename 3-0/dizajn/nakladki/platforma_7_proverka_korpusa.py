@@ -8,13 +8,13 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import ca
 sp = {}
 for st in open(os.path.join(H, "stl_shema2", "SPISOK.txt"), encoding="utf-8").read().splitlines()[1:]:
     if " — " in st: f, nm = st.split(" — ", 1); sp[nm.strip()] = f.strip()
-PL = np.load(os.path.join(H, "stl_platforma", "blok_lenta_x2_korpus.npz"), allow_pickle=False); IM = [str(x) for x in PL["imena"]]; sd = np.array([0.0, S.PLAT_SD, 0.0])
+PL = np.load(os.path.join(H, "stl_platforma", S.PLAT_FAJL), allow_pickle=False); IM = [str(x) for x in PL["imena"]]; sd = np.array([0.0, S.PLAT_SD, 0.0])
 rng = np.random.default_rng(1); plat = []
 for i, nm in enumerate(IM):
     m = trimesh.Trimesh(PL["v%d" % i] + sd, PL["f%d" % i], process=False); n = int(min(6000, max(600, m.area / 0.4)))
     plat.append((nm, np.vstack([m.vertices, trimesh.sample.sample_surface(m, n, seed=1)[0]])))
 vsego_ploho = 0
-for nm in ("Кожух моторов у порожка", "Кожух моторов у деки", "Низ кожуха у порожка (выступ под руку)", "Толкатель 2 (к платформе)"):
+for nm in ("Кожух моторов у порожка", "Кожух моторов у деки", "Низ кожуха у порожка (выступ под руку)", "Толкатель 2 (к платформе)", "Стенка у тележек левая", "Стенка у тележек правая"):
     K = trimesh.load(os.path.join(H, "stl_shema2", sp[nm])); b0, b1 = K.bounds[0] - 3.0, K.bounds[1] + 3.0
     print("%s: сетка замкнута %s, объём %.1f см3, габариты %.1f x %.1f x %.1f мм" % (nm, K.is_watertight, abs(K.volume) / 1000, *(K.bounds[1] - K.bounds[0]))); stroki = []
     for pn, pts in plat:
