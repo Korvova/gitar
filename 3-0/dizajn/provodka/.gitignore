@@ -1,0 +1,5 @@
+img/*_raw.png
+img/podpisi.json
+img/gif_raw/
+__pycache__/
+*.blend1
