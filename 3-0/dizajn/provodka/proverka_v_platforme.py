@@ -1,4 +1,4 @@
-# Пробный узел клавиши против НАСТОЯЩЕЙ платформы: клавиша (в покое и нажатая до упора), стойка кнопки, плата, кнопка — в каждом из четырёх узлов.
+# Пробный узел клавиши против НАСТОЯЩЕЙ платформы: клавиша (в покое и нажатая до упора), кнопка 6 × 3 × 4,3 с отогнутыми ножками, держатели — в каждом из четырёх узлов.
 # Запуск: blender -b ..\nakladki\sborka_deki_7_flazhki.blend -P proverka_v_platforme.py
 # Не сравниваются детали, которые всё равно переделываются: доски, уголки (боковины), тележки с винтами и флажками, наружные стенки.
 import bpy, bmesh, os, json, math, mathutils
@@ -35,9 +35,11 @@ for o in bpy.data.objects:
     if o.type != 'MESH' or o.hide_render or o.name.startswith(PROP) or "выдвинут" in o.name: continue
     v, f = mesh_obj(o)
     if f and min(p.y for p in v) < 480 and max(p.y for p in v) > 300: plat[o.name] = (BVHTree.FromPolygons(v, f), v)
-kl = stl("klavisha_A"); DET = {"клавиша": kl, "плата кнопки": stl("plata_A"), "кнопка": stl("knopka_A")}
-R = mathutils.Matrix.Translation((0, P["Y_OS"], P["Z0"])) @ mathutils.Matrix.Rotation(-P["TH_M"], 4, 'X') @ mathutils.Matrix.Translation((0, -P["Y_OS"], -P["Z0"]))
-DET["клавиша нажата до упора"] = ([R @ p for p in kl[0]], kl[1])
+kl = stl("klavisha_A"); DET = {"клавиша": kl, "кнопка с ножками": stl("knopka_A"), "шток кнопки": stl("shtok_A")}
+def povorot(a): return mathutils.Matrix.Translation((0, P["Y_OS"], P["Z0"])) @ mathutils.Matrix.Rotation(a, 4, 'X') @ mathutils.Matrix.Translation((0, -P["Y_OS"], -P["Z0"]))
+DET["клавиша"] = ([povorot(P["A0"]) @ p for p in kl[0]], kl[1])                                         # покой: доска повёрнута передним краем вверх (запас)
+DET["клавиша нажата до упора"] = ([povorot(P["A0"] - P["TH_M"]) @ p for p in kl[0]], kl[1])
+DET["клавиша, худший случай"] = ([povorot(-P["TH_M"] - 0.1 / 5.4) @ p for p in kl[0]], kl[1])           # кнопка короче на 0,3 мм
 KRAJ, PARA = stl("derzhatel_kraj"), stl("derzhatel_para")          # держатель пары задан в осях узла 2_zerk
 vsego = 0
 for u in ("1", "2", "2_zerk", "1_zerk"):
@@ -51,7 +53,7 @@ for u in ("1", "2", "2_zerk", "1_zerk"):
         t = BVHTree.FromPolygons(w, f); pts = tochki(w, f); lo = [min(p[i] for p in w) for i in range(3)]; hi = [max(p[i] for p in w) for i in range(3)]
         for n, (tb, vb) in plat.items():
             if any(min(p[i] for p in vb) > hi[i] + 1.0 or max(p[i] for p in vb) < lo[i] - 1.0 for i in range(3)): continue
-            if n == "dno" and im.startswith(("держатель", "плата")): continue             # стоят на полу
+            if n == "dno" and im.startswith("держатель"): continue             # стоят на полу
             if t.overlap(tb): vsego += 1; print("  ПЕРЕСЕЧЕНИЕ %-26s × %s" % (im, n)); continue
             d = min((tb.find_nearest(p)[3] or 9) for p in pts)
             if d < 0.5: print("  близко     %-26s × %-34s %.2f мм" % (im, n, d))
