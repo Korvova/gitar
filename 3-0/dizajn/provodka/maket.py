@@ -15,7 +15,13 @@ r"""МАКЕТ «ЛЕНТА + ТЕЛЕЖКА + КНОПКА» без мотор�
 - основа стоит на полу (пол + спинка уголком), а не лежит на плите; звёздочка и ролик от осевого ухода удержаны (шайба с винтом, передний столбик);
 - у звёздочки между барабаном и ручкой шейка Ø7: над ней проходят ушки ленты и кончик винта нажатой тележки;
 - бобышка ушка ленты 2,7 мм вместо 3,2 (тележка ниже на 1,65 мм) — ленты надо печатать заново;
-- передний столбик ролика — отдельная деталь на двух винтах снизу, как в платформе, верх 16,1 (в платформе сейчас 16,7).
+- передний столбик ролика — отдельная деталь на двух винтах снизу, как в платформе; после печати обрезан до 13,7 (в платформе сейчас 16,7).
+
+КРЕПЛЕНИЕ ДОСКИ (12.12, выбрано владельцем из трёх прикидок fiksaciya.py; втулка — его идея: «напечатать цилиндр с дыркой, туда болтик,
+и этот цилиндр в щель, чтобы ходил легко»). Язычок доски продлён на 4 мм ниже палки и расширен влево, в нём щель 3,7 × 3,7, под щелью
+«ботик». Спереди, между ветвями ленты, сквозь щель в бобышку основы вкручен болт М2 × 8; на болте втулка с буртиком: цилиндр Ø3,2 ходит
+в щели, буртик Ø5 — упор, дальше которого доска вверх не поворачивается. Болт затягивается до упора: зазоры задаёт втулка, а не затяжка.
+Доску не поднять (люфт 0,25), вбок ±0,25, вверх от покоя не больше 2°. Пол не задействован.
 
 Запуск: ..\..\..\2-0\.venv-b123d\Scripts\python -B maket.py → maket/*.stl (сцена), maket/STOL_maket_PLA.3mf, maket/STOL_maket_lenty_PETG.3mf;
 картинки и сцена — blender_maket.py
@@ -45,6 +51,15 @@ X_UP, Y_UP, Z_UP = lk.TRAVEL + 0.1 + kp.TX, -5.5, 20.0                          
 Y_PIN = 15.7                                                                                            # конец оси звёздочки
 NECK_R, Y_KN0, Y_KN1, Y_KN2, KN_R = 3.4, 7.1, 8.5, 15.5, 4.7                                            # шейка Ø6,8 до y 7,1; конус круче 45° (печать зубьями вниз); ручка Ø9,4 до y 15,5
 Y_ST0, Y_ST1 = 3.0, 6.05; X_VS, Y_VS = (-22.4, -18.0), 4.525                                             # передний столбик ролика и его винты
+# --- крепление доски: болт спереди сквозь щель в язычке, на болте втулка с буртиком ---
+X3, Z3 = -8.3, 10.6                                                                                     # ось болта: левее корпуса кнопки; буртик над нижней ветвью ленты на 0,5
+R_VT, R_BT, T_BT = 1.6, 2.5, 0.8                                                                        # втулка: цилиндр Ø3,2, буртик Ø5 × 0,8
+SH3 = R_VT + 0.25                                                                                       # полуразмер щели: 3,7 × 3,7
+XY3, Z_SH3 = -11.3, 13.6                                                                                # язычок расширен влево до x −11,3 (с высоты 13,6)
+Z_B3, Z_UT3, Y_UT3 = 7.0, 8.3, -3.5                                                                     # низ «ботика»; ниже 8,3 он тоньше (1,5) — мимо кромки нижней ветви ленты
+BOB_X0, BOB_X1, BOB_Y, BOB_Z = -10.9, -6.9, -6.5, 12.4                                                  # бобышка под резьбу: до корпуса кнопки 0,35, до ножки кнопки сверху 0,35
+L3 = kp.Z0 - Z3; ZAZ3, V3_L, V3_GOL = 0.3, 8.0, 2.0                                                     # плечо 8,05; зазор буртик — язычок в покое; болт М2 × 8, головка до 2 мм
+Y_G3 = kp.Y_Z + kp.PL_T + kp.A0 * L3 + ZAZ3                                                             # внутренняя грань буртика −2,50; длина цилиндра втулки Y_G3 − BOB_Y = 4,0
 R_STUP = 4.3                                                                                            # передняя половина ролика: Ø8,6 — на 0,64 ниже ленты
 SH_R, SH_T = 4.5, 1.6                                                                                   # шайба на конце оси звёздочки
 VAR = ((0.0, 1, "0"), (0.3, 2, "p03"), (0.6, 3, "p06"))                                                 # ленты: прибавка длины, зарубок на кромке, имя
@@ -84,6 +99,9 @@ def osnova():
     b += cy(rs.PED_R, Y_SP1 - 0.01, lk.Y_SH, XR, ZM) + cy(rs.PIN_R, lk.Y_SH - 0.01, Y_PIN, XR, ZM)                                   # подставка Ø7 и ось Ø5
     b += kp.kub(-X, X_BR, Y_SP1 - 0.01, Y_OK, kp.Z_POL - 0.01, Z_BK) + verh_opory(-1)                                                # блок ролика
     b += cy(k4.TB_RO, Y_OK - 0.01, W / 2, -XR, ZM) + cy(rs.BUR_R, Y_OK - 0.01, -W / 2 - 0.05, -XR, ZM)                               # трубка Ø7,3 и буртик
+    b -= kp.kub(XY3 - 0.3, kp.PL_X1 + 0.5, BOB_Y, kp.Y_POLKA + 0.1, kp.Z_POL, kp.Z_POLKA + 0.1)                                      # полка кнопки спереди короче на 0,5: туда отходит язычок
+    b += kp.kub(BOB_X0, BOB_X1, Y_SP1 - 0.01, BOB_Y, kp.Z_POL - 0.01, BOB_Z)                                                         # бобышка под болт крепления доски
+    b -= cy(0.85, Y_SP0 - 0.5, BOB_Y + 0.5, X3, Z3)                                                                                  # Ø1,7 под М2
     for s in (-1, 1): b -= kp.kaplya(kp.XK + s * kp.N_SHAG / 2, kp.Z_KN)                                                             # дырки под ножки кнопки
     b -= cy(0.85, Y_PIN - 6.0, Y_PIN + 1.0, XR, ZM)                                                                                  # Ø1,7 под винт шайбы
     for x in X_VS:                                                                                                                   # под винты переднего столбика: Ø2,2 и потай снизу
@@ -106,6 +124,25 @@ def rolik():
     Владелец на макете срезал ролик пополам: со стороны ушек лента должна проседать вместе с нажатой тележкой. Втулка оставлена, чтобы
     половинка не уезжала по трубке вперёд, под ушки. Печать стоя, широкой половиной вниз."""
     return (cy(R, -W / 2, 0.0, -XR, ZM) + cy(R_STUP, -0.01, W / 2, -XR, ZM)) - cy(k4.R_SV, -10, 10, -XR, ZM)
+
+
+def klavisha():
+    """Доска-клавиша макета: та же, что в пробе, плюс язычок с щелью под втулку болта и «ботик» под щелью. Печать на задней грани, как раньше."""
+    b = kp.klavisha() + kp.kub(XY3, kp.PL_X0 + 0.01, kp.Y_Z, kp.Y_Z + kp.PL_T, Z_UT3, Z_SH3)                                         # расширение влево
+    b += kp.kub(kp.PL_X0, kp.PL_X1, kp.Y_Z, kp.Y_Z + kp.PL_T, Z_UT3, kp.Z_PLN + 0.01)                                                # язычок ниже палки
+    b += kp.kub(XY3, kp.PL_X1, kp.Y_Z, Y_UT3, Z_B3, Z_UT3 + 0.01)                                                                    # «ботик»
+    return b - kp.kub(X3 - SH3, X3 + SH3, kp.Y_Z - 1, kp.Y_Z + kp.PL_T + 1, Z3 - SH3, Z3 + SH3)                                       # щель под втулку
+
+
+def vtulka():
+    """Втулка с буртиком на болт крепления доски: цилиндр ходит в щели язычка, буртик — упор. Печать буртиком на стол."""
+    return (cy(R_VT, BOB_Y, Y_G3 + 0.01, X3, Z3) + cy(R_BT, Y_G3, Y_G3 + T_BT, X3, Z3)) - cy(1.1, BOB_Y - 1, Y_G3 + T_BT + 1, X3, Z3)
+
+
+def bolt():
+    """болт М2 × 8 крепления доски: головка лежит на буртике втулки, резьба в бобышке основы"""
+    y0 = Y_G3 + T_BT
+    return cy(1.9, y0, y0 + V3_GOL, X3, Z3) + cy(1.0, y0 - V3_L, y0 + 0.01, X3, Z3)
 
 
 def shajba():
@@ -180,7 +217,7 @@ def razlozhit(items, shir=150.0, shag=7.0):
 if __name__ == "__main__":
     out = os.path.join(HERE, "maket"); os.makedirs(out, exist_ok=True)
     osn, stp, shb, rol, zl = osnova(), stolbik_pered(), shajba(), rolik(), zvezdochka_lok()
-    kl0 = kp.klavisha(); kn, sht = kp.knopka(); pet, sled = lenta_petlya(False), usiki_sled()
+    kl0 = klavisha(); kn, sht = kp.knopka(); pet, sled = lenta_petlya(False), usiki_sled(); vt, bt = vtulka(), bolt()
     A0, TH2, TH3 = -kp.A0, kp.TH_M - kp.A0, kp.TH_K - kp.A0                                                                          # доска: покой; нажато до упора кнопки; худший случай
     KL = {"покой": kp.nazhat(kl0, A0), "нажато": kp.nazhat(kl0, TH2), "худший": kp.nazhat(kl0, TH3)}
     TG = {"покой": None, "нажато": TH2, "худший": TH3}
@@ -207,6 +244,16 @@ if __name__ == "__main__":
         prov("клавиша (%s) — основа (лежит на гребнях)" % n, q, osn, kontakt=True); prov("клавиша (%s) — ролик" % n, q, rol, 0.5); prov("клавиша (%s) — передний столбик" % n, q, stp, 0.5)
         prov("клавиша (%s) — лента" % n, q, pet, 0.5); prov("клавиша (%s) — место усиков ленты" % n, q, sled, 0.2)
     prov("клавиша нажата — корпус кнопки", KL["нажато"], kn, 0.3)
+    print("  Крепление доски: болт М2 × %.0f со втулкой, ось x = %.1f, z = %.1f; втулка Ø%.1f × %.1f с буртиком Ø%.1f × %.1f; щель %.1f × %.1f; язычок у болта ходит: в покое +%.2f, нажато −%.2f, худший −%.2f" % (
+        V3_L, X3, Z3, 2 * R_VT, Y_G3 - BOB_Y, 2 * R_BT, T_BT, 2 * SH3, 2 * SH3, kp.A0 * L3, TH2 * L3, TH3 * L3))
+    prov("втулка — основа (прижата болтом к бобышке)", vt, osn, kontakt=True); prov("втулка и болт — лента (между ветвями)", vt + bt, pet, 0.5)
+    prov("втулка и болт — кнопка с ножками", vt + bt, kn + sht, 0.3); prov("втулка и болт — ролик, столбик, звёздочка", vt + bt, rol + stp + zv0 if False else rol + stp, 0.5)
+    for n, q in KL.items(): prov("клавиша (%s) — втулка и болт (щель шире цилиндра на 0,5)" % n, q, vt + bt, 0.1)
+    kpk = KL["покой"]
+    for im, t, nado in (("поднять доску на 0,5 мм", Pos(0, 0, 0.5) * kpk, True), ("поднять доску на 0,15 мм", Pos(0, 0, 0.15) * kpk, False), ("сдвинуть доску вбок на 0,5 мм", Pos(0.5, 0, 0) * kpk, True),
+                        ("повернуть доску вверх от покоя ещё на %.1f°" % math.degrees(2 * ZAZ3 / L3), kp.nazhat(kl0, A0 - 2 * ZAZ3 / L3), True)):
+        v = per(t, vt + bt); ok = (v > 1e-3) == nado; plohoe += not ok
+        print("   %-66s %s%s" % (im, "упирается во втулку" if v > 1e-3 else "свободно", "" if ok else "  <-- ПЛОХО"))
     prov("лента — основа", pet, osn, 0.45); prov("лента — передний столбик", pet, stp, 0.45); prov("лента — кнопка", pet, kn + sht, 0.5)
     prov("место усиков — основа", sled, osn, 0.5); prov("место усиков — передний столбик", sled, stp, 0.5)
     zsh = zv0 & kp.kub(XR - 12, XR + 12, W / 2 + 0.02, Y_KN2 + 1, ZM - 12, ZM + 12)                                                  # шейка и ручка звёздочки (без барабана)
@@ -286,11 +333,11 @@ if __name__ == "__main__":
     g0 = gruppa(0.0)
     scena = {"osnova": osn, "stolbik": stp, "shajba": shb, "rolik": rol, "zvezdochka": zv0, "klavisha": KL["покой"], "knopka": kn, "shtok": sht, "telezhka": g0["тележка"], "vint": g0["винт"],
              "ushkoA": g0["ушко А"], "ushkoB": g0["ушко Б"], "usikA": g0["усик А"], "usikB": g0["усик Б"], "lenta": lenta_petlya(True),
-             "telezhka_f": kp.nazhat(bl.telezhka_f(0.0, -kp.ZAZ_T), A0), "vint_f": bl.vint_f(0.0)}
+             "telezhka_f": kp.nazhat(bl.telezhka_f(0.0, -kp.ZAZ_T), A0), "vint_f": bl.vint_f(0.0), "vtulka": vt, "bolt": bt}
     for n, q in scena.items(): export_stl(q, os.path.join(out, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     pla = [("osnova_spinkoj_na_stol", cv.na_pechat(osn, (90, 0, 0))), ("klavisha_na_zadnej_grani", cv.na_pechat(kl0, (90, 0, 0))), ("klavisha_zapas", cv.na_pechat(kl0, (90, 0, 0))),
            ("zvezdochka_zubyami_na_stol", cv.na_pechat(zl)), ("rolik_stoja", cv.na_pechat(rol, (90, 0, 0))), ("stolbik_perednij_plashmya", cv.na_pechat(stp, (90, 0, 0))),
-           ("shajba", cv.na_pechat(shb, (90, 0, 0))), ("telezhka_A_na_bolte_na_torce", cv.na_pechat(bl.telezhka_n(0.0), (0, 90, 0))), ("telezhka_B_plavayushchaya_na_torce", cv.na_pechat(bl.telezhka_f(0.0), (0, 90, 0)))]
+           ("shajba", cv.na_pechat(shb, (90, 0, 0))), ("vtulka_burtikom_na_stol", cv.na_pechat(vt, (-90, 0, 0))), ("vtulka_zapas", cv.na_pechat(vt, (-90, 0, 0))), ("telezhka_A_na_bolte_na_torce", cv.na_pechat(bl.telezhka_n(0.0), (0, 90, 0))), ("telezhka_B_plavayushchaya_na_torce", cv.na_pechat(bl.telezhka_f(0.0), (0, 90, 0)))]
     pla = razlozhit(pla, shir=120.0); cv.stol_3mf(os.path.join(out, "STOL_maket_PLA.3mf"), pla)
     lenty = razlozhit([("lenta_%s_zarubok_%d" % (nm, mk), cv.na_pechat(ru.lenta_u(dl, mk))) for dl, mk, nm in VAR], shir=100.0, shag=5.0)
     cv.stol_3mf(os.path.join(out, "STOL_maket_lenty_PETG.3mf"), lenty)
@@ -298,6 +345,7 @@ if __name__ == "__main__":
     json.dump({"XR": XR, "ZM": ZM, "R": R, "T": T, "Z_LN": Z_LN, "Z0": kp.Z0, "Z1": kp.Z1, "Y_OS": kp.Y_OS, "A0": kp.A0, "TH": kp.TH, "TH_M": kp.TH_M, "ZAZ_T": kp.ZAZ_T, "KN_HOD": kp.KN_HOD,
                "Z_TEL": kp.Z1 + kp.ZAZ_T + kp.T_KR, "Z_N": Z_N, "Y_POL": Y_POL, "Y_SP0": Y_SP0, "Z_SP": Z_SP, "XK": kp.XK, "Z_KN": kp.Z_KN, "Y_K1": kp.Y_K1, "Y_K2": kp.Y_K2, "Y_V": bl.Y_V, "Z_VG": bl.Z_VG,
                "Z_BOB": bl.Z_BOB, "Z_VGF": bl.Z_VGF, "Z_KAR": bl.Z_KAR, "Z_FN": bl.Z_FN, "Z_STOLB": bl.Z_STOLB, "Y_KN1": Y_KN1, "Y_KN2": Y_KN2, "KN_R": KN_R, "NECK_R": NECK_R, "X_KOL": X_KOL, "X_UP": X_UP, "Z_UP": Z_UP, "Y_UP": Y_UP, "RN": RN,
-               "Y_ST0": Y_ST0, "Y_ST1": Y_ST1, "Y_PIN": Y_PIN, "SH_T": SH_T, "Y_SH": kp.Y_SH, "PL_X0": kp.PL_X0, "PL_X1": kp.PL_X1, "Z_PLN": kp.Z_PLN, "TRAVEL": lk.TRAVEL},
+               "Y_ST0": Y_ST0, "Y_ST1": Y_ST1, "Y_PIN": Y_PIN, "SH_T": SH_T, "Y_SH": kp.Y_SH, "PL_X0": kp.PL_X0, "PL_X1": kp.PL_X1, "Z_PLN": kp.Z_PLN, "TRAVEL": lk.TRAVEL, "X3": X3, "Z3": Z3, "Y_G3": Y_G3, "T_BT": T_BT, "R_BT": R_BT, "BOB_Y": BOB_Y, "BOB_Z": BOB_Z, "BOB_X0": BOB_X0, "Z_B3": Z_B3,
+               "XY3": XY3, "V3_GOL": V3_GOL},
               open(os.path.join(out, "param.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("готово")
