@@ -41,7 +41,7 @@ def zad(dz):                                                                    
 fig, (a1, a2) = plt.subplots(2, 1, figsize=(17.0, 13.6)); fig.patch.set_facecolor("#edf0f5")
 PR = dict(fontsize=13, arrowprops=dict(arrowstyle="-", lw=0.9, color="#333"))
 # --- А: на болте, висит на ленте ровно ---
-obshchee(a1); zc = bl.Z_BOB + 0.06
+obshchee(a1); zc = bl.Z_GN
 kor = [(bl.Y_V - 1.95, zt), (bl.Y_V - 1.95, bl.Z_VG), (bl.Y_V - 1.1, bl.Z_VG - bl.V_KON), (bl.Y_V - 1.1, zc), (bl.Y_B0 - 0.1, zc), (bl.Y_B0 - 0.1, kp.Z0), (yi, kp.Z0), (yi, zr)] + zad(0.0)
 a1.add_patch(Polygon(kor, **TEL)); a1.add_patch(Polygon([(bl.Y_V + 1.1, zc), (bl.TY1_N, zc), (bl.TY1_N, bl.Z_VG), (bl.Y_V + 1.95, bl.Z_VG), (bl.Y_V + 1.1, bl.Z_VG - bl.V_KON)], **TEL))
 a1.add_patch(Rectangle((bl.Y_B0, bl.Z_LN + 1.2), bl.Y_B1 - bl.Y_B0, bl.Z_BOB - bl.Z_LN - 1.2, **USH)); vint(a1, bl.Z_VG, bl.V_KON)

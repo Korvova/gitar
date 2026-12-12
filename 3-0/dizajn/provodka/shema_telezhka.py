@@ -19,7 +19,7 @@ a.add_patch(Rectangle((2.5, bl.Z_LN), 3.8, 0.4, fc="#6d4a93", ec="k", lw=0.6)); 
 a.add_patch(Rectangle((bl.Y_B0, bl.Z_LN + 1.2), bl.Y_B1 - bl.Y_B0, bl.Z_BOB - bl.Z_LN - 1.2, fc="#a585c4", ec="k", lw=0.6))                                            # бобышка
 dos = [(kp.Y_Z, kp.Z0), (kp.Y_SKN, kp.Z0), (kp.Y_P, kp.Z0 + kp.SK_N), (kp.Y_P, kp.Z1), (kp.Y_Z, kp.Z1), (kp.Y_Z, kp.Z_PZ1), (kp.Y_Z + kp.PZ_GL, kp.Z_PZ1), (kp.Y_Z + kp.PZ_GL, kp.Z_PZD), (kp.Y_Z, kp.Z_PZ0)]
 a.add_patch(Polygon([pov(p) for p in dos], fc="#1f8a3c", ec="k"))                                        # доска-клавиша
-zc = bl.Z_BOB + 0.06
+zc = bl.Z_GN
 kor = [(kp.TY0, zt), (bl.Y_V - 1.95, zt), (bl.Y_V - 1.95, bl.Z_VG), (bl.Y_V - 1.1, bl.Z_VG - bl.V_KON), (bl.Y_V - 1.1, zc), (bl.Y_B0 - 0.1, zc), (bl.Y_B0 - 0.1, kp.Z0),
        (kp.Y_P + kp.RAIL_P, kp.Z0), (kp.Y_P + kp.RAIL_P, zr), (kp.ST_Y1, zr), (kp.ST_Y1, zs), (kp.ST_Y0, zs), (kp.ST_Y0, zr), (yw, zr),
        (yw, ztz), (yw + kp.ZB_L, ztz), (yw + kp.ZB_L, ztz - 0.2), (yw, ztz - 0.68), (yw, kp.Z0), (kp.TY0, kp.Z0)]

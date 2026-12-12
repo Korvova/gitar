@@ -47,12 +47,37 @@ if "--" in sys.argv:
 
     shot("m1_sobrano", "Макет: один узел платформы без мотора. Ширина 52 мм, от стола до верха тележки 25 мм", (62, 88, 60), (0, 2.5, 9), 50,
          [("Ручка на звёздочке: крутить — тележка едет", (XR, 12.0, ZM + P["KN_R"])), ("Тележка А, привинчена к ушкам ленты винтом М2 × 5", (0.5, 0.5, ZT)), ("Доска-клавиша (та же, что в пробе)", (-13, -1.0, Z1 + 0.2)),
-          ("Лента", (9.0, 2.4, ZM - P["R"] - 0.2)), ("Передний столбик ролика, два винта М2 снизу", (-XR, P["Y_ST1"], 11.0)), ("Основа: пол и спинка одной деталью", (-23.0, P["Y_POL"], 0.0)),
+          ("Лента", (9.0, 2.4, ZM - P["R"] - 0.2)), ("Передний столбик ролика, обрезан до 13,7; два винта М2 снизу", (-XR, P["Y_ST1"], 9.0)), ("Основа: пол и спинка одной деталью", (-23.0, P["Y_POL"], 0.0)),
           ("Упор хода тележки", (P["X_UP"] + 0.3, P["Y_UP"] - 0.6, P["Z_UP"])), ("Шайба с винтом М2: звёздочка не сходит с оси", (XR, P["Y_PIN"] + P["SH_T"], ZM - 3.0)),
           ("Тележка Б, плавающая — сменная, под тот же винт", (SDV.x, SDV.y + 1.0, ZT + SDV.z))])
     shot("m2_bez_doski", "Доска и тележка сняты: кнопка на спинке, гребни под доску, стык ленты с болтом", (-46, 80, 78), (0, -1.0, 11), 50,
          [("Кнопка 6 × 3 × 4,3: ножки в двух отверстиях спинки", (P["XK"], P["Y_K2"] + 1.6, P["Z_KN"] + 1.75)), ("Колонна с гребнем: на гребнях качается доска", (P["X_KOL"] + 1.2, P["Y_OS"], Z0)),
-          ("Гребень, упор и шип концевой опоры", (-25.2, P["Y_OS"] + 1.2, Z0)), ("Ролик на трубке основы", (-XR, 0.5, ZM + P["R"])), ("Звёздочка на оси основы", (XR, 0.8, ZM + P["R"] + 0.6)),
-          ("Ушко ленты с бобышкой и винтом, по бокам усики", (0.3, P["Y_V"] + 1.2, P["Z_BOB"])), ("Шейка звёздочки Ø7: над ней проходят ушки и кончик винта", (XR, 5.0, ZM + P["NECK_R"])),
+          ("Гребень, упор и шип концевой опоры", (-25.2, P["Y_OS"] + 1.2, Z0)), ("Ролик: ленту держит задняя половина, передняя ниже на 0,64 мм", (-XR, 1.2, ZM + 4.3)), ("Звёздочка на оси основы", (XR, 0.8, ZM + P["R"] + 0.6)),
+          ("Ушко ленты с бобышкой и винтом, по бокам усики", (0.3, P["Y_V"] + 1.2, P["Z_BOB"])), ("Шейка звёздочки Ø6,8: над ней проходят ушки и кончик винта", (XR, 5.0, ZM + P["NECK_R"])),
           ("Спинка: печатается на столе этой гранью вниз", (12.0, P["Y_SP0"] + 0.5, P["Z_SP"]))], hide=(kl, tel, telf))
+    # --- вторая сцена: тележка Б стоит на месте у края хода, над звёздочкой; анимация нажатия (кадры 1–60) → maket/maket_B_nad_zvezdochkoj.blend ---
+    import bmesh
+    XT = P["TRAVEL"]; T = mathutils.Matrix.Translation; TH_M, A0 = P["TH_M"], P["A0"]; H_PL = P["KN_HOD"] / P["TH"]
+    for o in (tel, vn, sA, sB): o.hide_render = True; o.hide_viewport = True                            # тележка А с её винтом убраны; усики у края огибают звёздочку — не показаны
+    for o in (uA, uB, vnf): o.location = (XT, 0, 0)
+    vnf.hide_render = False; vnf.hide_viewport = False; vnf.name = "Винт М2 × 5: головка сидит на бобышке, стоит на месте"
+    c = mathutils.Vector((XR, 0, ZM)); zv.matrix_world = T(c) @ mathutils.Matrix.Rotation(XT / P["RN"], 4, 'Y') @ T(-c) @ zv.matrix_world
+    pt = mathutils.Vector((0, P["Y_OS"], Z0)); os_ = bpy.data.objects.new("Ось качания доски", None); sc.collection.objects.link(os_); os_.empty_display_size = 2; os_.location = pt
+    for o in (kl, telf): o.parent = os_; o.matrix_parent_inverse = T(-pt)
+    telf.location = (XT, 0, 0); telf.name = "Тележка Б (плавающая) над звёздочкой"
+    me = bpy.data.meshes.new("палец"); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=1.0); bm.to_mesh(me); bm.free()
+    mp = bpy.data.materials.new("палец"); mp.diffuse_color = (0.93, 0.72, 0.6, 1); me.materials.append(mp)
+    for q in me.polygons: q.use_smooth = True
+    pal = bpy.data.objects.new("Палец (показ)", me); sc.collection.objects.link(pal); pal.scale = (4.2, 5.0, 9.0); msh = sht.data.materials[0]
+    for f, nz, vv in ((1, 0.0, 3.0), (10, 0.0, 0.0), (22, 1.0, 0.0), (38, 1.0, 0.0), (50, 0.0, 0.0), (60, 0.0, 3.0)):   # nz — нажато (1 — до упора кнопки), vv — палец над тележкой
+        th = nz * TH_M; os_.rotation_euler = (-th, 0, 0); os_.keyframe_insert("rotation_euler", frame=f)
+        sht.location = (0, -min(H_PL * th, P.get("KN_MAX", 0.35)), 0); sht.keyframe_insert("location", frame=f)
+        msh.diffuse_color = ((0.95, 0.1, 0.08, 1) if th >= P["TH"] else (*SER, 1)); msh.keyframe_insert("diffuse_color", frame=f)
+        pal.location = (XT, 0.3, ZT - P["ZAZ_T"] + 9.0 + vv - (0.3 - P["Y_OS"]) * (th - A0)); pal.keyframe_insert("location", frame=f)
+    sc.frame_start, sc.frame_end = 1, 60; sc.render.fps = 24; sc.frame_set(30); cam.location = (66, 52, 40); tg.location = (17, 1.5, 15.5); cam.data.lens = 70
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(D, "maket_B_nad_zvezdochkoj.blend")); print("saved B")
+    shot("m5_B_nad_zvezdochkoj", "Тележка Б у края хода, над звёздочкой, нажата до упора кнопки: лента и винт на месте", (66, 52, 40), (17, 1.5, 15.5), 70,
+         [("Тележка Б лежит на доске и опускается вместе с ней", (XT - 1.5, -1.0, ZT - P["ZAZ_T"])), ("Палец", (XT, 0.3, ZT + 8.0)), ("Доска-клавиша", (6.0, 0.5, Z1)),
+          ("Головка винта в кармане тележки: винт и ушки ленты стоят", (XT, P["Y_V"] + 1.6, P["Z_VGF"] - 0.3)), ("Лента лежит на звёздочке", (XR + 3.6, 1.5, ZM + 3.0)),
+          ("Шейка звёздочки", (XR, 5.0, ZM + P["NECK_R"] - 0.3)), ("Упор хода тележки", (P["X_UP"] + 0.3, P["Y_UP"] - 0.6, P["Z_UP"]))])
     json.dump(shots, open(os.path.join(out, "podpisi.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1); print("rendered")
