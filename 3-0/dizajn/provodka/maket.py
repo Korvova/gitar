@@ -47,7 +47,7 @@ X_BZ, X_BR = 23.5, -(XR - k4.POST_HX)                                           
 Z_BK, Z_BD = bl.Z_BK, bl.Z_BD                                                                           # верх блоков 17,0; верх под доской 18,35
 Z_OKV, Y_SH1 = 16.8, -1.4                                                                               # столбик под шипом над лентой: низ и передний край (зубья звёздочки с y −0,8)
 X_KOL = kp.XK + kp.N_SHAG / 2 + kp.D_OTV / 2 + 0.35                                                     # колонна с гребнем посередине: x 1,5…4,0, за правой ножкой кнопки
-X_UP, Y_UP, Z_UP = lk.TRAVEL + 0.1 + kp.TX, -5.5, 20.0                                                  # упор хода: ребро с x 25,35 — в него приходит торец задней стенки тележки на ±21,1
+X_UP, Y_UP, Z_UP = lk.TRAVEL + 0.1 + kp.TX, kp.Y_Z - 0.15, 20.0                                                  # упор хода: ребро с x 25,35 — в него приходит торец задней стенки тележки на ±21,1
 Y_PIN = 15.7                                                                                            # конец оси звёздочки
 NECK_R, Y_KN0, Y_KN1, Y_KN2, KN_R = 3.4, 7.1, 8.5, 15.5, 4.7                                            # шейка Ø6,8 до y 7,1; конус круче 45° (печать зубьями вниз); ручка Ø9,4 до y 15,5
 Y_ST0, Y_ST1 = 3.0, 6.05; X_VS, Y_VS = (-22.4, -18.0), 4.525                                             # передний столбик ролика и его винты
@@ -55,7 +55,11 @@ Y_ST0, Y_ST1 = 3.0, 6.05; X_VS, Y_VS = (-22.4, -18.0), 4.525                    
 X3, Z3 = -8.3, 10.6                                                                                     # ось болта: левее корпуса кнопки; буртик над нижней ветвью ленты на 0,5
 R_VT, R_BT, T_BT = 1.6, 2.5, 0.8                                                                        # втулка: цилиндр Ø3,2, буртик Ø5 × 0,8
 SH3 = R_VT + 0.25                                                                                       # полуразмер щели: 3,7 × 3,7
-XY3, Z_SH3 = -11.3, 13.6                                                                                # язычок расширен влево до x −11,3 (с высоты 13,6)
+XY3, Z_SH3 = -12.0, 13.6                                                                                # язычок расширен влево до x −12 (с высоты 13,6)
+# --- направляющие язычка (13.12, владелец: «пазы, куда вставляется язычок от балки; сборка простая, как автомат Калашникова») ---
+ZAZ_N, NAP_W, NAP_ZT, NAP_Z1 = 0.2, 1.5, 11.0, 8.1                                                      # зазор язычок — столбик по бокам; толщина столбика; верх; с 8,1 (над нижней ветвью ленты) — губа
+NAP_Y0, LIP, FAS, ZAH = -3.0, 0.8, 0.8, 1.0                                                             # перёд столбика (за кромкой ленты 0,5); губа-клин 45°; фаска язычка под губу; заходные фаски
+Y_LIP = kp.Y_Z + kp.PL_T + kp.A0 * (kp.Z0 - 9.5) + 0.25 - FAS                                           # начало губы: язычок в покое не доходит до неё 0,25 мм
 Z_B3, Z_UT3, Y_UT3 = 7.0, 8.3, -3.5                                                                     # низ «ботика»; ниже 8,3 он тоньше (1,5) — мимо кромки нижней ветви ленты
 BOB_X0, BOB_X1, BOB_Y, BOB_Z = -10.9, -6.9, -6.5, 12.4                                                  # бобышка под резьбу: до корпуса кнопки 0,35, до ножки кнопки сверху 0,35
 L3 = kp.Z0 - Z3; ZAZ3, V3_L, V3_GOL = 0.3, 8.0, 2.0                                                     # плечо 8,05; зазор буртик — язычок в покое; болт М2 × 8, головка до 2 мм
@@ -86,6 +90,7 @@ def verh_opory(s):
     ship -= kp.prizma([(yz - 0.01, zu), (yz - 0.01, zu + 3.0), (yz + 3.0, zu + 3.0)], x0 - s * 0.1, x1 + s * 0.1)                     # задняя грань шипа под 45° — без нависания
     upor = kp.kub(x0, x1, yu, yz, Z_BD - 0.01, zu) + kp.prizma([(yu - 0.1, Z_BD - 0.01), (yu + 0.01, Z_BD - 0.01), (yu + 0.01, Z_BD + 0.1)], x0, x1)   # упор доски от ухода вперёд
     rebro = kp.prizma([(Y_UP - 1.0 - (Z_UP - Z_BK), Z_BK - 0.01), (Y_UP, Z_BK - 0.01), (Y_UP, Z_UP), (Y_UP - 1.0, Z_UP)], s * X_UP, s * X)
+    rebro += kp.kub(s * X_UP, s * X, Y_UP - 0.01, kp.Y_GR + 0.01, Z_BK - 0.01, kp.Z0 - 0.2)                                            # под задней кромкой доски сплошь: с торца щели нет (владелец: «убрать щель»)
     return b + ship + upor + rebro
 
 
@@ -101,6 +106,7 @@ def osnova():
     b += cy(k4.TB_RO, Y_OK - 0.01, W / 2, -XR, ZM) + cy(rs.BUR_R, Y_OK - 0.01, -W / 2 - 0.05, -XR, ZM)                               # трубка Ø7,3 и буртик
     b -= kp.kub(XY3 - 0.3, kp.PL_X1 + 0.5, BOB_Y, kp.Y_POLKA + 0.1, kp.Z_POL, kp.Z_POLKA + 0.1)                                      # полка кнопки спереди короче на 0,5: туда отходит язычок
     b += kp.kub(BOB_X0, BOB_X1, Y_SP1 - 0.01, BOB_Y, kp.Z_POL - 0.01, BOB_Z)                                                         # бобышка под болт крепления доски
+    b += napravlyayushchie()
     b -= cy(0.85, Y_SP0 - 0.5, BOB_Y + 0.5, X3, Z3)                                                                                  # Ø1,7 под М2
     for s in (-1, 1): b -= kp.kaplya(kp.XK + s * kp.N_SHAG / 2, kp.Z_KN)                                                             # дырки под ножки кнопки
     b -= cy(0.85, Y_PIN - 6.0, Y_PIN + 1.0, XR, ZM)                                                                                  # Ø1,7 под винт шайбы
@@ -126,12 +132,30 @@ def rolik():
     return (cy(R, -W / 2, 0.0, -XR, ZM) + cy(R_STUP, -0.01, W / 2, -XR, ZM)) - cy(k4.R_SV, -10, 10, -XR, ZM)
 
 
+def napravlyayushchie():
+    """Два столбика по бокам язычка: между ними паз, в который язычок вставляется сверху. Сверху заходные фаски. Выше нижней ветви ленты на
+    каждом губа-клин 45° перед скошенным ребром язычка: дальше покоя доска вверх не поворачивается, и клинья ставят язычок посередине."""
+    b = None
+    for s_, xi, ya in ((-1, XY3 - ZAZ_N, Y_SP1 - 0.01), (1, kp.PL_X1 + ZAZ_N, BOB_Y - 0.1)):                                           # левый — ребром от спинки, правый — от полки кнопки
+        xo = xi + s_ * NAP_W; yl = Y_LIP + LIP
+        q = kp.kub(xi, xo, ya, NAP_Y0, kp.Z_POL - 0.01, NAP_ZT) + kp.kub(xi, xo, NAP_Y0 - 0.01, yl, NAP_Z1, NAP_ZT)
+        q += kp.stolb([(xi, Y_LIP), (xi, yl), (xi - s_ * LIP, yl)], NAP_Z1, NAP_ZT)                                                   # губа
+        q -= bl.prizma_y([(xi + s_ * ZAH, NAP_ZT + 0.01), (xi - s_ * 1.0, NAP_ZT + 0.01), (xi - s_ * 1.0, NAP_ZT - ZAH - 1.0), (xi, NAP_ZT - ZAH)], ya - 0.1, yl + 0.1)   # заходная фаска сверху
+        b = q if b is None else b + q
+    return b
+
+
 def klavisha():
     """Доска-клавиша макета: та же, что в пробе, плюс язычок с щелью под втулку болта и «ботик» под щелью. Печать на задней грани, как раньше."""
     b = kp.klavisha() + kp.kub(XY3, kp.PL_X0 + 0.01, kp.Y_Z, kp.Y_Z + kp.PL_T, Z_UT3, Z_SH3)                                         # расширение влево
     b += kp.kub(kp.PL_X0, kp.PL_X1, kp.Y_Z, kp.Y_Z + kp.PL_T, Z_UT3, kp.Z_PLN + 0.01)                                                # язычок ниже палки
     b += kp.kub(XY3, kp.PL_X1, kp.Y_Z, Y_UT3, Z_B3, Z_UT3 + 0.01)                                                                    # «ботик»
-    return b - kp.kub(X3 - SH3, X3 + SH3, kp.Y_Z - 1, kp.Y_Z + kp.PL_T + 1, Z3 - SH3, Z3 + SH3)                                       # щель под втулку
+    b -= kp.kub(X3 - SH3, X3 + SH3, kp.Y_Z - 1, kp.Y_Z + kp.PL_T + 1, Z3 - SH3, Z3 + SH3)                                             # щель под втулку
+    yf = kp.Y_Z + kp.PL_T
+    for s_, xe in ((1, XY3), (-1, kp.PL_X1)):
+        b -= kp.stolb([(xe - s_ * 0.01, yf - FAS), (xe - s_ * 0.01, yf + 0.01), (xe + s_ * FAS, yf + 0.01)], Z_B3 - 0.1, NAP_ZT + 0.8)  # скошенные передние рёбра — под губы направляющих
+        b -= bl.prizma_y([(xe - s_ * 0.01, Z_B3 - 0.01), (xe + s_ * ZAH, Z_B3 - 0.01), (xe - s_ * 0.01, Z_B3 + ZAH)], kp.Y_Z - 1, yf + 1)  # заходные фаски снизу по бокам
+    return b - kp.prizma([(kp.Y_Z - 0.01, Z_B3 - 0.01), (kp.Y_Z + 0.7, Z_B3 - 0.01), (kp.Y_Z - 0.01, Z_B3 + 0.7)], XY3 - 0.1, kp.PL_X1 + 0.1)   # фаска снизу сзади: сама отжимает шток кнопки
 
 
 def vtulka():
@@ -249,6 +273,12 @@ if __name__ == "__main__":
     prov("втулка — основа (прижата болтом к бобышке)", vt, osn, kontakt=True); prov("втулка и болт — лента (между ветвями)", vt + bt, pet, 0.5)
     prov("втулка и болт — кнопка с ножками", vt + bt, kn + sht, 0.3); prov("втулка и болт — ролик, столбик, звёздочка", vt + bt, rol + stp + zv0 if False else rol + stp, 0.5)
     for n, q in KL.items(): prov("клавиша (%s) — втулка и болт (щель шире цилиндра на 0,5)" % n, q, vt + bt, 0.1)
+    for gr, nado in ((0.6, False), (2.5, True)):                                                                                     # губы направляющих: упор поворота вверх
+        v = per(kp.nazhat(kl0, A0 - math.radians(gr)), osn); ok = (v > 1e-3) == nado; plohoe += not ok
+        print("   %-66s %s%s" % ("повернуть доску вверх от покоя на %.1f°" % gr, "упирается в губы направляющих" if v > 1e-3 else "свободно", "" if ok else "  <-- ПЛОХО"))
+    for dx, nado in ((0.15, False), (0.35, True)):
+        v = per(Pos(dx, 0, 0) * KL["покой"], osn); ok = (v > 1e-3) == nado; plohoe += not ok
+        print("   %-66s %s%s" % ("сдвинуть доску вбок на %.2f мм" % dx, "упирается в направляющую" if v > 1e-3 else "свободно", "" if ok else "  <-- ПЛОХО"))
     kpk = KL["покой"]
     for im, t, nado in (("поднять доску на 0,5 мм", Pos(0, 0, 0.5) * kpk, True), ("поднять доску на 0,15 мм", Pos(0, 0, 0.15) * kpk, False), ("сдвинуть доску вбок на 0,5 мм", Pos(0.5, 0, 0) * kpk, True),
                         ("повернуть доску вверх от покоя ещё на %.1f°" % math.degrees(2 * ZAZ3 / L3), kp.nazhat(kl0, A0 - 2 * ZAZ3 / L3), True)):
@@ -346,6 +376,6 @@ if __name__ == "__main__":
                "Z_TEL": kp.Z1 + kp.ZAZ_T + kp.T_KR, "Z_N": Z_N, "Y_POL": Y_POL, "Y_SP0": Y_SP0, "Z_SP": Z_SP, "XK": kp.XK, "Z_KN": kp.Z_KN, "Y_K1": kp.Y_K1, "Y_K2": kp.Y_K2, "Y_V": bl.Y_V, "Z_VG": bl.Z_VG,
                "Z_BOB": bl.Z_BOB, "Z_VGF": bl.Z_VGF, "Z_KAR": bl.Z_KAR, "Z_FN": bl.Z_FN, "Z_STOLB": bl.Z_STOLB, "Y_KN1": Y_KN1, "Y_KN2": Y_KN2, "KN_R": KN_R, "NECK_R": NECK_R, "X_KOL": X_KOL, "X_UP": X_UP, "Z_UP": Z_UP, "Y_UP": Y_UP, "RN": RN,
                "Y_ST0": Y_ST0, "Y_ST1": Y_ST1, "Y_PIN": Y_PIN, "SH_T": SH_T, "Y_SH": kp.Y_SH, "PL_X0": kp.PL_X0, "PL_X1": kp.PL_X1, "Z_PLN": kp.Z_PLN, "TRAVEL": lk.TRAVEL, "X3": X3, "Z3": Z3, "Y_G3": Y_G3, "T_BT": T_BT, "R_BT": R_BT, "BOB_Y": BOB_Y, "BOB_Z": BOB_Z, "BOB_X0": BOB_X0, "Z_B3": Z_B3,
-               "XY3": XY3, "V3_GOL": V3_GOL},
+               "XY3": XY3, "V3_GOL": V3_GOL, "NAP_ZT": NAP_ZT, "NAP_Z1": NAP_Z1, "NAP_W": NAP_W, "ZAZ_N": ZAZ_N, "Y_LIP": Y_LIP, "Y_UP": Y_UP},
               open(os.path.join(out, "param.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("готово")
