@@ -1,19 +1,24 @@
 # -*- coding: utf-8 -*-
-# КРЕПЛЕНИЕ ДОСКИ-КЛАВИШИ В БЛОКЕ НА ЧЕТЫРЕ ТЕЛЕЖКИ (14.12.2026). Владелец на вопрос, перенести ли крепление из макета в блок: «Да, перенеси».
-# В макете одного узла (3-0/dizajn/provodka/maket.py, выбор и идеи владельца 12–13.12): язычок доски продлён вниз и расширен влево, в нём щель;
-# спереди, между ветвями ленты, сквозь щель в бобышку вкручен болт М2 × 8, на болте втулка с буртиком; язычок стоит в пазу между двумя столбиками
-# с клиньями-упорами («пазы, куда вставляется язычок от балки; сборка простая, как автомат Калашникова»).
-# В блоке на четыре узла (provodka/blok.py) этого не было. Здесь то же крепление перенесено на держатели кнопок блока — теми же функциями макета:
-#   доска          — maket.klavisha(): язычок со щелью и «ботиком», одна на все четыре узла;
-#   втулка и болт  — maket.vtulka(), maket.bolt(), по одному на узел;
-#   правый столбик — как в макете: от пола, растёт от полки кнопки (у средней пары он же сливается со стенкой кнопки соседнего узла);
-#   бобышка и левый столбик — НЕ как в макете: там они растут от пола и от сплошной спинки, а в блоке слева от кнопки по полу идёт жгут проводов
-#                    (x −15…−9,3, до z 4,5), спинки нет, а у крайних узлов сразу за стенкой кнопки вращаются фланцы моторов (с y −9,95, при |x| ≥ 9,2).
-#                    Поэтому бобышка с левым столбиком — консоль от полки кнопки: низ на 4,8 (над жгутом 0,3), тыл на y −9,6 (до фланца 0,35);
-#   полка кнопки   — спереди короче на 0,5 мм, как в макете: туда отходит язычок.
+# КРЕПЛЕНИЕ И ОПОРЫ ДОСКИ-КЛАВИШИ В БЛОКЕ НА ЧЕТЫРЕ ТЕЛЕЖКИ (14.12.2026).
+# 1) Владелец на вопрос, перенести ли крепление из макета в блок: «Да, перенеси».
+#    В макете одного узла (3-0/dizajn/provodka/maket.py, выбор и идеи владельца 12–13.12): язычок доски продлён вниз и расширен влево, в нём щель;
+#    спереди, между ветвями ленты, сквозь щель в бобышку вкручен болт М2 × 8, на болте втулка с буртиком; язычок стоит в пазу между двумя столбиками
+#    с клиньями-упорами («пазы, куда вставляется язычок от балки; сборка простая, как автомат Калашникова»).
+# 2) Владелец, посмотрев блок (в сцене он сам убрал у одной опоры шип с упором и закрыл паз в торце доски): «да, надо сделать максимально просто,
+#    чтобы балку просто сверху положил и она там была, без всяких корявых выступов; просто один под наклоном, и у балки наклон — чтобы щелчок
+#    по кнопке был». Поэтому у опор доски больше нет шипов, упоров и гребней, а у доски — пазов в торцах:
+#   опора          — одна наклонная площадка: её верхняя кромка лежит на оси качания доски (y −4,6 от оси ленты, z 18,65), от кромки площадка уходит
+#                    вперёд вниз под 5°. Так на обеих боковинах и на держателях кнопок (колонна крайнего узла, козырьки средней пары). В наброске
+#                    владельца наклон около 4°; взято 5°, чтобы доска не ложилась на площадку раньше, чем кнопка дойдёт до упора, даже в худшем случае;
+#   доска          — без пазов в торцах; низ у неё со скосом к переднему краю, как и был. Кладётся сверху: язычок входит между столбиками;
+#                    от ухода вперёд и вбок доску держат столбики с клиньями, от подъёма — втулка на болте.
+# Крепление (как и раньше): доска с язычком и щелью — по maket.klavisha(); втулка и болт — maket.vtulka(), maket.bolt(); правый столбик — как
+# в макете, от пола, от полки кнопки; бобышка с левым столбиком — консоль от полки кнопки: низ на 4,8 (под ней жгут проводов до 4,5), тыл на y −9,6
+# (за ним у крайних узлов вращаются фланцы моторов, с y −9,95); полка кнопки спереди короче на 0,5 мм.
 # Чужие файлы не меняются: модули provodka и remni только читаются из КОПИИ репозитория. В копии нужна заглушка 3-0/remni/cep_plashmya/cep_v2.py
 # (в git этой папки нет; из неё берётся только сборка столов 3mf, здесь она не нужна) — скрипт создаёт пустую, если её нет.
-# Проверка здесь же: доска в покое, при щелчке, на упоре кнопки и в худшем случае против держателей, втулки и болта — пересечений быть не должно.
+# Проверка здесь же: доска в покое, при щелчке, на упоре кнопки и в худшем случае — против держателей, боковин, втулки, болта и кнопки; тележка
+# у обоих краёв хода, висящая и нажатая, — против боковин и держателей. Пересечений быть не должно.
 # Вход: корень копии репозитория (в нём 3-0/dizajn/provodka и 3-0/remni). Выход: stl_platforma/kreplenie/*.stl и param.json.
 # Запуск: python platforma_10_kreplenie.py <корень копии>      потом: python platforma_9_klavishi.py <provodka/blok> stl_platforma/kreplenie
 import os, sys, json, math
@@ -26,6 +31,51 @@ from build123d import *
 H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(H, "stl_platforma", "kreplenie"); os.makedirs(OUT, exist_ok=True)
 ZB, YB = 4.8, -9.6                                                # низ консоли (жгут проводов до 4,5) и её тыл (фланцы моторов с y −9,95)
 XL0, XL1 = mk.XY3 - mk.ZAZ_N - mk.NAP_W, mk.XY3 - mk.ZAZ_N        # левый столбик: x −13,7…−12,2
+UGOL = 5.0; K_NAK = math.tan(math.radians(UGOL))                  # наклон опорной площадки доски
+Z_MOST, Y_MOST = 17.4, 0.5                                        # мостик, замыкающий перемычку над окном боковины: верх (под передней стенкой нажатой тележки) и заход в столб
+
+
+def naklon(x0, x1, zb, yf):
+    """Опора доски — одна наклонная площадка на основании высотой zb: верхняя кромка на оси качания (y = Y_OS, z = Z0), от неё площадка идёт вперёд вниз
+    под UGOL, пока не дойдёт до zb или до yf; сзади кромка срезана по задней грани доски (за ней ходит стенка тележки), как у прежнего гребня."""
+    ym = kp.Y_OS + (kp.Z0 - zb) / K_NAK; zr = kp.Z0 - (kp.Y_OS - kp.Y_GR)
+    pts = [(kp.Y_GR, zb), (ym, zb), (kp.Y_OS, kp.Z0), (kp.Y_GR, zr)] if ym <= yf else [(kp.Y_GR, zb), (yf, zb), (yf, kp.Z0 - K_NAK * (yf - kp.Y_OS)), (kp.Y_OS, kp.Z0), (kp.Y_GR, zr)]
+    return kp.prizma(pts, x0, x1)
+
+
+def bokovina(s):
+    """Боковина блока (как blok.bokovina): пластина 1,5 мм в габарите 52 с окнами под концы лент; под каждой доской — подъём с наклонной площадкой.
+    Шипов в торцы досок и упоров больше нет. Перемычка над окном замкнута (14.12, владелец: «я бы замкнул… чтобы этот штырь не был не замкнут, а то
+    будет хлюпко»): в blok.bokovina перед перемычкой была щель до самого верха и перемычка торчала свободным концом; здесь щели нет, от переднего
+    конца перемычки к столбу идёт мостик высотой до Z_MOST — выше нельзя, над ним у края хода проходит передняя стенка нажатой тележки."""
+    b = kp.kub(s * kp.X_OP0, s * kp.X_D, bl.Y_A + 0.3, bl.Y_B - 0.3, kp.Z_POL, bl.Z_BK)
+    for _, ya, r in bl.UZLY:
+        sx = s if r < 0 else -s; x0, x1 = sx * kp.X_OP0, sx * kp.X_D
+        plus = kp.kub(x0, x1, kp.Y_GR, kp.Y_P, bl.Z_BK, bl.Z_BD) + naklon(x0, x1, bl.Z_BD, kp.Y_P) + kp.kub(x0, x1, kp.Y_P - 0.01, bl.OK_Y1 + Y_MOST, bl.OK_Z1, Z_MOST)   # подъём, площадка и мостик к столбу
+        minus = kp.kub(sx * (kp.X_OP0 - 0.1), sx * (kp.X_D + 0.1), bl.OK_Y0, bl.OK_Y1, bl.OK_Z0, bl.OK_Z1)                                                                # только окно: щели над ним больше нет
+        b = b + bl.na_mesto(plus, ya, r) - bl.na_mesto(minus, ya, r)
+    return b
+
+
+def klavisha_osnova():
+    """Доска как klavisha_proba.klavisha(), но без пазов в торцах под шипы: палка, паз вдоль задней грани под зуб тележки, скос низа к переднему краю."""
+    xl = kp.X_D + 0.1
+    b = kp.kub(-kp.X_D, kp.X_D, kp.Y_Z, kp.Y_P, kp.Z0, kp.Z1) + kp.kub(kp.PL_X0, kp.PL_X1, kp.Y_Z, kp.Y_Z + kp.PL_T, kp.Z_PLN, kp.Z0)
+    b -= kp.prizma([(kp.Y_Z - 0.05, kp.Z_PZ0), (kp.Y_Z + kp.PZ_GL, kp.Z_PZD), (kp.Y_Z + kp.PZ_GL, kp.Z_PZ1), (kp.Y_Z - 0.05, kp.Z_PZ1)], -xl, xl)
+    return b - kp.prizma([(kp.Y_SKN, kp.Z0 - 0.02), (kp.Y_P + 0.05, kp.Z0 - 0.02), (kp.Y_P + 0.05, kp.z_niz(kp.Y_P + 0.05)), (kp.Y_SKN, kp.Z0)], -xl, xl)
+
+
+def klavisha():
+    """Доска блока: основа без пазов в торцах плюс язычок с щелью и «ботиком» — как maket.klavisha()."""
+    b = klavisha_osnova() + kp.kub(mk.XY3, kp.PL_X0 + 0.01, kp.Y_Z, kp.Y_Z + kp.PL_T, mk.Z_UT3, mk.Z_SH3)                              # расширение влево
+    b += kp.kub(kp.PL_X0, kp.PL_X1, kp.Y_Z, kp.Y_Z + kp.PL_T, mk.Z_UT3, kp.Z_PLN + 0.01)                                             # язычок ниже палки
+    b += kp.kub(mk.XY3, kp.PL_X1, kp.Y_Z, mk.Y_UT3, mk.Z_B3, mk.Z_UT3 + 0.01)                                                        # «ботик»
+    b -= kp.kub(mk.X3 - mk.SH3, mk.X3 + mk.SH3, kp.Y_Z - 1, kp.Y_Z + kp.PL_T + 1, mk.Z3 - mk.SH3, mk.Z3 + mk.SH3)                     # щель под втулку
+    yf = kp.Y_Z + kp.PL_T
+    for s_, xe in ((1, mk.XY3), (-1, kp.PL_X1)):
+        b -= kp.stolb([(xe - s_ * 0.01, yf - mk.FAS), (xe - s_ * 0.01, yf + 0.01), (xe + s_ * mk.FAS, yf + 0.01)], mk.Z_B3 - 0.1, mk.NAP_ZT + 0.8)   # скошенные передние рёбра — под клинья столбиков
+        b -= bl.prizma_y([(xe - s_ * 0.01, mk.Z_B3 - 0.01), (xe + s_ * mk.ZAH, mk.Z_B3 - 0.01), (xe - s_ * 0.01, mk.Z_B3 + mk.ZAH)], kp.Y_Z - 1, yf + 1)   # заходные фаски снизу по бокам
+    return b - kp.prizma([(kp.Y_Z - 0.01, mk.Z_B3 - 0.01), (kp.Y_Z + 0.7, mk.Z_B3 - 0.01), (kp.Y_Z - 0.01, mk.Z_B3 + 0.7)], mk.XY3 - 0.1, kp.PL_X1 + 0.1)   # фаска снизу сзади: сама отжимает шток кнопки
 
 
 def kreplenie():
@@ -43,37 +93,57 @@ def vyrez(): return kp.kub(mk.XY3 - 0.3, kp.PL_X1 + 0.5, mk.BOB_Y, kp.Y_POLKA + 
 def otv(): return mk.cy(0.85, YB - 1.0, mk.BOB_Y + 0.5, mk.X3, mk.Z3)                                                # Ø1,7 под М2, насквозь
 
 
+def kozyryok(x0, x1):
+    """Опора задней кромки доски А посередине пары (стоит на стенке кнопки узла Б) — как klavisha_proba.kozyryok, но вместо гребня наклонная площадка."""
+    ya, yb = 2 * kp.Y_SR - kp.Y_K2, 2 * kp.Y_SR - kp.Y_ST; yg = kp.Y_OS + kp.Z0 - kp.Z_ST                                             # стенка Б в осях А; перёд опоры
+    b = kp.kub(x0, x1, ya, yb, kp.Z_KAR, kp.Z_ST) + naklon(x0, x1, kp.Z_ST, yg)
+    if ya > kp.Y_GR + 0.01: b += kp.prizma([(ya, kp.Z_ST - (ya - kp.Y_GR)), (kp.Y_GR, kp.Z_ST), (ya, kp.Z_ST)], x0, x1)              # нависание назад
+    if yg > yb + 0.01: b += kp.prizma([(yb, kp.Z_ST - (yg - yb)), (yg, kp.Z_ST), (yb, kp.Z_ST)], x0, x1)                             # нависание вперёд
+    return b
+
+
 def derzhatel_kraj():
-    """держатель крайнего узла с креплением доски"""
-    return kp.derzhatel_kraj() - vyrez() + kreplenie() - otv()
+    """держатель крайнего узла: стенка кнопки, колонна с наклонной площадкой под доску, крепление доски"""
+    x0 = kp.XK + kp.N_SHAG / 2 + kp.D_OTV / 2 + 0.35; x1 = x0 + 2.5
+    return kp.stenka() + kp.kub(x0, x1, -6.2, -3.5, kp.Z_POL, kp.Z_ST) + naklon(x0, x1, kp.Z_ST, -3.5) - vyrez() + kreplenie() - otv()
 
 
 def derzhatel_para():
-    """держатель средней пары: крепление у обоих узлов (узел Б — тот же узел А, повёрнутый на 180°)"""
-    return kp.derzhatel_para() - vyrez() - kp.B_(vyrez()) + kreplenie() + kp.B_(kreplenie()) - otv() - kp.B_(otv())
+    """держатель средней пары: две стенки кнопок, над каждой опора-площадка соседней доски, крепление у обоих узлов (узел Б — узел А, повёрнутый на 180°)"""
+    return (kp.stenka() + kp.B_(kp.stenka()) + kozyryok(2.0, 8.0) + kp.B_(kozyryok(2.0, 8.0)) - vyrez() - kp.B_(vyrez()) + kreplenie() + kp.B_(kreplenie()) - otv() - kp.B_(otv()))
 
 
 if __name__ == "__main__":
-    kl0 = mk.klavisha(); vt, bt = mk.vtulka(), mk.bolt(); dk, dp = derzhatel_kraj(), derzhatel_para(); kn, sht = kp.knopka()
+    kl0 = klavisha(); vt, bt = mk.vtulka(), mk.bolt(); dk, dp = derzhatel_kraj(), derzhatel_para(); kn, sht = kp.knopka(); bL, bP = bokovina(-1), bokovina(1)
     pozy = (("в покое", -kp.A0), ("доска ровно", 0.0), ("щелчок", kp.TH - kp.A0), ("упор кнопки", kp.TH_M - kp.A0), ("худший случай", kp.TH_K - kp.A0))
-    print("ДЕТАЛИ: доска — тел %d, %.1f × %.1f × %.1f мм; держатель крайнего узла — тел %d; держатель пары — тел %d; втулка Ø%.1f с буртиком Ø%.1f; болт М2 × %.0f"
-          % (len(kl0.solids()), kl0.bounding_box().size.X, kl0.bounding_box().size.Y, kl0.bounding_box().size.Z, len(dk.solids()), len(dp.solids()), 2 * mk.R_VT, 2 * mk.R_BT, mk.V3_L))
+    print("ДЕТАЛИ: доска — тел %d, %.1f × %.1f × %.1f мм, пазов в торцах нет; держатель крайнего узла — тел %d; держатель пары — тел %d; боковины — тел %d и %d; втулка Ø%.1f с буртиком Ø%.1f; болт М2 × %.0f"
+          % (len(kl0.solids()), kl0.bounding_box().size.X, kl0.bounding_box().size.Y, kl0.bounding_box().size.Z, len(dk.solids()), len(dp.solids()), len(bL.solids()), len(bP.solids()), 2 * mk.R_VT, 2 * mk.R_BT, mk.V3_L))
+    print("опора доски: наклонная площадка %.0f°, верхняя кромка на оси качания y %.1f, z %.2f; на боковинах площадка сходит к %.2f на y %.2f; доска от покоя до упора кнопки поворачивается на %.2f°, в худшем случае на %.2f° (от ровного — %.2f°)"
+          % (UGOL, kp.Y_OS, kp.Z0, bl.Z_BD, kp.Y_OS + (kp.Z0 - bl.Z_BD) / K_NAK, math.degrees(kp.TH_M), math.degrees(kp.TH_K), math.degrees(kp.TH_K - kp.A0)))
+    print("перемычка над окном боковины замкнута: мостик y %.1f…%.1f, z %.1f…%.1f (толщина %.1f мм, вместе с перемычкой окно — замкнутая рамка)" % (kp.Y_P, bl.OK_Y1 + Y_MOST, bl.OK_Z1, Z_MOST, Z_MOST - bl.OK_Z1))
     print("консоль с бобышкой: x %.1f…%.1f, y %.1f…%.1f, z %.1f…%.1f (бобышка до %.1f); под ней жгут проводов до 4,5; за ней фланец мотора с y −9,95 (зазор %.2f); резьбы в бобышке %.1f мм"
           % (XL0, mk.BOB_X1, YB, mk.BOB_Y, ZB, mk.NAP_ZT, mk.BOB_Z, YB + 9.95, mk.BOB_Y - YB))
     plohoe = 0; kr = kreplenie(); krB = kp.B_(kreplenie())
     for imya, d, dob in (("держатель крайнего узла", dk, (("крепление (консоль и столбики)", kr, 0.15),)), ("держатель пары", dp, (("крепление своего узла", kr, 0.15), ("крепление соседнего узла", krB, 0.15)))):
         for pz, th in pozy:
-            kl = kp.nazhat(kl0, th); v = kp.per(kl, d); ok = v < 5e-3; plohoe += not ok                # доска лежит на гребне держателя — касание по замыслу, поэтому тут только объём пересечения
-            if not ok or pz in ("в покое", "худший случай"): print("   доска (%s) — %-32s пересечение %.3f мм3%s" % (pz, imya, v, "" if ok else "   <-- ПЛОХО"))
+            kl = kp.nazhat(kl0, th)
+            for im2, b in ((imya, d), ("боковина левая", bL), ("боковина правая", bP)):                  # доска лежит на кромках площадок — касание по замыслу, поэтому тут только объём пересечения
+                v = kp.per(kl, b); ok = v < 5e-3; plohoe += not ok
+                if not ok or pz in ("в покое", "худший случай"): print("   доска (%s) — %-32s пересечение %.3f мм3%s" % (pz, im2, v, "" if ok else "   <-- ПЛОХО"))
             for im2, b, nado in dob + (("втулка", vt, 0.1), ("болт", bt, 0.1), ("корпус кнопки", kn, 0.1)):
                 v = kp.per(kl, b); r = kl.distance_to(b); ok = v < 5e-3 and r >= nado - 1e-6; plohoe += not ok
                 if not ok or pz in ("в покое", "худший случай"): print("   доска (%s) — %-32s пересечение %.3f мм3, зазор %.2f мм%s" % (pz, im2, v, r, "" if ok else "   <-- ПЛОХО (надо %.2f)" % nado))
         for im2, b in (("втулка", vt), ("корпус кнопки", kn), ("шток кнопки", sht)):
             v = kp.per(d, b); r = d.distance_to(b); ok = v < 5e-3; plohoe += not ok; print("   %s — %-16s пересечение %.3f мм3, зазор %.2f мм%s" % (imya, im2, v, r, "" if ok else "   <-- ПЛОХО"))
         v = kp.per(d, bt); print("   %s — болт: %.2f мм3 (резьба М2 в отверстии Ø1,7 — так и задумано)" % (imya, v))
+    for xc in (-21.1, 21.1):                                       # тележка у краёв хода: над боковинами и опорами
+        for pz, t in (("висит на ленте", bl.telezhka_n(xc)), ("нажата, худший случай", kp.nazhat(Pos(0, 0, -kp.ZAZ_T) * bl.telezhka_n(xc), kp.TH_K - kp.A0))):
+            for im2, b in (("боковина левая", bL), ("боковина правая", bP), ("держатель крайнего узла", dk), ("держатель пары", dp)):
+                v = kp.per(t, b); r = t.distance_to(b); ok = v < 5e-3; plohoe += not ok
+                if not ok or r < 0.3 or im2.startswith("боковина"): print("   тележка x = %+.1f (%s) — %-24s пересечение %.3f мм3, зазор %.2f мм%s" % (xc, pz, im2, v, r, "" if ok else "   <-- ПЛОХО"))
     print("ИТОГ: плохих мест %d" % plohoe)
     kl = kp.nazhat(kl0, -kp.A0)                                    # доска в покое — как в blok/klavisha.stl
-    for n, b in (("klavisha", kl), ("derzhatel_kraj", dk), ("derzhatel_para", dp), ("vtulka", vt), ("bolt", bt)): export_stl(b, os.path.join(OUT, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
+    for n, b in (("klavisha", kl), ("derzhatel_kraj", dk), ("derzhatel_para", dp), ("vtulka", vt), ("bolt", bt), ("bokovina_L", bL), ("bokovina_P", bP)): export_stl(b, os.path.join(OUT, n + ".stl"), tolerance=0.01, angular_tolerance=0.1)
     json.dump({"ZB": ZB, "YB": YB, "XL0": XL0, "XL1": XL1, "X3": mk.X3, "Z3": mk.Z3, "BOB_X0": mk.BOB_X0, "BOB_X1": mk.BOB_X1, "BOB_Y": mk.BOB_Y, "BOB_Z": mk.BOB_Z, "NAP_ZT": mk.NAP_ZT, "XY3": mk.XY3, "Z_B3": mk.Z_B3, "Y_G3": mk.Y_G3,
-               "T_BT": mk.T_BT, "R_VT": mk.R_VT, "R_BT": mk.R_BT, "V3_L": mk.V3_L}, open(os.path.join(OUT, "param.json"), "w", encoding="utf-8"), indent=1)
-    print("готово: stl_platforma/kreplenie/ (klavisha, derzhatel_kraj, derzhatel_para, vtulka, bolt)")
+               "T_BT": mk.T_BT, "R_VT": mk.R_VT, "R_BT": mk.R_BT, "V3_L": mk.V3_L, "UGOL": UGOL}, open(os.path.join(OUT, "param.json"), "w", encoding="utf-8"), indent=1)
+    print("готово: stl_platforma/kreplenie/ (klavisha, derzhatel_kraj, derzhatel_para, vtulka, bolt, bokovina_L, bokovina_P)")

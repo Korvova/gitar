@@ -57,7 +57,7 @@ def razmer(ax, a, b, txt, sm=(0, 0)):
 mx, mz, mr = S.MOT_PL; yp0, yp1 = S.Y_K_NPZ[0] + SD, S.PLAT_KOR_NPZ[0] + SD; yd0, yd1 = S.PLAT_KOR_NPZ[1] + SD, S.Y_K_NPZ[1] + SD; yb = [y_ + SD for y_ in S.KOZH_BOB[2]]; Zk = S.KOZH_Z; xv = S.KOZH_BOB[1]; K = S.KLAV
 ztel = max(m.vertices[:, 2].max() for nm, m, _ in nab if "платформа: telezhka" in nm); edet = lambda nm: any(k in nm for k in ("telezhka", "flazhok"))
 fig = plt.figure(figsize=(18, 33)); gs = fig.add_gridspec(4, 2, height_ratios=[1.0, 1.25, 1.2, 1.2]); a1 = fig.add_subplot(gs[0, :]); a2 = fig.add_subplot(gs[1, 0]); a3 = fig.add_subplot(gs[1, 1]); a4 = fig.add_subplot(gs[2, 0]); a5 = fig.add_subplot(gs[2, 1])
-a6 = fig.add_subplot(gs[3, 0]); a7 = fig.add_subplot(gs[3, 1])
+gs3 = gs[3, :].subgridspec(1, 3, width_ratios=[1.0, 1.0, 0.9]); a6 = fig.add_subplot(gs3[0, 0]); a7 = fig.add_subplot(gs3[0, 1]); a8 = fig.add_subplot(gs3[0, 2])
 # --- вдоль грифа через ось мотора: оба кожуха, между ними доски-клавиши и тележки (тележки — в сечении по оси грифа)
 sech(a1, [mx, 0, 0], [1, 0, 0], [1, 2], (yp0 - 30, 494, -31, 41), lambda nm: not edet(nm)); sech(a1, [0.0, 0, 0], [1, 0, 0], [1, 2], (yp0 - 30, 494, -31, 41), edet)
 ym = 0.5 * (S.PLAT_KR[1] + S.PLAT_FLANEC) + SD
@@ -104,7 +104,10 @@ podpis(a5, "палец давит на тележку:\nона села на д�
 xb = -8.3; sech(a6, [xb, 0, 0], [1, 0, 0], [1, 2], okn); a6.set_title("Крепление доски: вдоль грифа по болту (x = −8,3)", fontsize=14); a6.set_xlabel("вдоль грифа, мм (порожек слева)"); a6.set_ylabel("высота, мм (0 — верх плиты грифа)")
 podpis(a6, "болт М2 × 8 спереди,\nмежду ветвями ленты", (SD - 0.6, 10.6), (SD + 5.5, 14.0)); podpis(a6, "втулка с буртиком\nходит в щели язычка", (SD - 2.1, 12.6), (SD + 5.0, 20.5)); podpis(a6, "язычок доски", (SD - 4.2, 15.0), (SD - 10.5, 21.5))
 podpis(a6, "бобышка под болт —\nконсоль над жгутом проводов", (SD - 8.0, 8.0), (SD - 10.5, 26.0)); podpis(a6, "жгут проводов", (SD - 3.0, 2.8), (SD + 5.5, 6.5))
-sech(a7, [0, SD - 4.0, 0], [0, 1, 0], [0, 2], (-22.0, 8.0, 0.0, 24.0)); a7.set_title("Поперёк грифа через язычок доски (в 1 мм за её задней гранью)", fontsize=14); a7.set_xlabel("поперёк грифа, мм")
+sech(a7, [0, SD - 4.0, 0], [0, 1, 0], [0, 2], (-22.0, 8.0, 0.0, 24.0)); a7.set_title("Поперёк грифа через язычок доски", fontsize=14); a7.set_xlabel("поперёк грифа, мм")
 podpis(a7, "язычок со щелью:\nвставляется сверху", (-10.6, 14.2), (-15.5, 21.5)); podpis(a7, "левый столбик\nна консоли", (-12.9, 8.0), (-18.5, 12.0)); podpis(a7, "правый столбик\nот пола", (-1.2, 6.0), (4.0, 11.0))
 podpis(a7, "втулка на болте", (-8.3, 10.6), (-3.0, 3.0)); podpis(a7, "жгут проводов\nпроходит под консолью", (-12.0, 2.8), (-14.5, 5.8)); podpis(a7, "доска-клавиша", (0.0, 19.8), (3.0, 22.5))
+# --- опора доски на боковине (14.12, владелец: «просто один под наклоном, и у балки наклон»): разрез вдоль грифа сквозь боковину
+sech(a8, [25.2, 0, 0], [1, 0, 0], [1, 2], (SD - 8.5, SD + 5.5, 14.5, 24.5)); a8.plot([yos], [zos], "o", color="k", ms=5); a8.set_title("Опора доски на боковине (x = 25,2)", fontsize=14); a8.set_xlabel("вдоль грифа, мм (порожек слева)")
+podpis(a8, "доска лежит кромкой\nна оси качания", (yos, zos), (SD - 5.3, 23.3)); podpis(a8, "опора — одна наклонная\nплощадка, 5°", (SD - 2.5, 18.42), (SD - 4.3, 15.6)); podpis(a8, "мостик к столбу:\nперемычка замкнута", (SD + 2.9, 17.25), (SD + 2.6, 15.4)); podpis(a8, "низ доски со скосом\nк переднему краю", (SD + 0.6, 19.1), (SD + 2.3, 23.0))
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "korpus_razrezy.png"), dpi=88); plt.close(); print("картинка: img/korpus_razrezy.png")
