@@ -79,6 +79,16 @@
 **Как пересобрать сегодняшнее** — раздел «Как пересобрать» внизу: строки `cad_14`, `platforma_6`, `platforma_7`, `cad_15`, `cad_18`, `cad_9`,
 `cad_16`, `cad_17`. Платформу пересобирать не обязательно — её результат лежит в `stl_platforma/`.
 
+**На другом компьютере.** 14.12.2026 проверено на чистой копии из git: пересобрались крепление с тележкой, блок, все проверки, корпус во FreeCAD
+(`cad_4`, `cad_14`), обе сцены Blender, ролики и старые картинки (`cad_5`, `cad_6`, `cad_11`, `cad_13`); детали вышли те же, байт в байт.
+Не проверялись заново: дека из исходной сетки (`cad_1`…`cad_3`), `cad_8`, `cad_10`, `cad_12` и генератор лент `platforma_8` — их результаты лежат в git.
+Нужны Blender 5.2, FreeCAD 1.1 и Python с пакетами `numpy scipy trimesh manifold3d shapely matplotlib pillow pyvista build123d`.
+Скриптам `platforma_10` и `platforma_11` аргументом даётся корень репозитория: домашние модули (`3-0/dizajn/provodka`, `3-0/remni`) они только читают.
+Всё, что один скрипт пишет, а другой читает (`stl_*/*.stl`, `stl_*/detali.npz`, `stl_platforma/*.npz`), лежит в git; новый такой файл добавлять в git
+сразу (до проверки в git не было `stl_shema2/shema2_23.stl` и четырёх `detali.npz` — картинки и сцены корпуса из git не собирались).
+Не в git только то, что пересобирается (`.gitignore`), и домашний модуль `3-0/remni/cep_plashmya/cep_v2.py`: он нужен домашним генераторам
+`provodka`; `platforma_10` без него обходится (подставляет пустой, на диск не пишет). **Дома добавить папку `3-0/remni/cep_plashmya` в git.**
+
 **Правила, которые здесь действуют**
 
 - Владельцу отвечать по-русски, коротко и просто. Он правит картинками и набросками прямо в сцене Blender: набросок — это намерение;
@@ -924,8 +934,8 @@ python cad_11_privod_kartinki.py              # картинки img/privod_*.pn
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" cad_12_grif.py      # гриф → grif.FCStd, stl_grif/ (~10 с); после cad_4 и cad_10; размеры в cad_grif_param.py
 python cad_13_grif_kartinki.py                # картинки img/grif_*.png (схема 1, история)
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" cad_14_shema2.py    # СХЕМА 2: гриф-плита, салазки, толкатель, кожухи моторов платформы → shema2.FCStd, stl_shema2/ (~20 с); после cad_4
-python platforma_10_kreplenie.py <корень копии репозитория>      # доска с ребром, держатели, боковины с гнёздами, цельная плавающая тележка, планка, винт (читает provodka и remni из КОПИИ) → stl_platforma/kreplenie/*.stl
-python platforma_11_lyufty.py <папка nakladki> <корень копии репозитория> <папка для временных stl>   # люфты доски в блоке
+python platforma_10_kreplenie.py <корень репозитория>      # доска с ребром, держатели, боковины с гнёздами, цельная плавающая тележка, планка, винт (читает provodka и remni из КОПИИ) → stl_platforma/kreplenie/*.stl
+python platforma_11_lyufty.py <папка nakladki> <корень репозитория> <папка для временных stl>   # люфты доски в блоке
 python platforma_12_kraj_hoda.py                                    # щелчок по всему ходу тележки в платформе
 python cad_20_uzel_kartinka.py                                      # img/telezhka_planka.png: разрезы узла по оси винта тележки
 python platforma_9_klavishi.py <путь к 3-0/dizajn/provodka/blok> stl_platforma/kreplenie   # платформа с нажимными тележками и креплением досок → stl_platforma/blok_klavishi_x2.npz

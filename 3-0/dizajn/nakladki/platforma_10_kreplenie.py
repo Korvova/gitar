@@ -31,16 +31,16 @@
 #    дальше потолок ложится на планку — упор, который бережёт кнопку. Уступы под планкой — у переднего края, с косынкой 45° (печать без поддержек).
 # Крепление доски (как и раньше): язычок с щелью — по maket.klavisha(); втулка и болт — maket.vtulka(), maket.bolt(); правый столбик — от пола;
 # бобышка с левым столбиком — консоль от полки кнопки (низ 4,8: под ней жгут проводов; тыл y −9,6: за ним фланцы моторов).
-# Чужие файлы не меняются: модули provodka и remni только читаются из КОПИИ репозитория (в копии нужна заглушка 3-0/remni/cep_plashmya/cep_v2.py —
-# скрипт создаёт пустую). Числа домашнего модуля klavisha_proba, которые зависят от оси качания (Y_OS, углы A0, TH…, поворот nazhat), здесь
+# Чужие файлы не меняются: модули provodka и remni только читаются (корень репозитория или его копии — первым аргументом). Домашнего модуля
+# cep_v2 («стол 3mf», 3-0/remni/cep_plashmya) в git нет: если его нет на диске, подставляется пустой модуль в памяти — в репозиторий ничего не пишется. Числа домашнего модуля klavisha_proba, которые зависят от оси качания (Y_OS, углы A0, TH…, поворот nazhat), здесь
 # подменяются после импорта — в самом модуле ничего не тронуто.
 # Проверка здесь же. Люфты доски — platforma_11_lyufty.py; щелчок по всему ходу в платформе — platforma_12_kraj_hoda.py.
-# Вход: корень копии репозитория. Выход: stl_platforma/kreplenie/*.stl и param.json.
-# Запуск: python platforma_10_kreplenie.py <корень копии>      потом: python platforma_9_klavishi.py <provodka/blok> stl_platforma/kreplenie
-import os, sys, json, math
+# Вход: корень репозитория (или его копии). Выход: stl_platforma/kreplenie/*.stl и param.json.
+# Запуск: python platforma_10_kreplenie.py <корень репозитория>      потом: python platforma_9_klavishi.py <provodka/blok> stl_platforma/kreplenie
+import os, sys, json, math, types
 sys.dont_write_bytecode = True
 ROOT = sys.argv[1]; PRV = os.path.join(ROOT, "3-0", "dizajn", "provodka"); ZAG = os.path.join(ROOT, "3-0", "remni", "cep_plashmya")
-if not os.path.exists(os.path.join(ZAG, "cep_v2.py")): os.makedirs(ZAG, exist_ok=True); open(os.path.join(ZAG, "cep_v2.py"), "w", encoding="utf-8").write("# заглушка: сборка столов 3mf здесь не нужна\n")
+if not os.path.exists(os.path.join(ZAG, "cep_v2.py")): sys.modules["cep_v2"] = types.ModuleType("cep_v2")   # пустая замена домашнего модуля «стол 3mf»: здесь он не нужен; на диск ничего не пишется
 sys.path.insert(0, PRV)
 import klavisha_proba as kp, blok as bl, maket as mk
 from build123d import *
