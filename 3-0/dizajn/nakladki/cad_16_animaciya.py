@@ -61,9 +61,9 @@ def klyuch_povorota(o, f, a, yc, zc, dz=0.0):
 
 tel_vse = []
 for k, (u, ya, r) in enumerate(K["UZLY"]):
-    tel = deti["telezhka" + u]; s_nej = [deti[n] for n in ("lenta_flazhok_A" + u, "lenta_flazhok_B" + u, "vint_telezhki" + u)]; doska = deti["klavisha" + u]; shtok = deti["shtok" + u]; tel_vse.append(tel)
-    zn = -1.0 if r < 0 else 1.0; yos = ya - zn * K["Y_OS"]; zos = K["Z0"]                               # ось качания доски — её заднее нижнее ребро; zn — куда поворот опускает передний край
-    for o in [tel] + s_nej:                                                                           # поперёк грифа: тележка и то, что к ней привинчено (ушки ленты, винт)
+    tel = deti["telezhka" + u]; s_nej = [deti[n] for n in ("lenta_flazhok_A" + u, "lenta_flazhok_B" + u, "vint_telezhki" + u, "planka" + u, "bobyshka" + u) if n in deti]; doska = deti["klavisha" + u]; shtok = deti["shtok" + u]; tel_vse.append(tel)
+    zn = -1.0 if r < 0 else 1.0; yos = ya - zn * K["Y_OS"]; zos = K["Z_OS"]                             # ось качания доски — передний нижний угол её ребра; zn — куда поворот опускает передний край
+    for o in [tel] + s_nej:                                                                           # поперёк грифа: тележка и то, что её возит (ушки ленты, винт, планка, бобышка)
         x0 = o.location.x
         for f, n in KLYUCHI: o.location.x = x0 + S.STRUNY_X[POZY[n][k]]; o.keyframe_insert("location", index=0, frame=f)
     zp0 = K["Z_TEL"] + math.hypot(PAL_R[2] * math.cos(NAKLON), PAL_R[0] * math.sin(NAKLON))            # центр наклонённого эллипсоида, когда он касается верха тележки
@@ -72,11 +72,11 @@ for k, (u, ya, r) in enumerate(K["UZLY"]):
         f0 += k                                                                                       # пальцы нажимают по очереди, через кадр
         for df, th, sela in PROF:
             klyuch_povorota(doska, f0 + df, zn * th, yos, zos)                                         # доска: передний край вниз
-            for o in [tel] + s_nej: klyuch_povorota(o, f0 + df, zn * (th - K["A0"]) * sela, yos, zos, K["ZAZ_T"] * sela)   # тележка садится на доску и наклоняется с ней
+            klyuch_povorota(tel, f0 + df, zn * th, yos, zos)                                           # тележка лежит на доске и качается вместе с ней; планка, винт и концы ленты стоят
             shtok.location.y = zn * K["PLECHO"] * th; shtok.keyframe_insert("location", index=1, frame=f0 + df)            # палка доски вдавливает шток
         for df, dz in PALEC: pal.location.z = zp0 + dz; pal.keyframe_insert("location", index=2, frame=f0 + df)
 print("анимация: едут %d объектов, тележек %d, нажатий на каждую %d; ход %.1f мм, шестерня на %.1f оборота; при щелчке тележка у оси ленты опускается на %.2f мм, доска поворачивается на %.2f°"
-      % (len(edut), len(tel_vse), len(NAZH), S.HOD, S.HOD / S.RD / 6.2832, K["ZAZ_T"] + (0.0 - K["Y_OS"]) * (K["TH"] - K["A0"]), math.degrees(K["TH"])))
+      % (len(edut), len(tel_vse), len(NAZH), S.HOD, S.HOD / S.RD / 6.2832, (0.0 - K["Y_OS"]) * K["TH"], math.degrees(K["TH"])))
 # ---------------------------------------------------------------- итоговые цвета: на виду только тележки (бронза, как «бутылка» деки), кожухи — как бока деки
 def mat(nm, c, met=0.0, sher=0.5):
     m = bpy.data.materials.new(nm); m.diffuse_color = (c[0], c[1], c[2], 1.0); m.metallic = met; m.roughness = sher; return m

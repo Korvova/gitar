@@ -13,7 +13,9 @@
 # берутся оттуда (доска с язычком и щелью, держатели с бобышкой и столбиками-направляющими), на каждый узел добавляются втулка и болт М2 × 8.
 # ОПОРЫ ДОСКИ (14.12, владелец: «максимально просто, чтобы балку просто сверху положил… без всяких корявых выступов; просто один под наклоном»):
 # из той же папки берутся и боковины — с наклонными площадками вместо шипов, упоров и гребней; у доски нет пазов в торцах.
-# НЕ перенесено: ролик со ступенькой и шейка звёздочки Ø6,8 (правки после печати макета, provodka/maket.py).
+# ТЕЛЕЖКА (14.12, владелец: «возможно, ты найдёшь какой-то прям правильный вариант сборной тележки, которая будет щёлкать везде, причём хорошо»):
+# из той же папки берётся плавающая тележка с ровным верхом, планка на бобышке ушка ленты, надставка бобышки и винт М2 × 6. Лента при нажатии
+# стоит на месте, поэтому ролик со ступенькой и шейка звёздочки из макета (provodka/maket.py) не нужны и не перенесены.
 # В конце — проверка сеток: детали блока против всей платформы (объём пересечения).
 # Вход: путь к папке provodka/blok (по умолчанию ../provodka/blok рядом с этой папкой) и, если нужно крепление, путь к stl_platforma/kreplenie.
 # Выход: stl_platforma/blok_klavishi_x2.npz.      Запуск: python platforma_9_klavishi.py [<путь к provodka/blok> [<путь к kreplenie>]]
@@ -43,9 +45,15 @@ CV = {"klavisha": (0.05, 0.42, 0.16), "telezhka": (0.55, 0.42, 0.24), "vint": (0
       "bokovina_L": (0.42, 0.45, 0.52), "bokovina_P": (0.42, 0.45, 0.52), "zhgut": (0.85, 0.08, 0.08), "provod": (1.0, 0.55, 0.0)}
 STL = {k: trimesh.load(os.path.join(B, k + ".stl")) for k in ("klavisha", "telezhka", "vint", "knopka", "shtok", "derzhatel_kraj", "derzhatel_para", "bokovina_L", "bokovina_P")}
 if KR:                                                                                                  # доска и держатели с креплением, втулка и болт
-    for k in ("klavisha", "derzhatel_kraj", "derzhatel_para", "vtulka", "bolt", "bokovina_L", "bokovina_P"):   # боковины — с наклонными площадками под доски, без шипов и упоров
+    for k in ("klavisha", "derzhatel_kraj", "derzhatel_para", "vtulka", "bolt", "bokovina_L", "bokovina_P", "telezhka", "vint", "planka", "bobyshka"):   # боковины — с гнёздами под ребро доски; тележка плавающая, с планкой
         if os.path.exists(os.path.join(KR, k + ".stl")): STL[k] = trimesh.load(os.path.join(KR, k + ".stl"))
-    CV["vtulka"] = (0.90, 0.85, 0.30); CV["bolt"] = (0.75, 0.76, 0.80)
+    CV["vtulka"] = (0.90, 0.85, 0.30); CV["bolt"] = (0.75, 0.76, 0.80); CV["planka"] = (0.80, 0.70, 0.45)
+    CV["bobyshka"] = tuple(float(c) for c in Z["cveta"][[str(x) for x in Z["imena"]].index("lenta_flazhok_B1")][:3])
+    PK = json.load(open(os.path.join(KR, "param.json"), encoding="utf-8"))
+    for k in ("Y_OS", "A0", "TH"): P[k] = PK.get(k, P[k])
+    P["Z_OS"] = PK.get("Z_OS", P["Z0"]); P["PLECHO"] = PK.get("PLECHO", 5.4)
+    sys.path.insert(0, H); import cad_shema2_param as SP2                                               # числа качания в cad_shema2_param.KLAV должны совпадать с узлом: по ним идут анимация и проверки
+    for k in ("Y_OS", "Z_OS", "PLECHO", "A0", "TH"): assert abs(SP2.KLAV[k] - P[k]) < 1e-6, "cad_shema2_param.KLAV[%s] = %s, а в узле %s" % (k, SP2.KLAV[k], P[k])
 
 
 def na_mesto(v, ya, r):
@@ -65,7 +73,8 @@ for u, ya, r in P["UZLY"]:
     kol = "blok2_zerkalnyj" if u.endswith("_zerk") else "blok1"
     for k, nm in (("klavisha", "klavisha" + u), ("telezhka", "telezhka" + u), ("vint", "vint_telezhki" + u), ("knopka", "knopka" + u), ("shtok", "shtok" + u)): dob(nm, na_mesto(STL[k].vertices, ya, r), STL[k].faces, CV[k], kol)
     if KR:
-        for k, nm in (("vtulka", "vtulka" + u), ("bolt", "bolt_doski" + u)): dob(nm, na_mesto(STL[k].vertices, ya, r), STL[k].faces, CV[k], kol)
+        for k, nm in (("vtulka", "vtulka" + u), ("bolt", "bolt_doski" + u), ("planka", "planka" + u), ("bobyshka", "bobyshka" + u)):
+            if k in STL: dob(nm, na_mesto(STL[k].vertices, ya, r), STL[k].faces, CV[k], kol)
     if u in ("1", "1_zerk"): dob("derzhatel_kraj" + u, na_mesto(STL["derzhatel_kraj"].vertices, ya, r), STL["derzhatel_kraj"].faces, CV["derzhatel_kraj"], kol)
     if u == "2_zerk": dob("derzhatel_para", na_mesto(STL["derzhatel_para"].vertices, ya, r), STL["derzhatel_para"].faces, CV["derzhatel_para"], "blok_klavishi")
     for s in (-1, 1):                                                                                   # провода кнопки: от ножек вниз за стенкой и по полу к ближнему жгуту
@@ -80,14 +89,14 @@ np.savez_compressed(os.path.join(H, "stl_platforma", "blok_klavishi_x2.npz"), **
 allv = np.vstack(vs); tel = [vs[i] for i, nm in enumerate(imena) if nm.startswith("telezhka")]
 print("убрано %d деталей (%s…); добавлено из блока %d; всего %d" % (len(ubrano), ", ".join(ubrano[:5]), len(imena) - (len(Z["imena"]) - len(ubrano)), len(imena)))
 print("габарит: x %.2f…%.2f, y %.2f…%.2f, z %.2f…%.2f; верх тележек %.2f (от низа плиты грифа %.2f); доски-клавиши: верх %.2f, ось качания y %+.1f от оси ленты, z %.2f"
-      % (allv[:, 0].min(), allv[:, 0].max(), allv[:, 1].min(), allv[:, 1].max(), allv[:, 2].min(), allv[:, 2].max(), max(t[:, 2].max() for t in tel), max(t[:, 2].max() for t in tel) + 2.0, P["Z1"], P["Y_OS"], P["Z0"]))
-print("нажатие: в покое доска повёрнута передним краем вверх на %.2f°, до щелчка ещё %.2f°, до упора кнопки %.2f°; ход штока 0,25 / 0,35 мм" % (np.degrees(P["A0"]), np.degrees(P["TH"]), np.degrees(0.35 / 5.4)))
+      % (allv[:, 0].min(), allv[:, 0].max(), allv[:, 1].min(), allv[:, 1].max(), allv[:, 2].min(), allv[:, 2].max(), max(t[:, 2].max() for t in tel), max(t[:, 2].max() for t in tel) + 2.0, P["Z1"], P["Y_OS"], P.get("Z_OS", P["Z0"])))
+print("нажатие: в покое доска повёрнута передним краем вверх на %.2f°, до щелчка ещё %.2f°, до упора кнопки %.2f°; ход штока 0,25 / 0,35 мм" % (np.degrees(P["A0"]), np.degrees(P["TH"]), np.degrees(0.35 / P.get("PLECHO", 5.4))))
 # ---------------------------------------------------------------- проверка сеток: детали блока против всей платформы
 def mf(v, f): return m3.Manifold(m3.Mesh(vert_properties=np.asarray(v, np.float32), tri_verts=np.asarray(f, np.uint32)))
 
 
-BLOK = ("klavisha", "telezhka", "vint_telezhki", "knopka", "shtok", "derzhatel", "bokovina", "vtulka", "bolt_doski", "zhgut", "provod")
-ZAD = (("bolt_doski", "derzhatel"), ("vint_telezhki", "lenta_flazhok"), ("vint_telezhki", "telezhka"), ("provod", "zhgut"), ("provod", "provod"), ("knopka", "derzhatel"), ("provod", "knopka"))   # задумано: резьба, ножки в стенке, провода в жгуте
+BLOK = ("klavisha", "telezhka", "vint_telezhki", "knopka", "shtok", "derzhatel", "bokovina", "vtulka", "bolt_doski", "zhgut", "provod", "planka", "bobyshka")
+ZAD = (("bolt_doski", "derzhatel"), ("vint_telezhki", "lenta_flazhok"), ("vint_telezhki", "bobyshka"), ("provod", "zhgut"), ("provod", "provod"), ("knopka", "derzhatel"), ("provod", "knopka"))   # задумано: резьба, ножки в стенке, провода в жгуте
 mfs = [mf(vs[i], fs[i]) for i in range(len(imena))]; bb = [(vs[i].min(0), vs[i].max(0)) for i in range(len(imena))]; ploh = []
 for i, a in enumerate(imena):
     if not a.startswith(BLOK): continue
