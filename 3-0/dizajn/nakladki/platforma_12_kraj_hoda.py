@@ -6,7 +6,7 @@
 # ЧТО БЫЛО (этот же расчёт, заход 17): тележка, привинченная к концам ленты (вариант А из provodka/blok.py), у краёв хода упиралась — конец ленты
 # лежит на ролике (x ≤ −18) и на звёздочке (x ≥ +17) и вниз не идёт: из нужных у винта 0,34 мм проходило 0,01. Мешал не корпус тележки.
 # ЧТО ТЕПЕРЬ: тележка плавающая (platforma_10_kreplenie.py) — лежит на доске и качается вместе с ней; планка на винте, бобышка и концы ленты при
-# нажатии стоят на месте. Скрипт ставит тележку первого узла в ряд положений по ходу, в покое и нажатую (щелчок, упор кнопки, худший случай),
+# нажатии стоят на месте. Скрипт ставит тележку первого узла в ряд положений по ходу, в покое и нажатую (щелчок, упор кнопки, щелчок короткой кнопки),
 # и смотрит, не врезается ли она во что-нибудь в платформе stl_platforma/<PLAT_ISH>; то же — для планки, бобышки и винта, которые едут с ней.
 # Запуск: python platforma_12_kraj_hoda.py
 import os, sys, math, numpy as np, manifold3d as m3
@@ -15,12 +15,12 @@ import cad_shema2_param as SP2
 K = SP2.KLAV; Z = np.load(os.path.join(H, "stl_platforma", SP2.PLAT_ISH), allow_pickle=True); IM = [str(s) for s in Z["imena"]]
 def mf(v, f): return m3.Manifold(m3.Mesh(vert_properties=np.asarray(v, np.float32), tri_verts=np.asarray(f, np.uint32)))
 M = {n: mf(Z["v%d" % i], Z["f%d" % i]) for i, n in enumerate(IM)}
-TEL = "telezhka1"; EDUT = ("planka1", "bobyshka1", "vint_telezhki1", "lenta_flazhok_A1", "lenta_flazhok_B1")   # едут вбок вместе с тележкой, при нажатии стоят
+TEL = "telezhka1"; EDUT = tuple(n for n in ("planka1", "bobyshka1", "vint_telezhki1", "lenta_flazhok_A1", "lenta_flazhok_B1") if n in IM)   # едут вбок вместе с тележкой, при нажатии стоят
 ST = [n for n in IM if n != TEL and n not in EDUT and n not in ("klavisha1", "lenta1") and not n.startswith(("provod", "zhgut"))]   # лента гибкая; доска ставится в позу отдельно
 BB = {n: M[n].bounding_box() for n in ST}
 C = (0.0, K["Y_OS"], K["Z_OS"])
 def pov(m, grad): return m.translate([-C[0], -C[1], -C[2]]).rotate([grad, 0, 0]).translate(list(C))     # +grad — передний край вверх
-POZY = (("в покое", 0.0), ("щелчок", K["TH"]), ("упор кнопки", K["TH_M"]), ("худший случай (кнопка короче на 0,3 мм)", (0.35 + 0.2 + 0.1) / K["PLECHO"]))   # поворот от покоя, рад
+POZY = (("в покое", 0.0), ("щелчок", K["TH"]), ("упор кнопки", K["TH_M"]), ("щелчок кнопки, которая на 0,3 мм короче", (0.25 + 0.3) / K["PLECHO"]))   # поворот от покоя, рад; дальше потолок кармана тележки ложится на планку (упор)
 XS = (-21.1, -20.2, -19.0, -18.0, -17.0, -16.0, -15.0, -12.0, -6.0, 0.0, 6.0, 12.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.2, 21.1)
 
 
@@ -56,4 +56,11 @@ if __name__ == "__main__":
             r = s_nepodvizhnym(M[n].translate([xc, 0, 0]), krome=("rolik", "zvezdochka") if n.startswith("lenta_flazhok") else ())   # концы ленты на ролике и звёздочке лежат — это не врезание
             if r: ploho += 1; zam.append("x = %+.1f: %s в %s" % (xc, n, "; ".join("%s %.2f мм3" % qv for qv in r[:2])))
     print("  %-42s %s" % ("планка, бобышка, винт, концы ленты:", "свободно по всему ходу" if not zam else "ВРЕЗАЕТСЯ — " + " | ".join(zam[:6])))
+    T2 = "telezhka2"; C2 = (0.0, 14.0 - K["Y_OS"], K["Z_OS"])                                              # соседняя тележка стоит зеркально: перёд к переду первой
+    def pov2(m, grad): return m.translate([-C2[0], -C2[1], -C2[2]]).rotate([grad, 0, 0]).translate(list(C2))
+    zam = []
+    for pz, th in POZY[1:] + (("обе на упоре (потолок кармана лёг на планку)", (0.25 + 0.3 + 0.05) / K["PLECHO"]),):   # две соседние тележки на одной струне нажаты разом
+        v = (pov(M[TEL], -math.degrees(th)) ^ pov2(M[T2], math.degrees(th))).volume()
+        if v > 0.01: ploho += 1; zam.append("%s: %.2f мм3" % (pz, v))
+    print("  %-42s %s" % ("две соседние тележки нажаты разом:", "не задевают друг друга" if not zam else "ЗАДЕВАЮТ — " + " | ".join(zam)))
     print("ИТОГ: %s" % ("щелчок проходит по всему ходу, пересечений нет" if not ploho else "есть замечания: %d" % ploho))
