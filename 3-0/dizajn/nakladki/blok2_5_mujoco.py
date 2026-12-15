@@ -23,7 +23,7 @@ def profil(R, y_per):
 def kuski_doski():
     X, XK, ys, yk = P["X_PLECH"], P["X_KON"], Y0 + P["R_BAL"], Y0 + P["R_KON"]; zp = P["Z_PALKI"]
     ch = [prizma([(-5.0, 20.55), (-4.2, 20.55), (-4.2, 21.15), (-4.8, 21.15), (-5.0, 20.95)], -X, X), prizma([(-4.2, 18.65), (ys, 18.65), (2.3, 19.55), (2.3, 20.85), (2.0, 21.15), (-4.2, 21.15)], -X, X),
-          prizma(profil(P["R_BAL"], ys), -X, X), prizma(profil(P["R_KON"], yk), -X, -XK), prizma(profil(P["R_KON"], yk), XK, X), prizma([(-4.3, zp), (-3.1, zp), (-3.1, 17.5), (-5.0, 17.5), (-5.0, zp + 0.7)], -8.5, -2.2)]
+          prizma(profil(P["R_BAL"], ys), -X, X), prizma(profil(P["R_KON"], yk), -X, -XK), prizma(profil(P["R_KON"], yk), XK, X), prizma([(-4.3, zp), (-3.1, zp), (-3.1, 17.5), (-5.0, 17.5), (-5.0, zp + 0.7)], P["PAL_X0"], P["PAL_X1"])]
     k = [u.pov(m3.Manifold.hull(c), math.degrees(A0)) for c in ch]; ob = m3.Manifold.batch_boolean(k, m3.OpType.Add)
     return k, "доска: кусков %d; лишнего %.2f, не хватает %.2f мм3 из %.0f (лишнее — мелкие фаски; не хватает — кончики, они заданы отдельно)" % (len(k), (ob - M["doska1"]).volume(), (M["doska1"] - ob).volume(), M["doska1"].volume())
 def vyp(m, tol=3e-4, glub=0):
@@ -119,6 +119,12 @@ def hod(S, f_pal, yf=0.3, v=60.0):
             q, nk, pv = S.tel(); zap.append((x, F, q[0] - x, math.degrees(pv), float(S.d.qpos[S.q["kn"]])))
     return np.array(zap)
 
+def lozhnyj(h):
+    """сколько миллисекунд подряд шток за порогом щелчка: 1–2 мс — дребезг, прошивка его отсеивает; дольше — ложный щелчок"""
+    dl = mx = 0
+    for q in h >= KN_HOD: dl = dl + 1 if q else 0; mx = max(mx, dl)
+    return "" if mx == 0 else (" (за порогом щелчка %d мс — дребезг)" % mx if mx <= 3 else " — ЩЁЛКНУЛА САМА на %d мс" % mx)
+
 def progib():
     """Прогиб доски под пальцем: балка на двух опорах (середины щёчек, 50,5 мм), сила посередине; сечение — плита с балкой, PLA 2700 МПа"""
     d = M["doska1"].transform([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]]).slice(14.0); pol = [np.asarray(q) for q in d.to_polygons()]; S = Sz = Szz = 0.0
@@ -151,7 +157,7 @@ if __name__ == "__main__":
         print("   %s — %s" % (nm, "; ".join(r)), flush=True)
     print("\n=== 3. КАЧУ ТЕЛЕЖКУ ЛЕНТОЙ по всему ходу (±21,1 мм, 60 мм/с)")
     for nm, f_pal in (("без пальца", None), ("палец лежит с силой 0,5 Н", 0.5), ("палец лежит с силой 1,2 Н", 1.2)):
-        z = hod(S, f_pal); print("   %-28s сила на ленте до %.2f Н (в среднем %.2f); отстаёт от ленты до %.2f мм; перекос в плане до %.1f°; шток до %.3f мм%s" % (nm + ":", np.abs(z[:, 1]).max(), np.abs(z[:, 1]).mean(), np.abs(z[:, 2]).max(), np.abs(z[:, 3]).max(), z[:, 4].max(), " — ЩЁЛКНУЛА САМА" if z[:, 4].max() >= KN_HOD else ""), flush=True)
+        z = hod(S, f_pal); print("   %-28s сила на ленте до %.2f Н (в среднем %.2f); отстаёт от ленты до %.2f мм; перекос в плане до %.1f°; шток до %.3f мм%s" % (nm + ":", np.abs(z[:, 1]).max(), np.abs(z[:, 1]).mean(), np.abs(z[:, 2]).max(), np.abs(z[:, 3]).max(), z[:, 4].max(), lozhnyj(z[:, 4])), flush=True)
         if f_pal == 1.2: HOD = z
     print("   (%.0f с)" % (time.time() - t0))
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt

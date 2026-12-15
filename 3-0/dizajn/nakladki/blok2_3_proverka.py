@@ -18,7 +18,7 @@ plohoe = 0
 
 print("=== 1. ВРЕЗАНИЯ В СОБРАННОМ БЛОКЕ (покой): пары с пересечением больше 0,02 мм3")
 ZADUMANO = (("vint", ""), ("", "vint"), ("doska", "shtok"), ("stolbik", "osnovanie"), ("lenta", "zvezdochka"), ("lenta", "venec"), ("lenta", "rolik"), ("lenta", "ushko"), ("ushko", "ushko"), ("shtyk", "zvezdochka"), ("val_B", "venec"),
-            ("knopka", "osnovanie"), ("motor", ""), ("perehodnik", ""), ("salazki", "osnovanie"), ("lenta", "shtyk"), ("lenta", "val_B"))
+            ("knopka", "osnovanie"), ("motor", ""), ("perehodnik", ""), ("salazki", "osnovanie"), ("lenta", "shtyk"), ("lenta", "val_B"), ("lenta", "vtulka"))
 for i, a in enumerate(IM):
     for b in IM[i + 1:]:
         if np.any(G[a][0] > G[b][1]) or np.any(G[b][0] > G[a][1]): continue
@@ -77,14 +77,14 @@ def hod(dv, fixed, d, tmax=3.0):
         t += 0.01
     return tmax
 for u in UZ:
-    fixed = [M[n] for n in IM if n.startswith(("bokovina", "osnovanie", "stolbik", "val_B", "shtyk", "rolik", "zvezd", "venec"))]; zn = 1 if UZ[u][1] < 0 else -1
+    fixed = [M[n] for n in IM if n.startswith(("bokovina", "osnovanie", "stolbik", "val_B", "shtyk", "rolik", "zvezd", "venec", "vtulka"))]; zn = 1 if UZ[u][1] < 0 else -1
     d = M["doska" + u]; print("   доска %s: вверх %.2f мм; вниз %.2f; назад %.2f; вперёд %.2f; вбок %.2f и %.2f" % ((u,) + tuple(hod(d, fixed, v) for v in ((0, 0, 1), (0, 0, -1), (0, -zn, 0), (0, zn, 0), (1, 0, 0), (-1, 0, 0)))))
     print("   доска %s без боковин лежит на опорах основания на %.2f мм ниже рабочего места; фаски кончика и дырки ловят до 0,5 мм" % (u, hod(d, [M["osnovanie"]], (0, 0, -1))))
 
 print("\n=== 4. ПУТЬ СБОРКИ: деталь вынимается по прямой, кто мешает (сборка — то же движение назад)")
 def put(dvig, d, L, krome=(), nazv=""):
     d = np.asarray(d, float); Pm = m3.Manifold.compose([M[n] for n in dvig]) if len(dvig) > 1 else M[dvig[0]]; res = {}; baza = {q: per(Pm, M[q]) for q in IM if q not in dvig and q not in krome}
-    for s in np.concatenate([np.arange(0.05, 2.0, 0.05), np.arange(2.0, L + 0.01, 0.25)]):
+    for s in np.concatenate([np.arange(0.05, min(L, 2.0) + 0.001, 0.05), np.arange(2.25, L + 0.01, 0.25)]):
         T = Pm.translate(list(d * s))
         for q in baza:
             if q in res: continue
@@ -113,12 +113,13 @@ for u in UZ:
     otchet("тележка %s с доски вверх (рядом только доска)" % u, put(["telezhka" + u], (0, 0, 1), 3.0, krome=tuple(n for n in IM if n != "doska" + u)), zhdem=("doska",))
     otchet("тележка %s с доски вбок, с торца, мимо кончика балки (рядом только доска)" % u, put(["telezhka" + u], (1, 0, 0), 30.0, krome=tuple(n for n in IM if n != "doska" + u)))
     otchet("винт тележки %s вверх" % u, put(["vint_tel" + u], (0, 0, 1), 12.0, krome=("ushko_A" + u, "ushko_B" + u, "planka" + u)))
-otchet("мотор Б с валом назад, к порожку (венец 2 и винт сняты; досок и боковин ещё нет)", put(["val_B", "motor_B", "perehodnik_B", "vint_motora_B", "salazki_B"], (0, -1, 0), 30.0, krome=("venec2", "vint_venca2", "vinty_salazok") + GIB + POZZHE))
+otchet("мотор Б с платформой и валом назад, к порожку (венец 2, втулка и винт сняты; досок и боковин ещё нет)", put(["val_B", "platforma_B", "vint_vala", "motor_B", "perehodnik_B", "vint_motora_B", "salazki_B"], (0, -1, 0), 30.0, krome=("venec2", "vint_venca2", "vtulka_B", "vinty_salazok") + GIB + POZZHE))
 otchet("мотор А со штыком назад (венец 1 и винт сняты; досок и боковин ещё нет)", put(["shtyk_platforma_A", "motor_A", "perehodnik_A", "vint_motora_A", "salazki_A"], (0, -1, 0), 12.0, krome=("zvezdochka1", "vint_zvezdochki1", "vinty_salazok") + GIB + POZZHE))
-otchet("венец 2 с вала вперёд (винт снят; досок и боковин ещё нет)", put(["venec2"], (0, 1, 0), 8.0, krome=("vint_venca2",) + GIB + POZZHE))
+otchet("венец 2 со втулкой с вала вперёд (винт снят; досок и боковин ещё нет)", put(["venec2", "vtulka_B"], (0, 1, 0), 8.0, krome=("vint_venca2",) + GIB + POZZHE))
+otchet("вал из платформы Б вперёд (на столе, винт вала снят)", put(["val_B"], (0, 1, 0), 6.0, krome=tuple(n for n in IM if n != "platforma_B")))
 otchet("венец 1 со штыка вперёд (винт снят; досок и боковин ещё нет)", put(["zvezdochka1"], (0, 1, 0), 5.0, krome=("vint_zvezdochki1",) + GIB + POZZHE))
-for n in ("stolbik_zad1", "stolbik_per1", "stolbik_zad2", "stolbik_per2"):
-    otchet("%s вверх (вал Б, ролики, боковины, доски сняты)" % n, put([n], (0, 0, 1), 6.0, krome=tuple(q for q in IM if q.startswith(("val_B", "rolik", "bokovina", "vinty", "doska", "telezhka", "planka", "vint_tel", "ushko", "venec", "zvezd", "shtyk"))) + GIB))
+for u in UZ:
+    otchet("задний столбик %s вместе с роликом вверх, мимо переднего (вал Б, ленты, боковины, доски сняты)" % u, put(["stolbik_zad" + u, "rolik" + u], (0, 0, 1), 12.0, krome=tuple(q for q in IM if q.startswith(("val_B", "vtulka", "bokovina", "vint", "doska", "telezhka", "planka", "ushko", "venec", "zvezd", "shtyk"))) + GIB))
 def otvertka(n, d, L=60.0, D=3.2, krome=()):
     d = np.asarray(d, float); lo, hi = G[n]; c = (lo + hi) / 2; k = int(np.argmax(np.abs(d))); t0 = (hi[k] if d[k] > 0 else lo[k]) + 0.3 * d[k]; cyl = m3.Manifold.cylinder(L, D / 2, D / 2, 32)
     if k == 1: cyl = cyl.rotate([-90.0 if d[1] > 0 else 90.0, 0, 0])
@@ -142,7 +143,7 @@ for bk, sx in (("L", -1), ("P", 1)):
 print("\n=== 5. ПЕЧАТЬ БЕЗ ПОДДЕРЖЕК: в задуманном положении грани круче 46° к вертикали, не на столе; участки уже 1,5 мм перекрываются мостиком")
 import networkx as nx
 a0 = P["A0"]; PECH = (("osnovanie", (0, 0, -1), "полом на стол"), ("doska1", (0, -math.sin(a0), math.cos(a0)), "лицом вниз"), ("telezhka1", (0, -math.cos(a0), -math.sin(a0)), "на задней грани"), ("planka1", (0, 0, -1), "плашмя"),
-            ("bokovina_L", (1, 0, 0), "внутрен. стороной"), ("bokovina_P", (-1, 0, 0), "внутрен. стороной"), ("val_B", (0, -1, 0), "платформой на стол"), ("venec2", (0, 1, 0), "ступицей на стол"), ("stolbik_per1", (0, -1, 0), "лёжа"), ("stolbik_per2", (0, 1, 0), "лёжа"),
+            ("bokovina_L", (1, 0, 0), "внутрен. стороной"), ("bokovina_P", (-1, 0, 0), "внутрен. стороной"), ("platforma_B", (0, -1, 0), "диском на стол"), ("val_B", (0, 0, -1), "лёжа, лыской вниз"), ("vtulka_B", (0, 1, 0), "стенкой на стол"), ("venec2", (0, -1, 0), "зубьями на стол"), ("shtyk_platforma_A", (0, -1, 0), "диском на стол"),
             ("stolbik_zad1", (0, -1, 0), "трубкой вверх"), ("stolbik_zad2", (0, 1, 0), "трубкой вверх"))
 for imya, vniz, kak in PECH:
     me = M[imya].to_mesh(); t = trimesh.Trimesh(np.asarray(me.vert_properties)[:, :3].astype(float), np.asarray(me.tri_verts), process=False); d = np.array(vniz, float); d /= np.linalg.norm(d); h = t.vertices @ d; stol = h.max(); k = t.face_normals @ d

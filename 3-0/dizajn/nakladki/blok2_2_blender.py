@@ -3,7 +3,7 @@
 # с конца (глаз в Outliner), видно, что ставится на каждом шаге. Единицы — миллиметры.
 # Камеры: «Камера: блок», «Камера: сверху», «Камера: кончик доски в щёчке», «Камера: как ставится доска», «Камера: тележка и планка», «Камера: привод».
 # Картинки: img/blok2_obshij.png, blok2_sverhu.png, blok2_konchik.png (кончик доски в щёчке), blok2_raznesyon.png (боковины отодвинуты),
-# blok2_telezhka.png, blok2_privod.png и восемь кадров шагов сборки img/blok2_shag_N.png.
+# blok2_telezhka.png, blok2_privod.png, blok2_val.png (привод второй дорожки по частям) и восемь кадров шагов сборки img/blok2_shag_N.png.
 # Существующую сцену не перезаписывает: к имени добавляется номер.
 # Запуск:  blender -b --factory-startup -P blok2_2_blender.py -- <эта папка>
 import bpy, os, sys
@@ -60,6 +60,17 @@ kadr(kam_r, "blok2_raznesyon.png")
 for o in sdvig: o.location = (0.0, 0.0, 0.0)
 kadr(kam_t, "blok2_telezhka.png", skryt=("[2] Доска", "[2] Тележка", "[2] Планка", "[2] Винт тележки", "[2] Лента", "[2] Ушко"))
 kadr(kam_p, "blok2_privod.png", tolko=KOL[:5])
+# привод второй дорожки по частям вдоль вала: мотор с переходником, винт вала, платформа, вал, втулка-барабан, венец, винт
+chasti = {"Мотор Б": 0.0, "Переходник мотора Б": 0.0, "Винт вала": 3.5, "Платформа мотора Б": 12.0, "Вал мотора Б": 21.0, "[2] Втулка-барабан": 27.0, "[2] Венец": 32.0, "[2] Винт венца": 41.0}; vid = []
+for o in bpy.data.objects:
+    if o.type != 'MESH': continue
+    d = [v for k, v in chasti.items() if o.name.startswith(k)]
+    if d: o.location = (0.0, d[0], 0.0); vid.append(o)
+    else: o.hide_render = True
+kam_w = kamera("Камера: вал мотора Б", (-110.0, 95.0, 75.0), (-20.2, 9.0, 12.5), 84.0); kadr(kam_w, "blok2_val.png")
+for o in bpy.data.objects: o.hide_render = False
+for o in vid: o.location = (0.0, 0.0, 0.0)
+bpy.data.objects.remove(kam_w, do_unlink=True)
 r.resolution_x, r.resolution_y = 1000, 640
 for i in range(len(KOL)): kadr(kam, "blok2_shag_%d.png" % (i + 1), tolko=KOL[:i + 1])
 r.resolution_x, r.resolution_y = 1600, 900; sc.camera = kam; bpy.ops.object.select_all(action='DESELECT')
