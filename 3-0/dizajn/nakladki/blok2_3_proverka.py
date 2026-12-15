@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ПРОВЕРКА БЛОКА НА ДВЕ ТЕЛЕЖКИ (blok2_1_detali.py): врезания деталей, ход досок и тележек, зазоры, люфты доски на болтах, путь сборки, печать.
+# ПРОВЕРКА БЛОКА НА ДВЕ ТЕЛЕЖКИ (blok2_1_detali.py): врезания деталей, ход досок и тележек, зазоры, люфты доски в дырках щёчек, путь сборки, печать.
 # Вход: stl_blok2/blok2.npz, stl_blok2/param.json (ось качания и углы). Выход: текст.   Запуск: python blok2_3_proverka.py
 import os, sys, json, math, numpy as np, manifold3d as m3, trimesh
 H = os.path.dirname(os.path.abspath(__file__)); Z = np.load(os.path.join(H, "stl_blok2", "blok2.npz"), allow_pickle=True); IM = [str(x) for x in Z["imena"]]; NZ = {n: str(z) for n, z in zip(IM, Z["nazv"])}
@@ -14,11 +14,10 @@ def nazhat(m, u, th):
     """повернуть вокруг оси качания доски узла u на th рад: плюс — передним краем вниз"""
     c = os_uzla(u); zn = -1.0 if UZ[u][1] < 0 else 1.0; return m.translate([-c[0], -c[1], -c[2]]).rotate([zn * math.degrees(th), 0, 0]).translate(list(c))
 def per(a, b): return (a ^ b).volume()
-def s_doskoj(u): return tuple(n for n in IM if n.startswith("bolt" + u))             # болты качаются вместе с доской
 plohoe = 0
 
 print("=== 1. ВРЕЗАНИЯ В СОБРАННОМ БЛОКЕ (покой): пары с пересечением больше 0,02 мм3")
-ZADUMANO = (("vint", ""), ("", "vint"), ("doska", "shtok"), ("doska", "bolt"), ("stolbik", "osnovanie"), ("lenta", "zvezdochka"), ("lenta", "venec"), ("lenta", "rolik"), ("lenta", "ushko"), ("ushko", "ushko"), ("shtyk", "zvezdochka"), ("val_B", "venec"),
+ZADUMANO = (("vint", ""), ("", "vint"), ("doska", "shtok"), ("stolbik", "osnovanie"), ("lenta", "zvezdochka"), ("lenta", "venec"), ("lenta", "rolik"), ("lenta", "ushko"), ("ushko", "ushko"), ("shtyk", "zvezdochka"), ("val_B", "venec"),
             ("knopka", "osnovanie"), ("motor", ""), ("perehodnik", ""), ("salazki", "osnovanie"), ("lenta", "shtyk"), ("lenta", "val_B"))
 for i, a in enumerate(IM):
     for b in IM[i + 1:]:
@@ -35,7 +34,7 @@ for n in IM:
     if m.volume() < 1e-6: continue
     lo, hi = gab(m); w = max(-lo[0], hi[0])
     if w > 26.0 + 1e-3: plohoe += 1; print("   %-18s выступает на %.2f мм   <-- ПЛОХО" % (n, w - 26.0))
-    elif n.startswith(("bolt", "vinty_bok")): print("   %-18s утоплены: до грани %.2f мм" % (n, 26.0 - w))
+    elif n.startswith(("doska", "vinty_bok")): print("   %-18s до грани грифа %.2f мм" % (n, 26.0 - w))
 print("   остальное — в пределах 52 мм")
 
 print("\n=== 2. ХОД: доска с тележкой в покое, на щелчке, на упоре кнопки и в худшем случае; тележка у обоих краёв хода и посередине")
@@ -43,7 +42,7 @@ print("   ось качания y %.2f, z %.2f; плечо до кнопки %.2
       % (P["Y_OS"], P["Z_OS"], P["PLECHO"], (P["TY0"] + P["TY1"]) / 2 - P["Y_OS"], -math.degrees(P["A0"]), math.degrees(P["TH"]), math.degrees(P["TH_M"]), math.degrees(P["TH_K"])))
 POZY = (("покой", 0.0), ("приподнята на 1,2°", -math.radians(1.2)), ("щелчок", P["TH"]), ("упор кнопки", P["TH_M"]), ("худший случай", P["TH_K"]))
 for u in UZ:
-    nepodv = [n for n in IM if n not in ("doska" + u, "telezhka" + u, "shtok" + u) + s_doskoj(u)]
+    nepodv = [n for n in IM if n not in ("doska" + u, "telezhka" + u, "shtok" + u)]
     for pz, th in POZY:
         d = nazhat(M["doska" + u], u, th); r = []
         for n in nepodv:
@@ -67,10 +66,10 @@ for u in UZ:
         d = nazhat(M["doska" + u], u, th); r = sorted((round(d.min_gap(M[n], 1.0), 2), n) for n in nepodv if not (n.startswith(("planka", "vint_tel", "ushko", "knopka")) and n.endswith(u)))
         print("   зазоры доски %s (%s): %s" % (u, pz, ", ".join("%s %.2f" % (n, g) for g, n in r if g < 0.4) or "везде больше 0,4 мм"))
         for xt in (-21.1, 21.1):
-            t = nazhat(M["telezhka" + u].translate([xt, 0, 0]), u, th); r = sorted((round(t.min_gap(M[n].translate([xt, 0, 0]) if n.endswith(u) and n.startswith(("planka", "vint_tel", "ushko")) else M[n], 1.0), 2), n) for n in nepodv + list(s_doskoj(u)))
+            t = nazhat(M["telezhka" + u].translate([xt, 0, 0]), u, th); r = sorted((round(t.min_gap(M[n].translate([xt, 0, 0]) if n.endswith(u) and n.startswith(("planka", "vint_tel", "ushko")) else M[n], 1.0), 2), n) for n in nepodv)
             print("      тележка %s на x %+5.1f (%s): %s" % (u, xt, pz, ", ".join("%s %.2f" % (n, g) for g, n in r if g < 0.4) or "везде больше 0,4 мм"))
 
-print("\n=== 3. ЛЮФТЫ ДОСКИ НА БОЛТАХ (тележка, планка и винт сняты): сколько доска с болтами идёт до упора в щёчки")
+print("\n=== 3. ЛЮФТЫ ДОСКИ В ДЫРКАХ ЩЁЧЕК (тележка, планка и винт сняты): сколько доска идёт до упора")
 def hod(dv, fixed, d, tmax=3.0):
     t = 0.0; d = np.asarray(d, float)
     while t < tmax:
@@ -79,9 +78,8 @@ def hod(dv, fixed, d, tmax=3.0):
     return tmax
 for u in UZ:
     fixed = [M[n] for n in IM if n.startswith(("bokovina", "osnovanie", "stolbik", "val_B", "shtyk", "rolik", "zvezd", "venec"))]; zn = 1 if UZ[u][1] < 0 else -1
-    d = m3.Manifold.compose([M["doska" + u]] + [M[n] for n in s_doskoj(u)])
-    print("   доска %s на болтах: вверх %.2f мм; вниз %.2f; назад %.2f; вперёд %.2f; вбок %.2f и %.2f" % ((u,) + tuple(hod(d, fixed, v) for v in ((0, 0, 1), (0, 0, -1), (0, -zn, 0), (0, zn, 0), (1, 0, 0), (-1, 0, 0)))))
-    d0 = M["doska" + u]; opora = [M["osnovanie"]]; print("   доска %s без болтов ложится на опоры основания на %.2f мм ниже рабочего места — болт найдёт отверстие" % (u, hod(d0, opora, (0, 0, -1))))
+    d = M["doska" + u]; print("   доска %s: вверх %.2f мм; вниз %.2f; назад %.2f; вперёд %.2f; вбок %.2f и %.2f" % ((u,) + tuple(hod(d, fixed, v) for v in ((0, 0, 1), (0, 0, -1), (0, -zn, 0), (0, zn, 0), (1, 0, 0), (-1, 0, 0)))))
+    print("   доска %s без боковин лежит на опорах основания на %.2f мм ниже рабочего места; фаски кончика и дырки ловят до 0,5 мм" % (u, hod(d, [M["osnovanie"]], (0, 0, -1))))
 
 print("\n=== 4. ПУТЬ СБОРКИ: деталь вынимается по прямой, кто мешает (сборка — то же движение назад)")
 def put(dvig, d, L, krome=(), nazv=""):
@@ -97,30 +95,30 @@ def otchet(tekst, r, zhdem=()):
     ne = {q: s for q, s in r.items() if not q.startswith(zhdem)} if zhdem else r; plohoe += bool(ne)
     print("   %-78s %s" % (tekst + ":", ("свободно" if not r else "держат (так и надо): " + ", ".join("%s через %.2f" % (q, s) for q, s in sorted(r.items(), key=lambda t: t[1])[:4])) if not ne else "МЕШАЮТ: " + ", ".join("%s через %.2f мм" % (q, s) for q, s in sorted(ne.items(), key=lambda t: t[1])[:5]) + "   <-- ПЛОХО"))
 GIB = tuple(n for n in IM if n.startswith("lenta"))
-POZZHE = tuple(n for n in IM if n.startswith(("bokovina", "vinty_bok", "doska", "telezhka", "planka", "vint_tel", "ushko", "bolt")))            # ставится после моторов и звёздочек
-DOSKI = tuple(n for n in IM if n.startswith(("doska", "telezhka", "planka", "vint_tel", "bolt")))
+POZZHE = tuple(n for n in IM if n.startswith(("bokovina", "vinty_bok", "doska", "telezhka", "planka", "vint_tel", "ushko")))            # ставится после моторов и звёздочек
+BOK = ("bokovina_L", "bokovina_P", "vinty_bok_L", "vinty_bok_P")
 for bk, sx in (("L", -1), ("P", 1)):
-    otchet("боковина %s вбок наружу (винты сняты; досок ещё нет)" % bk, put(["bokovina_" + bk], (sx, 0, 0), 8.0, krome=("vinty_bok_" + bk,) + GIB + DOSKI))
+    otchet("боковина %s вбок наружу; ДОСКИ, тележки, ленты стоят (винты боковины сняты)" % bk, put(["bokovina_" + bk], (sx, 0, 0), 8.0, krome=("vinty_bok_" + bk,) + GIB))
 for u in UZ:
-    for s, st, gde in ((-1, "L", "слева"), (1, "P", "справа")):
-        otchet("болт доски %s %s наружу сквозь дырку щёчки, всё остальное стоит" % (u, gde), put(["bolt%s%s" % (u, st)], (s, 0, 0), 12.0, krome=("doska" + u,)))
-for u in UZ:
-    kr = ("vint_tel" + u,) + s_doskoj(u) + GIB
     for xt in (0.0, 21.1, -21.1):
         sob = {n: M[n] for n in ("telezhka" + u, "planka" + u)}
         for n in sob: M[n] = sob[n].translate([xt, 0, 0])
-        otchet("доска %s с тележкой (x %+.1f) и планкой вверх; БОКОВИНЫ СТОЯТ, болты и винт сняты" % (u, xt), put(["doska" + u, "telezhka" + u, "planka" + u], (0, 0, 1), 10.0, krome=kr + (() if xt == 0.0 else ("ushko_A" + u, "ushko_B" + u))))
+        otchet("доска %s с тележкой (x %+.1f) и планкой вверх; боковины и винт тележки сняты" % (u, xt), put(["doska" + u, "telezhka" + u, "planka" + u], (0, 0, 1), 10.0, krome=("vint_tel" + u,) + BOK + GIB + (() if xt == 0.0 else ("ushko_A" + u, "ushko_B" + u))))
         for n in sob: M[n] = sob[n]
-    otchet("доска %s вверх, когда болты стоят" % u, put(["doska" + u, "telezhka" + u] + list(s_doskoj(u)), (0, 0, 1), 3.0, krome=("planka" + u, "vint_tel" + u) + GIB), zhdem=("bokovina",))
+    otchet("доска %s вверх, когда боковины стоят" % u, put(["doska" + u, "telezhka" + u], (0, 0, 1), 3.0, krome=("planka" + u, "vint_tel" + u) + GIB), zhdem=("bokovina",))
+    sx, bk, gde = (1, "P", "правую") if UZ[u][1] < 0 else (-1, "L", "левую"); tri = ["doska" + u, "telezhka" + u, "planka" + u]; kr = ("vint_tel" + u, "bokovina_" + bk, "vinty_bok_" + bk) + GIB           # замена одной доски: снимается только одна боковина
+    otchet("доска %s: снять только %s боковину, сдвинуть доску на 1,6 мм вбок" % (u, gde), put(["doska" + u], (sx, 0, 0), 1.6, krome=kr + ("telezhka" + u, "planka" + u)))
+    sob = {n: M[n] for n in tri}; M["doska" + u] = sob["doska" + u].translate([sx * 1.6, 0, 0]); otchet("   … и вынуть вверх вместе с тележкой", put(tri, (0, 0, 1), 10.0, krome=kr))
+    for n in sob: M[n] = sob[n]
     otchet("тележка %s с доски вверх (рядом только доска)" % u, put(["telezhka" + u], (0, 0, 1), 3.0, krome=tuple(n for n in IM if n != "doska" + u)), zhdem=("doska",))
-    otchet("тележка %s с доски вбок, с торца (рядом только доска, болтов нет)" % u, put(["telezhka" + u], (1, 0, 0), 30.0, krome=tuple(n for n in IM if n != "doska" + u)))
+    otchet("тележка %s с доски вбок, с торца, мимо кончика балки (рядом только доска)" % u, put(["telezhka" + u], (1, 0, 0), 30.0, krome=tuple(n for n in IM if n != "doska" + u)))
     otchet("винт тележки %s вверх" % u, put(["vint_tel" + u], (0, 0, 1), 12.0, krome=("ushko_A" + u, "ushko_B" + u, "planka" + u)))
 otchet("мотор Б с валом назад, к порожку (венец 2 и винт сняты; досок и боковин ещё нет)", put(["val_B", "motor_B", "perehodnik_B", "vint_motora_B", "salazki_B"], (0, -1, 0), 30.0, krome=("venec2", "vint_venca2", "vinty_salazok") + GIB + POZZHE))
 otchet("мотор А со штыком назад (венец 1 и винт сняты; досок и боковин ещё нет)", put(["shtyk_platforma_A", "motor_A", "perehodnik_A", "vint_motora_A", "salazki_A"], (0, -1, 0), 12.0, krome=("zvezdochka1", "vint_zvezdochki1", "vinty_salazok") + GIB + POZZHE))
 otchet("венец 2 с вала вперёд (винт снят; досок и боковин ещё нет)", put(["venec2"], (0, 1, 0), 8.0, krome=("vint_venca2",) + GIB + POZZHE))
 otchet("венец 1 со штыка вперёд (винт снят; досок и боковин ещё нет)", put(["zvezdochka1"], (0, 1, 0), 5.0, krome=("vint_zvezdochki1",) + GIB + POZZHE))
 for n in ("stolbik_zad1", "stolbik_per1", "stolbik_zad2", "stolbik_per2"):
-    otchet("%s вверх (вал Б, ролики, боковины, доски сняты)" % n, put([n], (0, 0, 1), 6.0, krome=tuple(q for q in IM if q.startswith(("val_B", "rolik", "bokovina", "vinty", "doska", "telezhka", "planka", "vint_tel", "ushko", "venec", "zvezd", "shtyk", "bolt"))) + GIB))
+    otchet("%s вверх (вал Б, ролики, боковины, доски сняты)" % n, put([n], (0, 0, 1), 6.0, krome=tuple(q for q in IM if q.startswith(("val_B", "rolik", "bokovina", "vinty", "doska", "telezhka", "planka", "vint_tel", "ushko", "venec", "zvezd", "shtyk"))) + GIB))
 def otvertka(n, d, L=60.0, D=3.2, krome=()):
     d = np.asarray(d, float); lo, hi = G[n]; c = (lo + hi) / 2; k = int(np.argmax(np.abs(d))); t0 = (hi[k] if d[k] > 0 else lo[k]) + 0.3 * d[k]; cyl = m3.Manifold.cylinder(L, D / 2, D / 2, 32)
     if k == 1: cyl = cyl.rotate([-90.0 if d[1] > 0 else 90.0, 0, 0])
@@ -134,8 +132,7 @@ def otvertka(n, d, L=60.0, D=3.2, krome=()):
     return res
 print("   подход отвёртки Ø3,2 (60 мм) к винтам:")
 for n, d, kr, tx in (("vint_tel1", (0, 0, 1), (), "винт тележки 1 — сверху"), ("vint_tel2", (0, 0, 1), (), "винт тележки 2 — сверху"), ("vint_zvezdochki1", (0, 1, 0), GIB, "винт венца 1 — вдоль вала, со стороны деки"),
-                     ("vint_venca2", (0, 1, 0), GIB, "винт венца 2 — вдоль вала, со стороны деки"),
-                     ("bolt1L", (-1, 0, 0), (), "болт доски 1 слева — сбоку"), ("bolt1P", (1, 0, 0), (), "болт доски 1 справа — сбоку"), ("bolt2L", (-1, 0, 0), (), "болт доски 2 слева — сбоку"), ("bolt2P", (1, 0, 0), (), "болт доски 2 справа — сбоку")):
+                     ("vint_venca2", (0, 1, 0), GIB, "винт венца 2 — вдоль вала, со стороны деки")):
     r = otvertka(n, d, krome=kr); plohoe += bool(r); print("      %-46s %s" % (tx + ":", "свободно" if not r else "МЕШАЮТ: " + ", ".join("%s в %.1f мм" % (q, s) for q, s in sorted(r.items(), key=lambda t: t[1])[:4]) + "   <-- ПЛОХО"))
 for bk, sx in (("L", -1), ("P", 1)):
     for b in M["vinty_bok_" + bk].decompose():

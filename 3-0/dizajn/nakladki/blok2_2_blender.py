@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 # СЦЕНА «БЛОК НА ДВЕ ТЕЛЕЖКИ ДЛЯ СБОРКИ ДОМА» (blok2_1_detali.py → stl_blok2/blok2.npz). Коллекции пронумерованы в порядке сборки: скрывая их
 # с конца (глаз в Outliner), видно, что ставится на каждом шаге. Единицы — миллиметры.
-# Камеры: «Камера: блок», «Камера: сверху», «Камера: болт доски в щёчке», «Камера: как ставится доска», «Камера: тележка и планка», «Камера: привод».
-# Картинки: img/blok2_obshij.png, blok2_sverhu.png, blok2_bolt.png (головка болта в щёчке), blok2_raznesyon.png (доска поднята, болты вынуты),
-# blok2_telezhka.png, blok2_privod.png и девять кадров шагов сборки img/blok2_shag_N.png.
+# Камеры: «Камера: блок», «Камера: сверху», «Камера: кончик доски в щёчке», «Камера: как ставится доска», «Камера: тележка и планка», «Камера: привод».
+# Картинки: img/blok2_obshij.png, blok2_sverhu.png, blok2_konchik.png (кончик доски в щёчке), blok2_raznesyon.png (боковины отодвинуты),
+# blok2_telezhka.png, blok2_privod.png и восемь кадров шагов сборки img/blok2_shag_N.png.
 # Существующую сцену не перезаписывает: к имени добавляется номер.
 # Запуск:  blender -b --factory-startup -P blok2_2_blender.py -- <эта папка>
 import bpy, os, sys
@@ -29,11 +29,11 @@ def kamera(name, loc, target, massh, srez=1.0):
     c = bpy.data.objects.new(name, cd); sc.collection.objects.link(c); c.location = loc; c.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return c
 YC = -13.0
 kam = kamera("Камера: блок", (-150.0, YC - 130.0, 150.0), (0.0, YC, 9.0), 127.0); kam_v = kamera("Камера: сверху", (0.0, YC, 300.0), (0.0, YC, 0.0), 100.0)
-kam_o = kamera("Камера: болт доски в щёчке", (-80.0, 42.0, 48.0), (-25.0, 14.5, 17.2), 25.0)
-kam_r = kamera("Камера: как ставится доска", (-95.0, 62.0, 78.0), (-3.0, 11.0, 28.0), 96.0)
+kam_o = kamera("Камера: кончик доски в щёчке", (-80.0, 42.0, 48.0), (-25.0, 14.5, 17.2), 25.0)
+kam_r = kamera("Камера: как ставится доска", (-95.0, 62.0, 78.0), (-9.0, 8.0, 12.5), 112.0)
 kam_t = kamera("Камера: тележка и планка", (-26.0, 40.0, 46.0), (0.0, 1.5, 21.0), 26.0)
 kam_p = kamera("Камера: привод", (-70.0, 90.0, 95.0), (-4.0, 2.0, 9.0), 86.0)
-cam_p, cel = Vector((-95.0, 62.0, 78.0)), Vector((-8.0, 8.0, 14.0)); rot = (cel - cam_p).to_track_quat('-Z', 'Y')      # при открытии — вид на щёчку с болтом доски 2
+cam_p, cel = Vector((-95.0, 62.0, 78.0)), Vector((-8.0, 8.0, 14.0)); rot = (cel - cam_p).to_track_quat('-Z', 'Y')      # при открытии — вид на щёчку с кончиком доски 2
 for scr in bpy.data.screens:
     for ar in scr.areas:
         if ar.type != 'VIEW_3D': continue
@@ -47,19 +47,18 @@ def kadr(k, name, skryt=(), tolko=None):
     for o in sp: o.hide_render = True
     sc.camera = k; r.filepath = os.path.join(H, "img", name); bpy.ops.render.render(write_still=True)
     for o in sp: o.hide_render = False
-kadr(kam, "blok2_obshij.png"); kadr(kam_v, "blok2_sverhu.png"); kadr(kam_o, "blok2_bolt.png")
-# доска 2 с тележкой и планкой поднята над блоком, её болты вынуты в стороны — после кадра всё возвращается на место
+kadr(kam, "blok2_obshij.png"); kadr(kam_v, "blok2_sverhu.png"); kadr(kam_o, "blok2_konchik.png")
+# боковины отодвинуты от блока, их винты — ещё дальше: видно кончики досок и дырки под них; после кадра всё возвращается на место
 sdvig = {}
 for o in bpy.data.objects:
     if o.type != 'MESH': continue
-    if o.name.startswith(("[2] Доска", "[2] Тележка", "[2] Планка")): sdvig[o] = (0.0, 0.0, 17.0)
-    if o.name.startswith("[2] Винт тележки"): sdvig[o] = (0.0, 0.0, 26.0)
-    for s, g in ((-1, "слева"), (1, "справа")):
-        if o.name.startswith("[2] Болт") and o.name.endswith(g): sdvig[o] = (s * 11.0, 0.0, 0.0)
+    for s, g, gv in ((-1, "Боковина левая", "Винты боковины левой"), (1, "Боковина правая", "Винты боковины правой")):
+        if o.name.startswith(g): sdvig[o] = (s * 13.0, 0.0, 0.0)
+        if o.name.startswith(gv): sdvig[o] = (s * 23.0, 0.0, 0.0)
 for o, d in sdvig.items(): o.location = d
 kadr(kam_r, "blok2_raznesyon.png")
 for o in sdvig: o.location = (0.0, 0.0, 0.0)
-kadr(kam_t, "blok2_telezhka.png", skryt=("[2] Доска", "[2] Тележка", "[2] Планка", "[2] Винт тележки", "[2] Лента", "[2] Ушко", "[2] Болт"))
+kadr(kam_t, "blok2_telezhka.png", skryt=("[2] Доска", "[2] Тележка", "[2] Планка", "[2] Винт тележки", "[2] Лента", "[2] Ушко"))
 kadr(kam_p, "blok2_privod.png", tolko=KOL[:5])
 r.resolution_x, r.resolution_y = 1000, 640
 for i in range(len(KOL)): kadr(kam, "blok2_shag_%d.png" % (i + 1), tolko=KOL[:i + 1])

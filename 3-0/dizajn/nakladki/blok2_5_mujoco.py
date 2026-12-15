@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-# ФИЗИКА УЗЛА БЛОКА НА ДВЕ ТЕЛЕЖКИ В MuJoCo (15.12.2026): доска качается на двух болтах, их головки крутятся в дырках щёчек (заход 22). Дорожка 1.
+# ФИЗИКА УЗЛА БЛОКА НА ДВЕ ТЕЛЕЖКИ В MuJoCo (15.12.2026): доска качается на круглых кончиках балки в дырках щёчек (заход 23). Дорожка 1.
 # Тот же стенд, что platforma_15_mujoco.py (палец, кнопка-пружина, узел ленты на пружинах, тележка), но детали — из stl_blok2/blok2.npz, а вместо
-# углового гнезда — настоящая посадка: головка болта Ø3,8 (капсула) в дырке Ø4,0 (24 плоские грани по кругу). Болт сидит в доске жёстко.
+# углового гнезда — настоящая посадка: кончик Ø3,3 (капсула) в дырке Ø3,6 (24 плоские грани по кругу).
 # Упрощено: тела жёсткие — прогиб доски посчитан отдельно, балкой на двух опорах; лента не моделируется; кнопка — пружина до щелчка и упор.
 # Вход: stl_blok2/blok2.npz, stl_blok2/param.json.  Выход: текст, img/blok2_mujoco.png.   Запуск: python blok2_5_mujoco.py
 import os, sys, json, math, time, numpy as np, manifold3d as m3, mujoco
@@ -21,11 +21,11 @@ def profil(R, y_per):
         if y <= y_per + 1e-9 and z - y <= k + 1e-9: pts.append((y, z))
     pts = pts[::4]; return ([(y_per, 18.72)] + pts + [(-4.2, k - 4.2)])[::-1]                                    # против часовой стрелки
 def kuski_doski():
-    X, XB, XK, ys, yk = P["X_PLECH"], P["X_BAL"], P["X_KON"], Y0 + P["R_BAL"], Y0 + P["R_KON"]; zp = P["Z_PALKI"]
+    X, XK, ys, yk = P["X_PLECH"], P["X_KON"], Y0 + P["R_BAL"], Y0 + P["R_KON"]; zp = P["Z_PALKI"]
     ch = [prizma([(-5.0, 20.55), (-4.2, 20.55), (-4.2, 21.15), (-4.8, 21.15), (-5.0, 20.95)], -X, X), prizma([(-4.2, 18.65), (ys, 18.65), (2.3, 19.55), (2.3, 20.85), (2.0, 21.15), (-4.2, 21.15)], -X, X),
-          prizma(profil(P["R_BAL"], ys), -XB, XB), prizma(profil(P["R_KON"], yk), -XB, -XK), prizma(profil(P["R_KON"], yk), XK, XB), prizma([(-4.3, zp), (-3.1, zp), (-3.1, 17.5), (-5.0, 17.5), (-5.0, zp + 0.7)], -8.5, -2.2)]
+          prizma(profil(P["R_BAL"], ys), -X, X), prizma(profil(P["R_KON"], yk), -X, -XK), prizma(profil(P["R_KON"], yk), XK, X), prizma([(-4.3, zp), (-3.1, zp), (-3.1, 17.5), (-5.0, 17.5), (-5.0, zp + 0.7)], -8.5, -2.2)]
     k = [u.pov(m3.Manifold.hull(c), math.degrees(A0)) for c in ch]; ob = m3.Manifold.batch_boolean(k, m3.OpType.Add)
-    return k, "доска: кусков %d; лишнего %.2f, не хватает %.2f мм3 из %.0f (лишнее — отверстия под болты, выемки под головки и мелкие фаски)" % (len(k), (ob - M["doska1"]).volume(), (M["doska1"] - ob).volume(), M["doska1"].volume())
+    return k, "доска: кусков %d; лишнего %.2f, не хватает %.2f мм3 из %.0f (лишнее — мелкие фаски; не хватает — кончики, они заданы отдельно)" % (len(k), (ob - M["doska1"]).volume(), (M["doska1"] - ob).volume(), M["doska1"].volume())
 def vyp(m, tol=3e-4, glub=0):
     """Разбиение на выпуклые куски — как platforma_15.vyp, но умеет срезать плёнки нулевой толщины (остаются, когда две грани детали почти совпадают)"""
     v = m.volume()
@@ -52,12 +52,12 @@ def kuski_bokovin():
     """Пластины боковин у дорожки 1 без места вокруг дырки (само место — кольцо из плоских граней, см. model)"""
     r = []; s = []
     for n in ("bokovina_L", "bokovina_P"):
-        b = (M[n] ^ kub((-40, -9, 12.0), (40, 7.0, 30))) - m3.Manifold.cylinder(60.0, 2.3 / math.cos(math.pi / 8), 2.3 / math.cos(math.pi / 8), 8).rotate([0, 0, 22.5]).rotate([0, 90.0, 0]).translate([-30.0, Y0, Z0])
+        b = (M[n] ^ kub((-40, -9, 12.0), (40, 7.0, 30))) - m3.Manifold.cylinder(60.0, 2.0 / math.cos(math.pi / 8), 2.0 / math.cos(math.pi / 8), 8).rotate([0, 0, 22.5]).rotate([0, 90.0, 0]).translate([-30.0, Y0, Z0])
         k = vyp(b); l, nn = u.tochnost(b, k); r += k; s.append("%s %d (лишнего %.4f)" % (n, len(k), l))
     return r, "боковины: " + ", ".join(s)
 
 def model(mu=0.3, mu_p=0.8, k_lz=300.0, dt=5e-5, d_sch=None):
-    d_sch = P["D_SCH"] if d_sch is None else d_sch; rs, rv = d_sch / 2, P["D_GOL"] / 2; kd, sd = kuski_doski(); kt, st = kuski_telezhki(); kb, sb_ = kuski_bokovin(); A, G = [], {"mir": [], "doska": [], "tel": []}
+    d_sch = P["D_SCH"] if d_sch is None else d_sch; rs, rv = d_sch / 2, P["R_KON"]; kd, sd = kuski_doski(); kt, st = kuski_telezhki(); kb, sb_ = kuski_bokovin(); A, G = [], {"mir": [], "doska": [], "tel": []}
     def setka(imya, m, kuda):
         v = u.versh(m)
         if len(v) < 4 or m.volume() < 1e-3: return
@@ -65,16 +65,16 @@ def model(mu=0.3, mu_p=0.8, k_lz=300.0, dt=5e-5, d_sch=None):
     for i, m in enumerate(kb): setka("b%d" % i, m, "mir")
     for i, m in enumerate(kd): setka("d%d" % i, m, "doska")
     for i, m in enumerate(kt): setka("t%d" % i, m, "tel")
-    for s in (-1, 1):                                                                                            # дырка щёчки: плоские грани по кругу; головка болта: капсула, её прямая часть — там, где головка внутри щёчки
+    for s in (-1, 1):                                                                                            # дырка щёчки: плоские грани по кругу; кончик балки: капсула, её прямая часть — там, где он касается дырки
         for i in range(N_GR):
             a = 2 * math.pi * i / N_GR; rc = rs + 0.4; G["mir"].append('<geom type="box" pos="%.4f %.5f %.5f" size="0.75 %.4f 0.4" euler="%.6f 0 0" class="vt"/>' % (s * 25.25, Y0 + rc * math.sin(a), Z0 - rc * math.cos(a), (rs + 0.1) * math.tan(math.pi / N_GR), a))
-        G["doska"].append('<geom type="capsule" fromto="%.3f %.4f %.4f %.3f %.4f %.4f" size="%.4f" class="vt"/>' % (s * 24.55, Y0, Z0, s * (P["X_BAL"] + P["H_GOL"] - 0.05), Y0, Z0, rv))
+        G["doska"].append('<geom type="capsule" fromto="%.3f %.4f %.4f %.3f %.4f %.4f" size="%.4f" class="vt"/>' % (s * 24.7, Y0, Z0, s * (P["X_KC"] - 0.35), Y0, Z0, rv))
     for n, dr in (("zvezdochka1", 0.0), ("rolik1", 0.4)):
         lo, hi = gab(M[n]); G["mir"].append('<geom type="cylinder" fromto="%.3f %.3f %.3f %.3f %.3f %.3f" size="%.3f" class="pl"/>' % ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2, (lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2, (hi[2] - lo[2]) / 2 + dr))
     def yashchik(lo, hi): return '<geom type="box" pos="%.4f %.4f %.4f" size="%.4f %.4f %.4f" class="pl"/>' % (*((lo + hi) / 2), *((hi - lo) / 2))
     pb = yashchik(*gab(M["planka1"])) + '<geom type="cylinder" fromto="0 4.6 21.3 0 4.6 22.09" size="1.9" class="pl"/>'                       # планка и головка винта
     bb = yashchik(*gab(M["ushko_B1"] ^ kub((-5, 2.6, 18.4), (5, 10, 30)))); sl, sh = gab(M["shtok1"])
-    x = """<mujoco model="uzel_na_boltah">
+    x = """<mujoco model="uzel_na_konchikah">
   <compiler angle="radian" autolimits="true"/>
   <option timestep="%g" gravity="0 0 -9810" integrator="implicitfast" cone="elliptic" impratio="10" iterations="100" tolerance="1e-10"><flag multiccd="enable"/></option>
   <size memory="300M"/>
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     im = {v: n for n, v in S.b.items()}; im[0] = "щёчки"
     print("\n=== 1. ПОЛОЖИЛ И ОТПУСТИЛ (0,2 с без пальца)")
     S.sbros(palec=False); S.shag(0.2); os_ = S.os_doski(); p_, nk, pv = S.tel(); k = S.kasaniya()
-    print("   доска: повернулась на %+.3f°, ось ушла на x %+.3f, y %+.3f, z %+.3f мм (люфт головки болта в дырке ±0,10); ход штока %.3f мм" % (math.degrees(S.ugol_doski()), *os_, S.d.qpos[S.q["kn"]]))
+    print("   доска: повернулась на %+.3f°, ось ушла на x %+.3f, y %+.3f, z %+.3f мм (люфт кончика в дырке ±0,15); ход штока %.3f мм" % (math.degrees(S.ugol_doski()), *os_, S.d.qpos[S.q["kn"]]))
     print("   тележка: сдвиг x %+.3f, y %+.3f, z %+.3f мм; поворот в плане %+.2f°" % (*p_, math.degrees(pv))); print("   кто на кого опирается (мН): " + "; ".join("%s–%s %.1f" % (im[a], im[b], f) for (a, b), f in sorted(k.items())))
     rasch = lambda y: F_KN * P["PLECHO"] / (y - Y0) if y > Y0 + 0.3 else float("inf"); YF = (-5.5, -4.0, -3.0, -2.0, -1.0, 0.3, 2.0, 3.5, 5.0, 6.2)
     print("\n=== 2. ЖМУ ПАЛЬЦЕМ (кнопка %.1f Н; ось качания y %.2f): сила пальца до щелчка, Н" % (F_KN, Y0)); REZ = {}
@@ -145,7 +145,7 @@ if __name__ == "__main__":
     print("   по плечам, без трения: " + "; ".join("y %+.1f: %s" % (y, ("%.2f" % rasch(y)) if rasch(y) < 50 else "—") for y in YF))
     z = REZ[(0.0, 0.3)][3]; zk = next(q for q in z if q[1] >= KN_HOD); print("   посередине: доска при щелчке повернулась на %+.2f°, тележка относительно доски %+.2f°" % (math.degrees(zk[2]), math.degrees(zk[3] - zk[2])))
     for dx in (3.0, -3.0): S.sbros(xt=0.0, xf=dx, yf=0.3); S.shag(0.03); fk = S.nazhat()[0]; print("   палец в стороне от оси тележки, x %+.0f: %s" % (dx, ("%.2f Н" % (fk + 0.05)) if fk is not None else "нет"))
-    for nm, kw in (("трение пластика 0,15", dict(mu=0.15)), ("трение пластика 0,5", dict(mu=0.5)), ("дырка щёчки разболтана до Ø4,3", dict(d_sch=4.3))):
+    for nm, kw in (("трение пластика 0,15", dict(mu=0.15)), ("трение пластика 0,5", dict(mu=0.5)), ("дырка щёчки разболтана до Ø3,9", dict(d_sch=3.9))):
         S2 = u.Stend(**kw); r = []
         for yf in (-2.0, 0.3, 3.5): S2.sbros(xt=0.0, yf=yf); S2.shag(0.03); fk = S2.nazhat()[0]; r.append("y %+.1f: %s" % (yf, ("%.2f Н" % (fk + 0.05)) if fk is not None else "нет"))
         print("   %s — %s" % (nm, "; ".join(r)), flush=True)
@@ -161,4 +161,4 @@ if __name__ == "__main__":
     ax[0].axvline(Y0, color="#2f7d4f", lw=1.2, ls=":"); ax[0].text(Y0 - 0.1, 5.5, "ось сейчас", fontsize=9, color="#2f7d4f", ha="right"); ax[0].axvline(STAR["P"]["Y_OS"], color="#999", lw=1.2, ls=":"); ax[0].text(STAR["P"]["Y_OS"] + 0.1, 5.75, "ось была", fontsize=9, color="#777")
     ax[0].axvspan(P["TY0"], P["TY1"], color="#999", alpha=0.06); ax[0].set_xlabel("где палец на тележке, y вдоль грифа, мм (слева — задний край)"); ax[0].set_ylabel("сила пальца до щелчка, Н"); ax[0].set_title("Где и с какой силой щёлкает"); ax[0].set_ylim(0, 6); ax[0].legend(fontsize=9); ax[0].grid(alpha=0.3)
     ax[1].plot(HOD[:, 0], HOD[:, 1], color="#2f5fa8", lw=1.2); ax[1].set_xlabel("положение тележки, мм"); ax[1].set_ylabel("сила на ленте, Н"); ax[1].set_title("Ход тележки под лежащим пальцем (1,2 Н)"); ax[1].grid(alpha=0.3)
-    fig.suptitle("Доска на болтах, головки в щёчках: узел в MuJoCo, кнопка %.1f Н" % F_KN, fontsize=12); fig.tight_layout(); fig.savefig(os.path.join(H, "img", "blok2_mujoco.png")); print("картинка: img/blok2_mujoco.png")
+    fig.suptitle("Доска на кончиках балки в щёчках: узел в MuJoCo, кнопка %.1f Н" % F_KN, fontsize=12); fig.tight_layout(); fig.savefig(os.path.join(H, "img", "blok2_mujoco.png")); print("картинка: img/blok2_mujoco.png")
