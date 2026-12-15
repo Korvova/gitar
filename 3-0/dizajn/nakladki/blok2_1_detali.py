@@ -226,7 +226,8 @@ def sobrat():
     Z = np.load(os.path.join(H, "stl_platforma", "blok_klavishi_x2.npz"), allow_pickle=True); IM = [str(x) for x in Z["imena"]]
     G = {n: mf(Z["v%d" % i], Z["f%d" % i]) for i, n in enumerate(IM)}; CV = {n: tuple(float(c) for c in Z["cveta"][i]) for i, n in enumerate(IM)}; D = {}
     def dob(imya, m, nazv, kol, cvet, pech=""): D[imya] = (m, nazv, kol, cvet, pech)
-    K = ["1. Основание с держателями кнопок", "2. Кнопки", "3. Столбики и ролики", "4. Моторы, вал и звёздочки", "5. Ленты", "6. Доски с тележками и планками (сверху)", "7. Боковины (с боков, на кончики досок)", "8. Винты тележек (сверху)"]
+    K = ["0. Основание", "1. Кнопки (ножками в стенки)", "2. Ролики, ленты, задние столбики (всё вместе сверху)", "3. Винты столбиков (снизу)", "4. Мотор А с венцом (сверху)", "5. Мотор Б с валом (сзади), втулка, венец",
+         "6. Ушки лент (концы сходятся на переднем столбике)", "7. Доски с тележками и планками (сверху)", "8. Боковины (с боков, на кончики досок)", "9. Винты тележек (сверху)"]      # номера — как в ролике сборки (blok2_11_sborka.py)
     dob("osnovanie", tela(osnovanie()), "Основание с держателями кнопок и передними столбиками", K[0], (0.62, 0.63, 0.66), "PLA, полом на стол")
     for u, _, _ in UZ:
         dob("knopka" + u, G["knopka" + u].translate([0.0, 0.0, DZ_KN]), "[%s] Кнопка 6 × 3 × 4,3" % u, K[1], CV["knopka" + u]); dob("shtok" + u, G["shtok" + u].translate([0.0, 0.0, DZ_KN]), "[%s] Шток кнопки" % u, K[1], CV["shtok" + u])
@@ -241,45 +242,47 @@ def sobrat():
     dob("rolik1", G["rolik1"], "[1] Ролик", K[2], CV["rolik1"], "PLA"); dob("rolik2", G["rolik2"], "[2] Ролик", K[2], CV["rolik2"], "PLA")
     vs = None
     for x, y in V_STOLB: v = mcy_z(1.0, 1.0, -0.9, 4.0, x, y) + mcy_z(1.9, 1.0, Z_NIZ, -0.9, x, y); vs = v if vs is None else vs + v
-    dob("vinty_stolbikov", vs, "Винты столбиков М2 × 6 потайные, снизу (4 шт.)", K[2], (0.33, 0.35, 0.38))
+    dob("vinty_stolbikov", vs, "Винты столбиков М2 × 6 потайные, снизу (4 шт.)", K[3], (0.33, 0.35, 0.38))
     for n, nz in (("salazki_A", "Салазки мотора А"), ("salazki_B", "Салазки мотора Б"), ("motor_A", "Мотор А (GB1806)"), ("motor_B", "Мотор Б (GB1806)"), ("perehodnik_A", "Переходник мотора А"), ("perehodnik_B", "Переходник мотора Б"),
                   ("vint_motora_A", "Винты мотора А"), ("vint_motora_B", "Винты мотора Б"), ("shtyk_platforma_A", "Платформа мотора А со штыком"), ("vint_zvezdochki1", "[1] Винт венца М2 × 6 потайной")):
-        dob(n, G[n], nz, K[3], CV[n], "PLA" if n.startswith(("salazki", "perehodnik", "shtyk", "zvezd")) else "")
+        dob(n, G[n], nz, K[5 if n.endswith("B") else 4], CV[n], "PLA" if n.startswith(("salazki", "perehodnik", "shtyk", "zvezd")) else "")
     sh = mcy_y(6.0, -6.4, -2.85, XA, ZA) - mcy_y(R_SHEJ, -6.5, -3.15, XA, ZA) - m3.Manifold.cylinder(3.8 - R_SHEJ + 0.02, R_SHEJ - 0.01, 3.81, 72).rotate([-90.0, 0, 0]).translate([XA, -3.16, ZA])
     def kvadr(x, a, b, y0, y1): return mkub((x - a / 2, y0, ZA - b / 2), (x + a / 2, y1, ZA + b / 2))
     plA = (D["shtyk_platforma_A"][0] - sh - mkub((XA - 10, -0.8, ZA - 10), (XA + 10, 5.0, ZA + 10))) + (kvadr(XA, KV, KV, -0.81, 0.69) - mcy_y(0.85, -0.9, 0.8, XA, ZA))   # шейка под балкой доски тоньше, вперёд — прежний конус 45°; квадрат 3,8
     D["shtyk_platforma_A"] = (plA,) + D["shtyk_platforma_A"][1:]
     venec = (G["zvezdochka1"] + mcy_y(3.6, -0.8, 1.15, XA, ZA)) - kvadr(XA, KV + KV_Z, KV + KV_Z, -0.81, 1.15)                                          # домашний венец, гнездо под квадрат 3,8
-    dob("zvezdochka1", venec, "[1] Венец звёздочки", K[3], CV["zvezdochka1"], "PLA, зубьями на стол")
+    dob("zvezdochka1", venec, "[1] Венец звёздочки", K[4], CV["zvezdochka1"], "PLA, зубьями на стол")
     plB = (G["platforma_B"] ^ mkub((-XA - 20, -14.0, -5.0), (-XA + 20, -9.95, 30.0))) + mcy_y(5.0, -9.96, Y_HV[1], -XA, ZA)                              # диск с четырьмя отверстиями и шейка; в них гнездо под хвост вала
     plB = plB - kvadr(-XA, HV[0] + 0.24, HV[1] + 0.24, Y_HV[0], Y_HV[1] + 0.1) - mcy_y(1.1, -13.5, Y_HV[0] + 0.1, -XA, ZA) - m3.Manifold.cylinder(0.91, 2.01, 1.1, 48).rotate([-90.0, 0, 0]).translate([-XA, -13.46, ZA])
-    dob("platforma_B", plB, "Платформа мотора Б с гнездом под вал", K[3], CV["platforma_B"], "PLA, диском на стол, гнездом вверх")
+    dob("platforma_B", plB, "Платформа мотора Б с гнездом под вал", K[5], CV["platforma_B"], "PLA, диском на стол, гнездом вверх")
     val = (mcy_y(2.7, Y_HV[1], Y_PLV, -XA, ZA) - mkub((-XA - 5, -10.0, ZA - 5), (-XA + 5, 15.0, ZA - KV / 2))) + kvadr(-XA, KV, KV, Y_PLV - 0.01, Y_VK) + kvadr(-XA, HV[0], HV[1], Y_HV[0], Y_HV[1] + 0.01)   # круг Ø5,4 с лыской
     val = val - mcy_y(0.85, 9.2, Y_VK + 0.1, -XA, ZA) - mcy_y(0.85, Y_HV[0] - 0.1, -5.95, -XA, ZA)
-    dob("val_B", val, "Вал мотора Б Ø5,4: хвост — в платформу, квадрат — под венец", K[3], CV["platforma_B"], "PLA, лёжа, лыской на стол")
-    dob("vint_vala", m3.Manifold.cylinder(0.9, 1.9, 1.0, 48).rotate([-90.0, 0, 0]).translate([-XA, -13.45, ZA]) + mcy_y(1.0, -12.56, -7.45, -XA, ZA), "Винт вала М2 × 6 потайной, сзади платформы Б", K[3], (0.33, 0.35, 0.38))
-    dob("vtulka_B", mcy_y(4.94, 11.5, 13.2, -XA, ZA) - mcy_y(3.0, 11.4, Y_PLV, -XA, ZA) - kvadr(-XA, KV + KV_Z, KV + KV_Z, Y_PLV - 0.1, 13.3), "[2] Втулка-барабан на вал", K[3], CV["zvezdochka1"], "PLA, плашмя, стенкой на стол")
-    dob("venec2", venec.translate([-2 * XA, 14.0, 0.0]), "[2] Венец звёздочки", K[3], CV["zvezdochka1"], "PLA, зубьями на стол")
-    dob("vint_venca2", G["vint_zvezdochki1"].translate([-2 * XA, 14.0, 0.0]), "[2] Винт венца М2 × 6 потайной", K[3], CV["vint_zvezdochki1"])
-    vs = None
-    for x, y in V_SAL: v = mcy_z(1.0, 1.0, -1.5, 4.5, x, y) + mcy_z(1.9, 1.9, 4.5, 5.8, x, y); vs = v if vs is None else vs + v
-    dob("vinty_salazok", vs, "Винты салазок М2 × 6 с цилиндрической головкой (4 шт.)", K[3], (0.33, 0.35, 0.38))
+    dob("val_B", val, "Вал мотора Б Ø5,4: хвост — в платформу, квадрат — под венец", K[5], CV["platforma_B"], "PLA, лёжа, лыской на стол")
+    dob("vint_vala", m3.Manifold.cylinder(0.9, 1.9, 1.0, 48).rotate([-90.0, 0, 0]).translate([-XA, -13.45, ZA]) + mcy_y(1.0, -12.56, -7.45, -XA, ZA), "Винт вала М2 × 6 потайной, сзади платформы Б", K[5], (0.33, 0.35, 0.38))
+    dob("vtulka_B", mcy_y(4.94, 11.5, 13.2, -XA, ZA) - mcy_y(3.0, 11.4, Y_PLV, -XA, ZA) - kvadr(-XA, KV + KV_Z, KV + KV_Z, Y_PLV - 0.1, 13.3), "[2] Втулка-барабан на вал", K[5], CV["zvezdochka1"], "PLA, плашмя, стенкой на стол")
+    dob("venec2", venec.translate([-2 * XA, 14.0, 0.0]), "[2] Венец звёздочки", K[5], CV["zvezdochka1"], "PLA, зубьями на стол")
+    dob("vint_venca2", G["vint_zvezdochki1"].translate([-2 * XA, 14.0, 0.0]), "[2] Винт венца М2 × 6 потайной", K[5], CV["vint_zvezdochki1"])
+    for m, zn in (("A", 1), ("B", -1)):
+        vs = None
+        for x, y in V_SAL:
+            if x * zn > 0: v = mcy_z(1.0, 1.0, -1.5, 4.5, x, y) + mcy_z(1.9, 1.9, 4.5, 5.8, x, y); vs = v if vs is None else vs + v
+        dob("vinty_salazok_" + m, vs, "Винты салазок %s М2 × 6 с цилиндрической головкой (2 шт.)" % ("А" if m == "A" else "Б"), K[4 if m == "A" else 5], (0.33, 0.35, 0.38))
     for u, _, _ in UZ:
-        dob("lenta" + u, G["lenta" + u], "[%s] Лента" % u, K[4], CV["lenta" + u], "PETG, плашмя — стол 167 (бобышка сразу 2,4 мм); этот stl — уже согнутая, только для сцены"); dob("ushko_A" + u, G["lenta_flazhok_A" + u], "[%s] Ушко ленты А" % u, K[4], CV["lenta_flazhok_A" + u])
-        dob("ushko_B" + u, G["lenta_flazhok_B" + u], "[%s] Ушко ленты Б (с бобышкой)" % u, K[4], CV["lenta_flazhok_B" + u])
+        dob("lenta" + u, G["lenta" + u], "[%s] Лента" % u, K[2], CV["lenta" + u], "PETG, плашмя — стол 167 (бобышка сразу 2,4 мм); этот stl — уже согнутая, только для сцены"); dob("ushko_A" + u, G["lenta_flazhok_A" + u], "[%s] Ушко ленты А" % u, K[6], CV["lenta_flazhok_A" + u])
+        dob("ushko_B" + u, G["lenta_flazhok_B" + u], "[%s] Ушко ленты Б (с бобышкой)" % u, K[6], CV["lenta_flazhok_B" + u])
     dsk, tel, pl, vn = kp.nazhat(doska(), -kp.A0), telezhka2(0.0), planka2(0.0), vint2(0.0)
     for u, ya, r in UZ:
-        dob("doska" + u, tela(bl.na_mesto(dsk, ya, r)), "[%s] Доска-клавиша с балкой" % u, K[5], CV["klavisha1"], "PLA, лицом вниз")
-        dob("telezhka" + u, tela(bl.na_mesto(tel, ya, r)), "[%s] Тележка" % u, K[5], CV["telezhka1"], "PLA, на задней грани, с полями")
-        dob("planka" + u, tela(bl.na_mesto(pl, ya, r)), "[%s] Планка тележки (или шайба М2 Ø5)" % u, K[5], CV["planka1"], "PLA или PETG, плашмя")
-        dob("vint_tel" + u, tela(bl.na_mesto(vn, ya, r)), "[%s] Винт тележки М2 × 5 потайной" % u, K[7], CV["vint_telezhki1"])
+        dob("doska" + u, tela(bl.na_mesto(dsk, ya, r)), "[%s] Доска-клавиша с балкой" % u, K[7], CV["klavisha1"], "PLA, лицом вниз")
+        dob("telezhka" + u, tela(bl.na_mesto(tel, ya, r)), "[%s] Тележка" % u, K[7], CV["telezhka1"], "PLA, на задней грани, с полями")
+        dob("planka" + u, tela(bl.na_mesto(pl, ya, r)), "[%s] Планка тележки (или шайба М2 Ø5)" % u, K[7], CV["planka1"], "PLA или PETG, плашмя")
+        dob("vint_tel" + u, tela(bl.na_mesto(vn, ya, r)), "[%s] Винт тележки М2 × 5 потайной" % u, K[9], CV["vint_telezhki1"])
     for s, bk in ((-1, "L"), (1, "P")):
         if s < 0: levaya = tela(bokovina2(-1))
-        dob("bokovina_" + bk, levaya if s < 0 else pov(levaya), "Боковина %s" % ("левая" if s < 0 else "правая"), K[6], CV["bokovina_L"], "PLA, внутренней стороной на стол (зенковки вверх)"); vs = None
+        dob("bokovina_" + bk, levaya if s < 0 else pov(levaya), "Боковина %s" % ("левая" if s < 0 else "правая"), K[8], CV["bokovina_L"], "PLA, внутренней стороной на стол (зенковки вверх)"); vs = None
         for y, z in VINTY_BOK[s]:                                                                                          # потайные: головка вровень с боковиной (x ±25,95)
             kon = m3.Manifold.cylinder(0.9, 1.0, 1.9, 48).rotate([0, 90.0 * s, 0]).translate([s * 24.85, y, z]); lo_, hi_ = sorted((s * 25.74, s * 25.95))
             v = mcy_x(1.0, min(s * 19.95, s * 24.9), max(s * 19.95, s * 24.9), y, z) + kon + mcy_x(1.9, lo_, hi_, y, z) - mkub((min(s * 25.5, s * 26.1), y - 0.25, z - 3.0), (max(s * 25.5, s * 26.1), y + 0.25, z + 3.0)); vs = v if vs is None else vs + v
-        dob("vinty_bok_" + bk, vs, "Винты боковины %s М2 × 6 потайные (2 шт.)" % ("левой" if s < 0 else "правой"), K[6], (0.33, 0.35, 0.38))
+        dob("vinty_bok_" + bk, vs, "Винты боковины %s М2 × 6 потайные (2 шт.)" % ("левой" if s < 0 else "правой"), K[8], (0.33, 0.35, 0.38))
     return D, K
 
 
