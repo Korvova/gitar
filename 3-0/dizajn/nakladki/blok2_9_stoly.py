@@ -7,6 +7,8 @@
 #   167_blok2_lenty_PETG    — восемь лент: по две каждой длины (−0,3 / 0 / +0,3 / +0,6 мм — зарубок на кромке 0 / 1 / 2 / 3), бобышка сразу 2,4 мм.
 # Положение каждой детали на столе — то же, что проверено в blok2_3_proverka.py (раздел 5) или уже печаталось дома.
 # После сборки стола он нарезается для проверки: время, вес, предупреждения; по G-коду видно, что ни одна тонкая стенка не потерялась (blok2_10_gcode.py).
+# Предупреждения слайсера («floating regions», «enable support») лежат в result.json, поле warning_message, — а не в slice_info.config внутри 3mf: там их нет, и
+# первая версия этого файла (15.12, 12:30) одно пропустила — стенка кнопки тоньше линии сопла.
 # Вход: stl_blok2/blok2.npz, param.json; ленты — <корень репозитория>/3-0/remni/lenta_kanat/stl/ush_lenta_*.stl. Выход: stoly_3mf/*.3mf, stoly_3mf/OTCHET.txt, картинка
 # с подписями img/blok2_stoly.png.
 # Запуск: python blok2_9_stoly.py <корень репозитория>
@@ -87,7 +89,12 @@ def kartinka(otch):
         a.set_title("%s\n%s, %s пластика" % (zag, v.group(1), v.group(2)) if v else zag, fontsize=17)
     fig.tight_layout(); fig.savefig(os.path.join(H, "img", "blok2_stoly.png")); print("img/blok2_stoly.png")
 
-def bambu(args, t=900): return subprocess.run([EXE] + args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t, stdin=subprocess.DEVNULL)
+def bambu(args, t=900): return subprocess.run([EXE] + args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t, stdin=subprocess.DEVNULL, cwd=TMP)   # result.json слайсер кладёт в текущую папку
+def preduprezhdeniya():
+    """что слайсер сказал о столе: result.json последней нарезки"""
+    j = json.load(open(os.path.join(TMP, "result.json"), encoding="utf-8")); r = [] if j.get("return_code") == 0 else [j.get("error_string", "?")]
+    for pl in j.get("sliced_plates", []): r += [pl["warning_message"]] if pl.get("warning_message") else []
+    return r
 if __name__ == "__main__":
     otch = []; shutil.rmtree(TMP, ignore_errors=True); os.makedirs(TMP); machine_j, PR = profili()
     for name, pf, det in STOLY:
@@ -104,6 +111,6 @@ if __name__ == "__main__":
         if not os.path.exists(nz): print("   нарезка НЕ ПРОШЛА (код %s): %s" % (r.returncode, (r.stdout + r.stderr)[-1500:])); otch.append("%s: нарезка не прошла" % name); continue
         with zipfile.ZipFile(nz) as zf:
             info = zf.read("Metadata/slice_info.config").decode("utf-8", "replace"); g = [n for n in zf.namelist() if n.endswith(".gcode")]; open(os.path.join(TMP, name + ".gcode"), "wb").write(zf.read(g[0]))
-        sek = re.search(r'key="prediction" value="(\d+)"', info); ves = re.search(r'key="weight" value="([\d.]+)"', info); pred = re.findall(r'<warning[^>]*>', info)
+        sek = re.search(r'key="prediction" value="(\d+)"', info); ves = re.search(r'key="weight" value="([\d.]+)"', info); pred = re.findall(r'<warning[^>]*>', info) + preduprezhdeniya()
         st = "%s: деталей %d, время %d ч %02d мин, пластика %s г%s" % (name, len(det), int(sek.group(1)) // 3600 if sek else -1, int(sek.group(1)) % 3600 // 60 if sek else -1, ves.group(1) if ves else "?", ("; предупреждения: " + " ".join(pred)) if pred else "; предупреждений нет"); print("   " + st, flush=True); otch.append(st)
     open(os.path.join(OUT, "OTCHET.txt"), "w", encoding="utf-8").write("\n".join(otch) + "\n"); kartinka(otch); print("G-код для проверки: " + TMP)
