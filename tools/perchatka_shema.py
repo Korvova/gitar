@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-# СХЕМА «ПЕРЧАТКА ПРАВОЙ РУКИ» (идея владельца, 16.12.2026): где сидят вибромоторчики и как двумя моторчиками большого пальца назвать три струны; режимы учителя и ученика.
+# СХЕМА «ПЕРЧАТКА ПРАВОЙ РУКИ» (идея владельца, 16.12.2026): где сидят вибромоторчики; большой палец — три струны, сколько моторчиков дрожит, такая струна сверху
+# (поправка владельца к первой схеме); режимы учителя и ученика.
 # Запуск из корня репозитория: python tools/perchatka_shema.py      → wiki/img/perchatka_shema.png
 import os, math, numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -11,8 +12,8 @@ fig = plt.figure(figsize=(18, 12), dpi=100, facecolor="#fbfbfd"); ax = fig.add_a
 def txt(x, y, t, r=17, b=False, c=TEMN, ha="left", va="center", **k): ax.text(x, y, t, fontsize=r, fontweight="bold" if b else "normal", color=c, ha=ha, va=va, **k)
 def kaps(a, b, r): return LineString([a, b]).buffer(r, 24)
 def telo(g, z=3, **k): ax.add_patch(MP(np.array(g.exterior.coords), closed=True, facecolor=KOZHA, edgecolor=KONT, lw=2.6, zorder=z, joinstyle="round", **k))
-def motor(x, y, c, gorit=True, n="", r=2.5):
-    if gorit:
+def motor(x, y, c, gorit=True, n="", r=2.5, volny=True):
+    if gorit and volny:
         for q in (3.6, 4.7): [ax.add_patch(Arc((x, y), 2 * q, 2 * q, theta1=s - 32, theta2=s + 32, color=c, lw=2.6, zorder=8)) for s in (0, 180)]
     ax.add_patch(Circle((x, y), r, facecolor=c if gorit else "#dfe2e8", edgecolor="white" if gorit else SER, lw=2.4, zorder=9))
     if n: txt(x, y - 0.1, n, 15, True, "white" if gorit else "#8b919d", "center", zorder=10)
@@ -23,11 +24,12 @@ ruka = unary_union([ladon] + [kaps(a, b, 4.0 if k != "m" else 3.5) for k, (a, b)
 for k, t, st in (("u", "указательный", "3-я струна"), ("s", "средний", "2-я струна"), ("z", "безымянный", "1-я струна")):
     (x0, y0), (x1, y1) = P[k]; motor(x1 + (x0 - x1) * 0.12, y1 + (y0 - y1) * 0.12, CV[k])
 txt(29.5, 100, "3-я струна", 16, True, CV["u"], "center"); txt(46.5, 105.5, "2-я струна", 16, True, CV["s"], "center"); txt(63.5, 100, "1-я струна", 16, True, CV["z"], "center"); txt(77, 88, "мизинец\nне щиплет", 13.5, False, "#7b808b", "center", linespacing=1.15)
-motor(22.6, 59.2, CV["b"], n="1"); motor(15.4, 73.4, CV["b"], n="2"); txt(9, 84.5, "6-я, 5-я, 4-я", 16, True, CV["b"], "center"); txt(47.5, 49, "моторчики — со стороны ногтя,\nподушечки свободны для щипка", 13, False, "#6b4a3a", "center", linespacing=1.3, zorder=6)
+motor(28.0, 53.2, CV["b"], volny=False); motor(22.4, 59.2, CV["b"], volny=False); motor(15.4, 73.4, CV["b"], volny=False); txt(9, 84.5, "6-я, 5-я, 4-я", 16, True, CV["b"], "center"); txt(47.5, 49, "моторчики — со стороны ногтя,\nподушечки свободны для щипка", 13, False, "#6b4a3a", "center", linespacing=1.3, zorder=6)
 # большой палец: три случая
-ax.add_patch(FancyBboxPatch((86, 42), 89, 66, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor="#d5d9e2", lw=2)); txt(91, 102, "Большой палец: два моторчика — три струны", 20, True)
-for i, (g1, g2, z, p) in enumerate(((1, 0, "6-я струна, верхняя", "дрожит только первый"), (1, 1, "5-я струна", "дрожат оба"), (0, 1, "4-я струна", "дрожит только второй, на кончике:\nпалец будто согнулся"))):
-    y = 88.5 - 18.2 * i; telo(unary_union([kaps((96, y - 3), (107, y), 4.9), kaps((107, y), (119, y + (0 if i < 2 else -4.5)), 4.2)])); motor(102, y - 1.4, CV["b"], bool(g1), "1"); motor(116, y + (0 if i < 2 else -3.4), CV["b"], bool(g2), "2"); txt(129, y + 3.0, z, 20, True, CV["b"]); txt(129, y - (2.6 if "\n" not in p else 3.9), p, 15, linespacing=1.25)
+ax.add_patch(FancyBboxPatch((86, 42), 89, 66, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor="#d5d9e2", lw=2)); txt(91, 102, "Большой палец: сколько дрожит — такая струна сверху", 19, True)
+for i, (g1, g2, g3, n, z, p) in enumerate(((1, 0, 0, "1", "верхняя, 6-я струна", "дрожит один, у основания пальца"), (1, 0, 1, "2", "вторая сверху, 5-я", "один у основания и один на кончике"), (1, 1, 1, "3", "третья сверху, 4-я", "два у основания и один на кончике"))):
+    y = 88.0 - 18.0 * i; telo(unary_union([kaps((95.5, y - 2.5), (108, y), 4.9), kaps((108, y), (122, y), 4.2)])); motor(97.4, y - 2.2, CV["b"], bool(g1)); motor(106.4, y - 0.4, CV["b"], bool(g2)); motor(120.2, y, CV["b"], bool(g3))
+    txt(131.2, y, n, 40, True, CV["b"], "center"); txt(136, y + 2.8, z, 19, True, CV["b"]); txt(136, y - 2.8, p, 14.5)
 # режимы
 for x, c, t, st in ((6, "#2a6fc9", "Режим учителя", ("Левая рука: моторы сами везут тележки на аккорд.", "Правая рука: перчатка дрожью говорит,", "каким пальцем и какую струну щипнуть.")), (92.5, "#2f9a58", "Режим ученика", ("Подсказок нет, ученик играет сам.", "Датчики видят, где пальцы левой руки", "и какую струну щипнула правая. Программа сверяет."))):
     ax.add_patch(FancyBboxPatch((x, 5), 82.5, 29, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor=c, lw=2.6)); txt(x + 5, 28.4, t, 21, True, c); [txt(x + 5, 21.4 - 4.7 * j, s, 16) for j, s in enumerate(st)]
