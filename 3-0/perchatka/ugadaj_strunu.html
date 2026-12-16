@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Угадай струну большим пальцем</title>
+<!-- Проба для перчатки правой руки: телефон дрожит сигналами большого пальца, струну угадывают вслепую.
+     Один файл без внешних ссылок: отправить в Телеграм, открыть в Chrome на Android. -->
+<style>
+:root{--fon:#f4f5f8;--kart:#fff;--tekst:#16181e;--ser:#5b616d;--lin:#d5d9e2;--c:#23824a;--c2:#e4f4ea;--net:#c22c25;--net2:#fbe6e4;--na:#fff}
+@media (prefers-color-scheme:dark){:root{--fon:#14161b;--kart:#1f2229;--tekst:#f1f3f7;--ser:#a9b0be;--lin:#3a404c;--c:#4cc27a;--c2:#1d3a29;--net:#ff8178;--net2:#472321;--na:#0f1a13}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fon);color:var(--tekst);font:18px/1.4 system-ui,Roboto,"Segoe UI",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+main,.net{max-width:460px;margin:0 auto;padding:18px 14px 36px}
+h1{font-size:28px;line-height:1.2;margin:2px 0 6px}
+h2{font-size:21px;margin:0 0 12px}
+p{margin:0 0 12px;color:var(--ser)}
+section{background:var(--kart);border:1px solid var(--lin);border-radius:18px;padding:16px;margin:14px 0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.vybor{display:flex;background:var(--kart);border:1px solid var(--lin);border-radius:14px;padding:4px;gap:4px}
+.vybor button{flex:1;min-height:46px;border-radius:10px;font-weight:600}
+.vybor button[aria-pressed=true]{background:var(--c);color:var(--na)}
+.struna{display:grid;grid-template-columns:70px 1fr;align-items:center;width:100%;min-height:74px;padding:8px 14px;margin:0 0 10px;border:2px solid var(--lin);border-radius:14px;text-align:left}
+.struna b{font-size:26px}
+.struna span{font-weight:600}
+.struna em{display:flex;align-items:center;height:20px;margin-top:4px}
+.struna i{display:block;background:var(--c);border-radius:4px}
+.struna.igraet{border-color:var(--c);background:var(--c2)}
+#drogni{width:100%;min-height:84px;border-radius:16px;background:var(--c);color:var(--na);font-size:26px;font-weight:700}
+#drogni:disabled{background:var(--c2);color:var(--tekst)}
+#otvety{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+#otvety button{min-height:76px;border:2px solid var(--lin);border-radius:14px;font-size:26px;font-weight:700}
+#otvety button:disabled{opacity:.45}
+#otvety .da,#otvety .mimo{opacity:1!important}
+#otvety .da{border-color:var(--c);background:var(--c2)}
+#otvety .mimo{border-color:var(--net);background:var(--net2)}
+#skazal{min-height:26px;margin:0;font-weight:600;color:var(--tekst)}
+#schet{margin:4px 0 0}
+#vazhno{background:var(--net2);border-color:var(--net)}
+#vazhno p{margin:0;color:var(--tekst)}
+details{margin:18px 2px 0;color:var(--ser)}
+summary{font-weight:600;padding:8px 0}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<noscript><div class="net"><h1>Нужен Chrome</h1><p>Файл открылся в простой читалке, и кнопки в ней не работают. Вернись в Телеграм, нажми на файл ещё раз и выбери «Открыть с помощью», потом Chrome.</p></div></noscript>
+<main hidden>
+<h1>Угадай струну</h1>
+<p>Возьми телефон в руку, большой палец на экран. Телефон дрожит, как моторчик в перчатке.</p>
+<section id="vazhno" hidden><p></p></section>
+
+<div class="vybor" id="sposob" role="group" aria-label="Как назвать струну">
+<button data-v="vid" aria-pressed="true">Тик и дррр</button><button data-v="sila" aria-pressed="false">Разная сила</button>
+</div>
+
+<section>
+<h2>1. Почувствуй</h2>
+<div id="struny"></div>
+<p id="pro"></p>
+<div class="vybor" id="skorost" role="group" aria-label="Скорость">
+<button data-v="medlenno" aria-pressed="false">Медленно</button><button data-v="igra" aria-pressed="true">Обычно</button><button data-v="bystro" aria-pressed="false">Быстро</button>
+</div>
+</section>
+
+<section>
+<h2>2. Угадай вслепую</h2>
+<button id="drogni">Дрогни</button>
+<div id="otvety"></div>
+<p id="skazal" aria-live="polite"></p>
+<p id="schet"></p>
+</section>
+
+<details><summary>Не дрожит?</summary>
+<ul>
+<li>Открой файл в Chrome. Firefox дрожать не умеет, iPhone тоже.</li>
+<li>Убери режим «Без звука» и «Не беспокоить».</li>
+<li>Включи вибрацию в настройках телефона и выключи экономию заряда.</li>
+</ul></details>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), vse = s => [...document.querySelectorAll(s)];
+const IMYA = ['6-я', '5-я', '4-я'], ROD = ['6-й', '5-й', '4-й'];
+const SLOVO = { vid: ['дррр', 'тик-дррр', 'тик-тик-дррр'], sila: ['слабо', 'средне', 'сильно'] };
+const VREMYA = { medlenno: [90, 120, 350], igra: [60, 65, 200], bystro: [40, 45, 130] };   // тик, пауза, дррр, мс
+const PRO = { vid: 'Сколько «тик», на столько струн ниже верхней. «Дррр» значит «щипни».',
+              sila: 'Силу телефон изображает примерно: менять её со странички нельзя, поэтому слабая дрожь сделана из коротких толчков.' };
+let sposob = 'vid', skor = 'igra', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
+const cherez = (ms, f) => taimery.push(setTimeout(f, ms));            // при смене способа все ожидания снимаются
+
+const telefon = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+const drozhit = () => telefon() && 'vibrate' in navigator && !/Firefox/i.test(navigator.userAgent);
+
+function uzor(n) {                                     // толчок, пауза, толчок… в миллисекундах
+  const [tik, pauza, drr] = VREMYA[skor], u = [];
+  if (sposob === 'vid') { for (let i = 0; i < n; i++) u.push(tik, pauza); u.push(drr); return u; }
+  if (n === 2) return [drr];
+  const [est, net] = n === 1 ? [20, 14] : [12, 28];    // средне и слабо: частые короткие толчки
+  for (let t = 0; t < drr; t += est + net) u.push(est, net);
+  u.pop(); return u;
+}
+function zvuk(u, n) {                                  // где дрожи нет, вместо неё жужжание
+  zv = zv || new (window.AudioContext || window.webkitAudioContext)(); zv.resume();
+  const o = zv.createOscillator(), g = zv.createGain(), gr = sposob === 'sila' ? [.04, .12, .35][n] : .25; let t = zv.currentTime + .03;
+  if (sposob === 'sila') u = [VREMYA[skor][2]];
+  o.type = 'sawtooth'; o.frequency.value = 110; g.gain.setValueAtTime(0, 0);
+  u.forEach((ms, i) => { if (i % 2 === 0) { g.gain.setValueAtTime(gr, t); g.gain.setValueAtTime(0, t + ms / 1000); } t += ms / 1000; });
+  o.connect(g).connect(zv.destination); o.start(); o.stop(t + .05);
+}
+function signal(n, potom) {
+  const u = uzor(n); if (drozhit()) navigator.vibrate(u); else zvuk(u, n);
+  cherez(u.reduce((a, b) => a + b, 0) + 80, potom);
+}
+function narisovat() {
+  const [tik, pauza, drr] = VREMYA[skor], px = .2;
+  $('#struny').innerHTML = IMYA.map((s, n) => {
+    const blok = (ms, h) => `<i style="width:${ms * px}px;height:${h}px"></i>`, dyra = `<i style="width:${pauza * px}px;height:0"></i>`;
+    const ris = sposob === 'vid' ? (blok(tik, 18) + dyra).repeat(n) + blok(drr, 18) : blok(drr, [5, 11, 20][n]);
+    return `<button class="struna" data-n="${n}"><b>${s}</b><span>${SLOVO[sposob][n]}<em>${ris}</em></span></button>`;
+  }).join('');
+  vse('.struna').forEach(k => k.onclick = () => {
+    if (vopros !== null) return;
+    k.classList.add('igraet'); cherez(180, () => signal(+k.dataset.n, () => k.classList.remove('igraet')));
+  });
+  $('#pro').textContent = PRO[sposob];
+}
+function zanovo() {
+  taimery.forEach(clearTimeout); taimery = []; vopros = null; ochered = []; da = vsego = 0; putal = {}; $('#skazal').textContent = ''; $('#schet').textContent = 'Десять раз подряд, потом итог.';
+  $('#drogni').disabled = false; $('#drogni').textContent = 'Дрогни'; pokazat(false);
+}
+function pokazat(mozhno) { vse('#otvety button').forEach(k => { k.disabled = !mozhno; k.className = ''; }); }
+const nazvanie = id => $(`#${id} [aria-pressed=true]`).textContent.toLowerCase();
+function raz(k) { const d = k % 10, s = k % 100; return k + (d > 1 && d < 5 && (s < 12 || s > 14) ? ' раза' : ' раз'); }
+
+$('#otvety').innerHTML = IMYA.map((s, n) => `<button data-n="${n}" disabled>${s}</button>`).join('');
+$('#drogni').onclick = () => {
+  if (vsego >= 10) zanovo();
+  if (!ochered.length) { ochered = [0, 1, 2, 0, 1, 2, 0, 1, 2, Math.floor(Math.random() * 3)]; for (let i = 9; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ochered[i], ochered[j]] = [ochered[j], ochered[i]]; } }
+  vopros = ochered.pop(); pokazat(false); $('#skazal').textContent = ''; $('#drogni').disabled = true; $('#drogni').textContent = 'Слушай пальцем…';
+  cherez(600 + Math.random() * 600, () => signal(vopros, () => { $('#drogni').textContent = 'Какая струна?'; pokazat(true); }));
+};
+vse('#otvety button').forEach(k => k.onclick = () => {
+  const o = +k.dataset.n, v = vopros; vopros = null; vsego++; pokazat(false);
+  vse('#otvety button')[v].classList.add('da');
+  if (o === v) { da++; $('#skazal').textContent = `Верно, это ${IMYA[v]}.`; }
+  else { k.classList.add('mimo'); const p = `вместо ${ROD[v]} названа ${IMYA[o]}`; putal[p] = (putal[p] || 0) + 1; $('#skazal').textContent = `Нет, это была ${IMYA[v]}.`; }
+  $('#drogni').disabled = false; $('#drogni').textContent = 'Ещё раз'; $('#schet').textContent = `Угадано ${da} из ${vsego}.`;
+  if (vsego >= 10) {
+    const p = Object.entries(putal).map(([t, c]) => `${t}: ${raz(c)}`).join('; ');
+    $('#skazal').textContent = `Итог: ${da} из 10 (${nazvanie('sposob')}, ${nazvanie('skorost')}). ` + (da >= 9 ? 'Струны не путаются.' : da >= 7 ? 'Почти: попробуй ещё десять.' : 'Путаются: так не годится.');
+    $('#schet').textContent = (p ? p[0].toUpperCase() + p.slice(1) + '. ' : '') + 'Сделай снимок экрана и пришли.'; $('#drogni').textContent = 'Ещё десять';
+  }
+});
+for (const id of ['sposob', 'skorost']) vse(`#${id} button`).forEach(k => k.onclick = () => {
+  vse(`#${id} button`).forEach(q => q.setAttribute('aria-pressed', q === k)); if (id === 'sposob') sposob = k.dataset.v; else skor = k.dataset.v;
+  if (navigator.vibrate) navigator.vibrate(0); narisovat(); zanovo();
+});
+function preduprezhdenie() { $('#vazhno').hidden = drozhit(); $('#vazhno p').textContent = telefon() ? 'Этот браузер дрожать не умеет, поэтому здесь жужжание. На Android открой файл в Chrome. На iPhone дрожь со странички не работает.' : 'На компьютере дрожи нет, поэтому здесь жужжание. Открой файл на телефоне с Android, в Chrome.'; }
+matchMedia('(pointer:coarse)').onchange = preduprezhdenie;
+preduprezhdenie(); narisovat(); zanovo(); $('main').hidden = false;
+</script>
+</body>
+</html>
