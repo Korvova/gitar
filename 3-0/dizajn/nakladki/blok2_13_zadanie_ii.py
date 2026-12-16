@@ -68,7 +68,7 @@ def render():
 TOCHKI = [   # (название, точка на рендере detali.png 1800 × 1150, столбец)
     ("Винт тележки М2 × 5", (675, 92), "L"), ("Тележка: на ней лежит палец", (610, 196), "L"), ("Доска-клавиша: качается на кончиках", (760, 330), "L"), ("Палка доски — давит на кнопку сбоку", (612, 372), "L"), ("Кончик доски Ø3,3 — ось качания", (886, 492), "L"),
     ("Ушко ленты с бобышкой — под винт", (676, 560), "L"), ("Ролик на трубке столбика", (578, 606), "L"), ("Кнопка 6 × 3 × 4,3 — щелчок", (634, 706), "L"), ("Опора-ложемент: сюда доску кладут при сборке", (684, 694), "L"), ("Основание: пол, держатели кнопок, передние столбики", (680, 936), "L"),
-    ("Мотор GB1806", (958, 269), "R"), ("Переходник на ротор", (1180, 546), "R"), ("Платформа мотора: диск, к нему крепится вал", (1163, 654), "R"), ("Салазки мотора", (1440, 740), "R"), ("Планка: ею винт прижимает концы ленты", (852, 618), "R"), ("Лента 0,4 × 5 мм с отверстиями", (1062, 712), "R"),
+    ("Мотор GB1806", (958, 269), "R"), ("Переходник на ротор", (1180, 546), "R"), ("Диск мотора: к нему крепится вал", (1163, 654), "R"), ("Салазки мотора", (1440, 740), "R"), ("Планка: ею винт прижимает концы ленты", (852, 618), "R"), ("Лента 0,4 × 5 мм с отверстиями", (1062, 712), "R"),
     ("Задний столбик с трубкой", (1110, 790), "R"), ("Вал мотора Б — сквозь ролик соседней дорожки", (962, 742), "R"), ("Дырка Ø3,6 под кончик доски", (1266, 768), "R"), ("Венец, 8 зубьев", (852, 780), "R"), ("Боковина: держит доски, закрывает ленты", (1180, 884), "R")]
 def podpisi():
     from PIL import Image, ImageDraw
@@ -90,7 +90,7 @@ def podpisi():
 # ---------------------------------------------------------------- разрезы, габариты, 3D
 def ostalnoe(koren):
     import manifold3d as m3, trimesh; import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; from matplotlib.path import Path; from matplotlib.patches import PathPatch
-    plt.rcParams["font.family"] = "Segoe UI"; os.makedirs(KART, exist_ok=True); Z = np.load(os.path.join(H, "stl_blok2", "blok2.npz")); IM = [str(x) for x in Z["imena"]]; NZ = dict(zip(IM, (str(x) for x in Z["nazv"]))); CV = {n: tuple(float(c) for c in Z["cvet"][i]) for i, n in enumerate(IM)}; P = json.load(open(os.path.join(H, "stl_blok2", "param.json"), encoding="utf-8"))
+    plt.rcParams["font.family"] = "Segoe UI"; os.makedirs(KART, exist_ok=True); Z = np.load(os.path.join(H, "stl_blok2", "blok2.npz")); IM = [str(x) for x in Z["imena"]]; NZ = {n: str(x).replace("Платформа мотора А со штыком", "Диск мотора А с квадратным концом под венец").replace("Платформа мотора Б с гнездом под вал", "Диск мотора Б с гнездом под вал").replace("хвост — в платформу", "хвост — в диск мотора").replace("сзади платформы Б", "сзади диска мотора Б").replace("Венец звёздочки", "Венец").replace("Салазки мотора", "Салазки (кронштейн) мотора") for n, x in zip(IM, Z["nazv"])}; CV = {n: tuple(float(c) for c in Z["cvet"][i]) for i, n in enumerate(IM)}; P = json.load(open(os.path.join(H, "stl_blok2", "param.json"), encoding="utf-8"))
     def mf(v, f): return m3.Manifold(m3.Mesh(vert_properties=np.asarray(v, np.float32), tri_verts=np.asarray(f, np.uint32)))
     M = {n: mf(Z["v%d" % i], Z["f%d" % i]) for i, n in enumerate(IM)}
     YZX = [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]]; XZY = [[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0]]
@@ -161,7 +161,7 @@ def ostalnoe(koren):
                "кончик доски, диаметр": round(2 * P["R_KON"], 2), "дырка в боковине, диаметр": P["D_SCH"], "балка доски вдоль оси, диаметр": round(2 * P["R_BAL"], 2), "торцы доски, x": P["X_PLECH"], "концы кончиков, x": P["X_KC"],
                "оси венца и ролика": {"x": [-20.2, 20.2], "z": 12.5}, "лента": {"толщина": 0.4, "ширина": 5.0, "шаг отверстий": 4.05, "зубьев на венце": 8, "радиус под лентой": 4.94}, "ход тележки, x": [-21.1, 21.1], "ширина под рукой, x": [-26.0, 26.0],
                "сила до щелчка по расчёту, Н (место пальца y — сила)": {"-2.0": "нет до 6 Н", "-1.0": 4.23, "0.3": 2.85, "2.0": 1.97, "3.5": 1.91, "5.0": 1.35, "6.2": 1.23}, "усилие самой кнопки, Н (не измерено)": 1.6}, open(os.path.join(D3, "param.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    for a, b in (("blok2_sborka_shagi.png", "06_sborka_po_shagam.png"), ("blok2_sborka.gif", "sborka.gif"), ("blok2_sborka.mp4", "sborka.mp4"), ("blok2_mujoco.png", "07_sila_shchelchka.png"), ("sborka_blender.png", "01_vsya_gitara.png"), ("shema2_razrezy.png", "08_grif_i_tolkatel.png")): shutil.copyfile(os.path.join(H, "img", a), os.path.join(KART, b))
+    for a, b in (("blok2_sborka_shagi.png", "06_sborka_po_shagam.png"), ("blok2_sborka.gif", "blok2_sborka.gif"), ("blok2_sborka.mp4", "blok2_sborka.mp4"), ("blok2_mujoco.png", "07_sila_shchelchka.png"), ("sborka_blender.png", "01_vsya_gitara.png"), ("shema2_razrezy.png", "08_grif_i_tolkatel.png")): shutil.copyfile(os.path.join(H, "img", a), os.path.join(KART, b))
     print("картинки и 3D готовы: STL %d, печатных %d" % (len(os.listdir(os.path.join(D3, "stl"))), len(PECH)))
 
 
