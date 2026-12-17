@@ -63,7 +63,7 @@
 - Большой палец берёт три верхние струны, а моторчиков на нём два. Кончик дрожит всегда: «щипни». Основание говорит, на сколько струн ниже верхней: молчит — 6-я, дрогнуло один раз — 5-я, два раза, «дж-дж», — 4-я.
 - Всего пять моторчиков.
 
-Владелец раздумывает, не хватит ли на большом пальце одного моторчика: короткие «тик» считают струны, длинное «дррр» — щипни. [Три способа рядом](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/img/perchatka_signaly.png), решит проба.
+Владелец раздумывает, не хватит ли на большом пальце одного моторчика: либо короткие «тик» считают струны, а длинное «дррр» значит «щипни», либо один толчок, который от 6-й струны к 4-й всё сильнее и длиннее. [Четыре способа рядом](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/img/perchatka_signaly.png), решит проба.
 
 Что ещё открыто: не сольются ли на большом пальце кончик и основание; за сколько до ноты вибрировать; хватит ли моторчиков на быструю игру. [Требования 5.7–5.10](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-taktilka.md).
 
@@ -109,7 +109,7 @@
 | Страница | О чём | Размер |
 |---|---|---|
 | [Ремни, трос, лента](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-tros-reabilitacija.md) | как пришли к нынешней ленте, моторы GB1806, режим ученика | 90 КБ |
-| [Подсказки вибрацией](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-taktilka.md) | перчатка правой руки, браслет, режимы учителя и ученика | 10 КБ |
+| [Подсказки вибрацией](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-taktilka.md) | перчатка правой руки, браслет, режимы учителя и ученика | 12 КБ |
 | [Тележки](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-telezhki.md) | удобство для пальцев, первые пробы с рукой | 19 КБ |
 | [Софт](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-soft.md) | прошивки, пульты в браузере, мелодии | 11 КБ |
 | [Электроника и звук](https://raw.githubusercontent.com/Korvova/gitar/main/wiki/t-elektronika.md) | датчики, звук щипка, MIDI | 7 КБ |

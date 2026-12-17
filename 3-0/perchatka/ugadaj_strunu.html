@@ -20,7 +20,7 @@ p{margin:0 0 12px;color:var(--ser)}
 section{background:var(--kart);border:1px solid var(--lin);border-radius:18px;padding:16px;margin:14px 0}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .vybor{display:flex;background:var(--kart);border:1px solid var(--lin);border-radius:14px;padding:4px;gap:4px}
-.vybor button{flex:1;min-height:46px;border-radius:10px;font-weight:600}
+.vybor button{flex:1;min-height:46px;border-radius:10px;font-weight:600;font-size:16px;line-height:1.15}
 .vybor button[aria-pressed=true]{background:var(--c);color:var(--na)}
 .struna{display:grid;grid-template-columns:70px 1fr;align-items:center;width:100%;min-height:74px;padding:8px 14px;margin:0 0 10px;border:2px solid var(--lin);border-radius:14px;text-align:left}
 .struna b{font-size:26px}
@@ -54,7 +54,7 @@ li{margin:6px 0}
 <section id="vazhno" hidden><p></p></section>
 
 <div class="vybor" id="sposob" role="group" aria-label="Как назвать струну">
-<button data-v="vid" aria-pressed="true">Тик и дррр</button><button data-v="sila" aria-pressed="false">Разная сила</button>
+<button data-v="rost" aria-pressed="true">Сила и длина</button><button data-v="vid" aria-pressed="false">Тик и дррр</button><button data-v="sila" aria-pressed="false">Сила</button>
 </div>
 
 <section>
@@ -85,28 +85,35 @@ li{margin:6px 0}
 <script>
 const $ = s => document.querySelector(s), vse = s => [...document.querySelectorAll(s)];
 const IMYA = ['6-я', '5-я', '4-я'], ROD = ['6-й', '5-й', '4-й'];
-const SLOVO = { vid: ['дррр', 'тик-дррр', 'тик-тик-дррр'], sila: ['слабо', 'средне', 'сильно'] };
+const SLOVO = { rost: ['слабо и коротко', 'сильнее и длиннее', 'сильно и долго'], vid: ['дррр', 'тик-дррр', 'тик-тик-дррр'], sila: ['слабо', 'средне', 'сильно'] };
 const VREMYA = { medlenno: [90, 120, 350], igra: [60, 65, 200], bystro: [40, 45, 130] };   // тик, пауза, дррр, мс
-const PRO = { vid: 'Сколько «тик», на столько струн ниже верхней. «Дррр» значит «щипни».',
+const ROST = { medlenno: [150, 400, 700], igra: [100, 250, 450], bystro: [60, 150, 270] };               // один толчок: длина для 6-й, 5-й и 4-й, мс
+const PRO = { rost: 'Один толчок: у 4‑й струны самый сильный и длинный. Силу телефон изображает примерно.',
+              vid: 'Сколько «тик», на столько струн ниже верхней. «Дррр» значит «щипни».',
               sila: 'Силу телефон изображает примерно: менять её со странички нельзя, поэтому слабая дрожь сделана из коротких толчков.' };
-let sposob = 'vid', skor = 'igra', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
+let sposob = 'rost', skor = 'igra', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
 const cherez = (ms, f) => taimery.push(setTimeout(f, ms));            // при смене способа все ожидания снимаются
 
 const telefon = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
 const drozhit = () => telefon() && 'vibrate' in navigator && !/Firefox/i.test(navigator.userAgent);
 
+function tolchok(n, ms) {                              // один толчок силой n: 0 слабо, 1 средне, 2 сильно
+  if (n === 2) return [ms];
+  const [est, net] = n === 1 ? [22, 12] : [15, 25], u = [];   // менять силу со странички нельзя: слабее — значит чаще паузы
+  for (let t = 0; t < ms; t += est + net) u.push(est, net);
+  u.pop(); return u;
+}
 function uzor(n) {                                     // толчок, пауза, толчок… в миллисекундах
   const [tik, pauza, drr] = VREMYA[skor], u = [];
-  if (sposob === 'vid') { for (let i = 0; i < n; i++) u.push(tik, pauza); u.push(drr); return u; }
-  if (n === 2) return [drr];
-  const [est, net] = n === 1 ? [20, 14] : [12, 28];    // средне и слабо: частые короткие толчки
-  for (let t = 0; t < drr; t += est + net) u.push(est, net);
-  u.pop(); return u;
+  if (sposob === 'rost') return tolchok(n, ROST[skor][n]);
+  if (sposob === 'sila') return tolchok(n, drr);
+  for (let i = 0; i < n; i++) u.push(tik, pauza);
+  u.push(drr); return u;
 }
 function zvuk(u, n) {                                  // где дрожи нет, вместо неё жужжание
   zv = zv || new (window.AudioContext || window.webkitAudioContext)(); zv.resume();
-  const o = zv.createOscillator(), g = zv.createGain(), gr = sposob === 'sila' ? [.04, .12, .35][n] : .25; let t = zv.currentTime + .03;
-  if (sposob === 'sila') u = [VREMYA[skor][2]];
+  const o = zv.createOscillator(), g = zv.createGain(), gr = sposob === 'vid' ? .25 : [.04, .12, .35][n]; let t = zv.currentTime + .03;
+  if (sposob !== 'vid') u = [sposob === 'sila' ? VREMYA[skor][2] : ROST[skor][n]];
   o.type = 'sawtooth'; o.frequency.value = 110; g.gain.setValueAtTime(0, 0);
   u.forEach((ms, i) => { if (i % 2 === 0) { g.gain.setValueAtTime(gr, t); g.gain.setValueAtTime(0, t + ms / 1000); } t += ms / 1000; });
   o.connect(g).connect(zv.destination); o.start(); o.stop(t + .05);
@@ -119,7 +126,7 @@ function narisovat() {
   const [tik, pauza, drr] = VREMYA[skor], px = .2;
   $('#struny').innerHTML = IMYA.map((s, n) => {
     const blok = (ms, h) => `<i style="width:${ms * px}px;height:${h}px"></i>`, dyra = `<i style="width:${pauza * px}px;height:0"></i>`;
-    const ris = sposob === 'vid' ? (blok(tik, 18) + dyra).repeat(n) + blok(drr, 18) : blok(drr, [5, 11, 20][n]);
+    const ris = sposob === 'vid' ? (blok(tik, 18) + dyra).repeat(n) + blok(drr, 18) : blok(sposob === 'sila' ? drr : ROST[skor][n], [5, 11, 20][n]);
     return `<button class="struna" data-n="${n}"><b>${s}</b><span>${SLOVO[sposob][n]}<em>${ris}</em></span></button>`;
   }).join('');
   vse('.struna').forEach(k => k.onclick = () => {
