@@ -1,5 +1,21 @@
 # GUITAR CAR · VOICE
 
+## Музыкант в худи
+
+[Посмотреть VOICE](GuitarCar-VOICE-Player.mp4) · [Сцена с музыкантом](VOICE-Player.blend) · [Крупный план](Hood/Reference.png)
+
+Музыкант сидит со скрещёнными ногами. Правая рука с перчаткой опирается на край деки. Левая кисть следует за тележками. Внешний габарит инструмента в этой сцене примерно 864 × 292 мм. Фигура стилизована, движение рукавов задано вручную. Сцена не проверяет эргономику или давление на гриф.
+
+План 172–256 можно отрендерить из VOICE-Player.blend. Для сборки с нуля из каталога Voice используются следующие команды. Последняя требует кадров Orbit/aim, Left/frames и звука, как описано ниже.
+
+~~~sh
+blender -b Left-Hand.blend -P Hood/sit.py -- full
+blender -b VOICE-Player.blend -P Hood/detail.py
+blender -b VOICE-Player.blend -P Hood/reference.py
+python assemble_player.py
+~~~
+
+
 ## Левая рука на грифе
 
 [VOICE с обеими руками в разных планах](GuitarCar-VOICE-Hands.mp4) · [Хват в замедлении без звука](Left/Grip.mp4) · [Сцена Blender 5.2](Left-Hand.blend)
@@ -50,4 +66,5 @@ ffmpeg -i GuitarCar-VOICE-Teacher.mp4 -vn -b:a 256k 06-Voice.mp3
 Скрипты Orbit/shot.py, Orbit/aim.py и Glove/play.py сохранены как история работы над сценами. Для стандартного рендера достаточно готовых blend-файлов.
 
 [Перчатка в замедлении, без звука](Glove/Slow.mp4)
+
 
