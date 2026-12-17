@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-# СХЕМА «ПЕРЧАТКА ПРАВОЙ РУКИ» (идея владельца, 16.12.2026): где сидят вибромоторчики; большой палец — два моторчика на три струны: кончик дрожит всегда,
-# основание — ни разу, один раз или два раза, «дж-дж» (слова владельца, вторая поправка); режимы учителя и ученика.
+# СХЕМА «ПЕРЧАТКА ПРАВОЙ РУКИ» (идея владельца, 16.12.2026): где сидят вибромоторчики; у большого пальца один моторчик, струну называет вид дрожи:
+# 6-я — коротко, 5-я — трещит, 4-я — сильно (решение владельца 17.12.2026, числа — 3-0/perchatka/signaly.json); режимы учителя и ученика.
 # Запуск из корня репозитория: python tools/perchatka_shema.py      → wiki/img/perchatka_shema.png
-import os, math, numpy as np, matplotlib; matplotlib.use("Agg")
+import os, json, numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch, Polygon as MP, Arc
 from shapely.geometry import LineString, Polygon; from shapely.ops import unary_union
@@ -24,13 +24,17 @@ ruka = unary_union([ladon] + [kaps(a, b, 4.0 if k != "m" else 3.5) for k, (a, b)
 for k, t, st in (("u", "указательный", "3-я струна"), ("s", "средний", "2-я струна"), ("z", "безымянный", "1-я струна")):
     (x0, y0), (x1, y1) = P[k]; motor(x1 + (x0 - x1) * 0.12, y1 + (y0 - y1) * 0.12, CV[k])
 txt(29.5, 100, "3-я струна", 16, True, CV["u"], "center"); txt(46.5, 105.5, "2-я струна", 16, True, CV["s"], "center"); txt(63.5, 100, "1-я струна", 16, True, CV["z"], "center"); txt(77, 88, "мизинец\nне щиплет", 13.5, False, "#7b808b", "center", linespacing=1.15)
-motor(23.6, 58.0, CV["b"]); motor(15.4, 73.4, CV["b"]); txt(9, 84.5, "6-я, 5-я, 4-я", 16, True, CV["b"], "center"); txt(47.5, 49, "моторчики — со стороны ногтя,\nподушечки свободны для щипка", 13, False, "#6b4a3a", "center", linespacing=1.3, zorder=6)
+motor(15.4, 73.4, CV["b"]); txt(9, 84.5, "6-я, 5-я, 4-я", 16, True, CV["b"], "center"); txt(47.5, 49, "моторчики — со стороны ногтя,\nподушечки свободны для щипка", 13, False, "#6b4a3a", "center", linespacing=1.3, zorder=6)
 # большой палец: три случая
-ax.add_patch(FancyBboxPatch((86, 42), 89, 66, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor="#d5d9e2", lw=2)); txt(91, 102.6, "Большой палец: два моторчика — три струны", 20, True)
-for i, (osn, z, p) in enumerate(((0, "верхняя, 6-я струна", "дрожит только кончик"), (1, "вторая сверху, 5-я струна", "основание один раз и кончик"), (2, "третья сверху, 4-я струна", "основание два раза, «дж-дж», и кончик"))):
-    y = 88.3 - 15.6 * i; telo(unary_union([kaps((95.5, y - 2.5), (107, y), 4.9), kaps((107, y), (121, y), 4.2)])); motor(99.5, y - 1.7, CV["b"], osn > 0); motor(119.2, y, CV["b"], True)
-    txt(119.2, y + 6.4, "дж", 15, True, CV["b"], "center"); txt(99.5, y + 6.4, {0: "", 1: "дж", 2: "дж-дж"}[osn], 15, True, CV["b"], "center"); txt(129, y + 2.6, z, 19, True, CV["b"]); txt(129, y - 2.9, p, 15)
-txt(91, 46.2, "Кончик говорит «щипни», основание — на сколько струн ниже верхней.", 15.5, False, "#4a505c")
+ax.add_patch(FancyBboxPatch((86, 42), 89, 66, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor="#d5d9e2", lw=2)); txt(91, 102.6, "Большой палец: один моторчик — три струны", 20, True)
+D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "3-0", "perchatka", "signaly.json"), encoding="utf-8"))["struny"]
+for i, (s, v) in enumerate(D.items()):
+    y = 89.3 - 15.6 * i; telo(unary_union([kaps((95.5, y - 2.5), (107, y), 4.9), kaps((107, y), (121, y), 4.2)])); motor(119.2, y, CV["b"])
+    txt(130, y + 3.2, s + "-я струна" + (", верхняя" if s == "6" else ""), 18, True); txt(173, y + 3.2, v["drozh"], 18, True, CV["b"], "right"); x = 130
+    for k, ms in enumerate(v["uzor_ms"]):                              # ширина — время, 252 мс — вся длина
+        if k % 2 == 0: ax.add_patch(FancyBboxPatch((x, y - 5.0), ms * 43.0 / 252, 4.4, boxstyle="round,pad=0,rounding_size=0.5", facecolor=CV["b"], edgecolor="none", zorder=5))
+        x += ms * 43.0 / 252
+txt(91, 46.2, "Струну называет вид дрожи. Решено 17.12.2026, числа — 3-0/perchatka.", 15.5, False, "#4a505c")
 # режимы
 for x, c, t, st in ((6, "#2a6fc9", "Режим учителя", ("Левая рука: моторы сами везут тележки на аккорд.", "Правая рука: перчатка дрожью говорит,", "каким пальцем и какую струну щипнуть.")), (92.5, "#2f9a58", "Режим ученика", ("Подсказок нет, ученик играет сам.", "Датчики видят, где пальцы левой руки", "и какую струну щипнула правая. Программа сверяет."))):
     ax.add_patch(FancyBboxPatch((x, 5), 82.5, 29, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor=c, lw=2.6)); txt(x + 5, 28.4, t, 21, True, c); [txt(x + 5, 21.4 - 4.7 * j, s, 16) for j, s in enumerate(st)]

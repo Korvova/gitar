@@ -5,8 +5,8 @@
 import io, os, re, sys
 K = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); W = os.path.join(K, "wiki"); RAW = "https://raw.githubusercontent.com/Korvova/gitar/main/"
 def chit(*p): return io.open(os.path.join(K, *p), encoding="utf-8").read()
-SEJCHAS = ["hronika", "t-korpus", "t-struny"]
-PRIGODITSYA = ["t-tros-reabilitacija", "t-taktilka", "t-telezhki", "t-soft", "t-elektronika", "t-plan", "t-marketing", "t-plata-4-motora", "t-plata", "arxitektura", "pechat-sborka", "proshivka-esp32"]
+SEJCHAS = ["hronika", "t-korpus", "t-struny", "t-taktilka"]
+PRIGODITSYA = ["t-tros-reabilitacija", "t-telezhki", "t-soft", "t-elektronika", "t-plan", "t-marketing", "t-plata-4-motora", "t-plata", "arxitektura", "pechat-sborka", "proshivka-esp32"]
 ISTORIYA = ["t-grif", "t-grif-pod-telezhki", "t-grif-v-deke", "t-grif-v-deke-ot-astra", "t-variant-s-telezhkami", "t-polozhenie-telezhek", "t-sborka-korotkij-grif", "t-sborka-grif", "t-instrukcija-sborki", "t-instrukcija-grif",
             "t-magnitnaja-versija", "t-magnitnaja-versija-2", "t-magnitnyj-krivoshyp", "t-instrukcija-magnit", "t-motorchik-v-telezhki", "t-instrukcija-nit", "t-sborka-lazernaja-rezka", "t-peremeshchenie-po-grifu", "index", "t-3d-modeli"]
 est = {f[:-3] for f in os.listdir(W) if f.endswith(".md")}; net = est - set(SEJCHAS + PRIGODITSYA + ISTORIYA); lish = set(SEJCHAS + PRIGODITSYA + ISTORIYA) - est

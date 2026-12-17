@@ -1,41 +1,29 @@
 # -*- coding: utf-8 -*-
-# СХЕМА «БОЛЬШОЙ ПАЛЕЦ: КАК НАЗВАТЬ СТРУНУ» (раздумье владельца, 16.12.2026: «может быть, сделать один на кончике, просто разная интенсивность или тип вибрации»).
-# Четыре способа рядом: разная на ощупь и сила с длиной вместе (идеи владельца, 17.12.2026); короткие «тик» и длинное «дррр»; два моторчика. Высота всплеска — сила, ширина — время, пунктир — момент щипка.
+# СХЕМА «СИГНАЛЫ БОЛЬШОГО ПАЛЬЦА» — решение владельца 17.12.2026: один моторчик на кончике, струну называет вид дрожи.
+# Числа берутся из 3-0/perchatka/signaly.json, здесь их не менять. Прежнее сравнение четырёх способов — в истории git этого файла.
 # Запуск из корня репозитория: python tools/perchatka_signaly.py      → wiki/img/perchatka_signaly.png
-import os, numpy as np, matplotlib; matplotlib.use("Agg")
+import os, json, numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Polygon
-plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]; F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wiki", "img", "perchatka_signaly.png")
-TEMN, SERT, KR, SIN, ZEL, ORAN, FIO = "#16181e", "#5b616d", "#d6342c", "#2a6fc9", "#2f9a58", "#d97a12", "#7a4fc4"
-fig = plt.figure(figsize=(18, 10.4), dpi=100, facecolor="#fbfbfd"); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 180); ax.set_ylim(0, 104); ax.axis("off")
+from matplotlib.patches import FancyBboxPatch
+KOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); F = os.path.join(KOR, "wiki", "img", "perchatka_signaly.png")
+D = json.load(open(os.path.join(KOR, "3-0", "perchatka", "signaly.json"), encoding="utf-8"))["struny"]
+plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]; TEMN, SERT, KR = "#16181e", "#5b616d", "#d6342c"
+fig = plt.figure(figsize=(18, 10), dpi=100, facecolor="#fbfbfd"); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 180); ax.set_ylim(0, 100); ax.axis("off")
 def txt(x, y, t, r=17, b=False, c=TEMN, ha="left", va="center", **k): ax.text(x, y, t, fontsize=r, fontweight="bold" if b else "normal", color=c, ha=ha, va=va, **k)
-MS = 13.0 / 250                                                        # единиц рисунка на миллисекунду: «тик-тик» занимает 250 мс до щипка
-TIK, PAUZA, DRR = 60, 65, 200                                          # короткий всплеск, пауза, длинный всплеск, мс (расчётные, на пальце не проверены)
-ROST = (100, 250, 450)                                                 # «сила и длина»: один всплеск для 6-й, 5-й и 4-й струны, мс
-def vsplesk(x, y, ms, h, c, nad="", ot=1.0):                                   # всплеск вибрации: подложка и дрожь внутри
-    w = ms * MS; q = np.linspace(0, 1, 900); ogib = ot + (1 - ot) * q      # ot — с какой доли силы начинается: 1 ровно, 0.15 нарастает
-    if ot < 1: ax.add_patch(Polygon([(x, y - h * ot), (x + w, y - h), (x + w, y + h), (x, y + h * ot)], closed=True, facecolor=c, alpha=0.16, edgecolor="none", zorder=4))
-    else: ax.add_patch(FancyBboxPatch((x, y - h), w, 2 * h, boxstyle="round,pad=0,rounding_size=%.2f" % min(0.9, h * 0.6), facecolor=c, alpha=0.16, edgecolor="none", zorder=4))
-    ax.plot(x + q * w, y + np.sin(q * 2 * np.pi * max(3, round(ms / 17))) * h * 0.86 * ogib * np.clip(np.minimum(q, 1 - q) * ms / 14, 0, 1), color=c, lw=2.1, zorder=5)
-    if nad: txt(x + max(w / 2, 4.8 if len(nad) > 6 else 3.6 if len(nad) > 4 else 0), y + h + 1.9, nad, 14.5, True, c, "center")
-txt(6, 98, "Большой палец: как дрожью назвать струну", 27, True)
-KART = (("На ощупь", "один моторчик на кончике", FIO, "Одна дрожь, но трёх разных", "видов. Виды подбираем пробой."),
-        ("Сила и длина", "один моторчик на кончике", ORAN, "Меняются две вещи сразу,", "различать легче, чем одну силу."),
-        ("Тик и дррр", "один моторчик на кончике", ZEL, "Сколько «тик», на столько струн", "ниже верхней. «Дррр» — щипни."),
-        ("Два моторчика", "", SIN, "Различить легче: «тик» в другом", "месте. Но лишние провода."))
-for n, (z, pz, c, i1, i2) in enumerate(KART):
-    x0 = 6 + 42.5 * n; ax.add_patch(FancyBboxPatch((x0, 7), 40, 84, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor=c, lw=2.4, alpha=1)); txt(x0 + 3, 85.6, z, 21, True, c)
-    if pz: txt(x0 + 3, 80.6, pz, 14, False, SERT)
-    else: txt(x0 + 3, 80.6, "у основания", 14, True, SIN); txt(x0 + 15.6, 80.6, "и", 14, False, SERT); txt(x0 + 18, 80.6, "на кончике", 14, True, KR)
-    X = x0 + (25.5 if n > 1 else 13.5); ax.plot([X, X], [22.5, 74.5], color="#9aa0ac", lw=1.8, ls=(0, (4, 4)), zorder=2); txt(X, 76.4, "щипок", 13, False, SERT, "center")
-    for k, s in enumerate(("6-я", "5-я", "4-я")):
-        y = 66 - 17 * k; txt(x0 + 3, y, s, 20, True)
-        if n == 0: vsplesk(X, y, (80, 420, 420)[k], 4.2, FIO, ("коротко", "нарастает", "сильно")[k], (1, 0.15, 1)[k])
-        elif n == 1: vsplesk(X, y, ROST[k], (1.1, 2.7, 4.6)[k], ORAN, ("слабо", "сильнее", "сильно")[k])
-        else:
-            for j in range(k): vsplesk(X - (k - j) * (TIK + PAUZA) * MS, y + (3.1 if n == 3 else 0), TIK, 2.3 if n == 3 else 3.0, SIN if n == 3 else ZEL, "тик")
-            vsplesk(X, y - (2.6 if n == 3 else 0), DRR, 2.3 if n == 3 else 3.0, KR if n == 3 else ZEL, "дррр")
-    if n > 1: ax.annotate("", (X - 13, 25.6), (X, 25.6), arrowprops=dict(arrowstyle="<->", color=SERT, lw=1.6, shrinkA=0, shrinkB=0)); txt(X - 6.5, 23.5, "четверть секунды", 11, False, SERT, "center")
-    if n < 2: ax.annotate("", (X, 25.6), (X + (420, ROST[2])[n] * MS, 25.6), arrowprops=dict(arrowstyle="<->", color=SERT, lw=1.6, shrinkA=0, shrinkB=0)); txt(X + (420, ROST[2])[n] * MS / 2, 23.5, "меньше полсекунды", 11, False, SERT, "center")
-    txt(x0 + 3, 16.6, i1, 14); txt(x0 + 3, 12.0, i2, 14)
+X0, MS, H = 62.0, 106.0 / 260, 6.2                                     # начало времени, единиц рисунка на миллисекунду, высота всплеска
+def vsplesk(t, ms, y):                                                 # одна дрожь: подложка и волна внутри
+    x, w = X0 + t * MS, ms * MS; ax.add_patch(FancyBboxPatch((x, y - H), w, 2 * H, boxstyle="round,pad=0,rounding_size=%.2f" % min(1.0, w * 0.2), facecolor=KR, alpha=0.15, edgecolor="none", zorder=4))
+    q = np.linspace(0, 1, 1200); ax.plot(x + q * w, y + np.sin(q * 2 * np.pi * max(2, round(ms / 6))) * H * 0.84 * np.clip(np.minimum(q, 1 - q) * ms / 5, 0, 1), color=KR, lw=2.0, zorder=5)
+txt(6, 93.5, "Большой палец: какую струну щипнуть", 28, True); txt(6, 87, "Один моторчик на кончике, сила полная. Струну называет вид дрожи. Решено 17.12.2026.", 17, False, SERT)
+ax.add_patch(FancyBboxPatch((6, 12), 168, 69, boxstyle="round,pad=0,rounding_size=2.4", facecolor="white", edgecolor="#d5d9e2", lw=2))
+for ms in range(0, 251, 50): ax.plot([X0 + ms * MS] * 2, [20.5, 77], color="#e3e6ec", lw=1.6, zorder=1); txt(X0 + ms * MS, 17.4, "%d" % ms + (" мс" if ms == 250 else ""), 14, False, SERT, "center")
+POD = {"6": "%d мс", "5": "шесть толчков: 18 мс дрожит, 24 мс молчит, всего %d мс", "4": "%d мс подряд"}
+for k, (s, v) in enumerate(D.items()):
+    y = 67.5 - 18.2 * k; txt(11, y + 2.4, s + "-я струна", 24, True); txt(11, y - 3.6, {"6": "верхняя", "5": "вторая сверху", "4": "третья сверху"}[s], 15, False, SERT); txt(36, y, v["drozh"], 24, True, KR)
+    assert v["vsego_ms"] == sum(v["uzor_ms"]) and (s != "5" or v["uzor_ms"] == [18, 24] * 5 + [18]); t = 0
+    for i, ms in enumerate(v["uzor_ms"]):
+        if i % 2 == 0: vsplesk(t, ms, y)
+        t += ms
+    txt(X0 + (v["vsego_ms"] * MS + 2.5 if s == "6" else 0), y if s == "6" else y + 8.4, POD[s] % v["vsego_ms"], 14.5, False, SERT, zorder=3, bbox=dict(facecolor="white", edgecolor="none", pad=2))
+txt(6, 6.2, "Числа и файл для прошивки: папка 3-0/perchatka. Выбрано на ощупь на телефоне, на моторчике ещё не проверено.", 15, False, SERT)
 fig.savefig(F, facecolor=fig.get_facecolor()); print("готово", os.path.normpath(F))

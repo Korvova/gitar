@@ -66,7 +66,7 @@ li{margin:6px 0}
 <div id="struny"></div>
 <p id="pro"></p>
 <div class="vybor" id="skorost" role="group" aria-label="Скорость">
-<button data-v="medlenno" aria-pressed="false">Медленно</button><button data-v="igra" aria-pressed="true">Обычно</button><button data-v="bystro" aria-pressed="false">Быстро</button>
+<button data-v="medlenno" aria-pressed="false">Медленно</button><button data-v="igra" aria-pressed="false">Обычно</button><button data-v="bystro" aria-pressed="true">Быстро</button>
 </div>
 </section>
 
@@ -101,7 +101,8 @@ const VIDY = [
 const PRO = { oshchup: 'Одна дрожь, но на ощупь разная. Не нравится: жми «сменить» и подбирай свою.',
               rost: 'Один толчок: у 4\u2011й струны самый сильный и длинный. Силу телефон изображает примерно.',
               vid: 'Сколько «тик», на столько струн ниже верхней. «Дррр» значит «щипни».' };
-let nabor = [0, 1, 2], sposob = 'oshchup', skor = 'igra', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
+const VYBRANO = [0, 3, 2];                              // выбор владельца 17.12.2026: коротко, трещит, сильно, скорость «Быстро»; числа — signaly.json
+let nabor = [...VYBRANO], sposob = 'oshchup', skor = 'bystro', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
 const cherez = (ms, f) => taimery.push(setTimeout(f, ms));            // при смене способа все ожидания снимаются
 
 const telefon = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -167,7 +168,8 @@ function narisovat() {
     const n = +k.dataset.n; do { nabor[n] = (nabor[n] + 1) % VIDY.length; } while (nabor.some((v, m) => m !== n && v === nabor[n]));
     zanovo(); narisovat(); pochuvstvovat(n);
   });
-  $('#pro').textContent = PRO[sposob];
+  const nash = sposob === 'oshchup' && skor === 'bystro' && nabor.every((v, n) => v === VYBRANO[n]);
+  $('#pro').textContent = nash ? 'Это выбранные сигналы, 17.12.2026. Менять можно, после обновления странички они вернутся.' : PRO[sposob];
 }
 function zanovo() {
   taimery.forEach(clearTimeout); taimery = []; vopros = null; ochered = []; da = vsego = 0; putal = {}; $('#skazal').textContent = ''; $('#schet').textContent = 'Десять раз подряд, потом итог.';
