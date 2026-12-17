@@ -1,0 +1,6 @@
+check/
+__pycache__/
+log.txt
+result.json
+validate.py
+world.json
