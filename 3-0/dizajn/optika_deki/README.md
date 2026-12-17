@@ -1,5 +1,7 @@
 # Дека гитарного тренажёра · 17 декабря 2026
 
+[Assembly · PDF, Blender, STL, MP4, GIF](Assembly/README.md)
+
 [Открыть итоговую сборку Blender](Clean/Guitar_Edge.blend) · [Актуальные STL](itog/) · [Исходная сборка](../nakladki/sborka_deki_9_kreplenie.blend)
 
 ![Общий вид](Clean/Oblique.png)
