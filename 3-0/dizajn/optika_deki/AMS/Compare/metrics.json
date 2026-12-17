@@ -1,0 +1,38 @@
+{
+  "RGB": {
+    "upper": {
+      "uniformity": 0.013,
+      "mean": 0.4192,
+      "samples": 92
+    },
+    "lower": {
+      "uniformity": 0.268,
+      "mean": 0.4445,
+      "samples": 61
+    }
+  },
+  "COB": {
+    "upper": {
+      "uniformity": 0.011,
+      "mean": 0.4007,
+      "samples": 92
+    },
+    "lower": {
+      "uniformity": 0.288,
+      "mean": 0.4406,
+      "samples": 61
+    }
+  },
+  "Bounce": {
+    "upper": {
+      "uniformity": 0.015,
+      "mean": 0.1838,
+      "samples": 92
+    },
+    "lower": {
+      "uniformity": 0.228,
+      "mean": 0.1401,
+      "samples": 61
+    }
+  }
+}
