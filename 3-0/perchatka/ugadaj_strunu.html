@@ -22,11 +22,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .vybor{display:flex;background:var(--kart);border:1px solid var(--lin);border-radius:14px;padding:4px;gap:4px}
 .vybor button{flex:1;min-height:46px;border-radius:10px;font-weight:600;font-size:16px;line-height:1.15}
 .vybor button[aria-pressed=true]{background:var(--c);color:var(--na)}
-.struna{display:grid;grid-template-columns:70px 1fr;align-items:center;width:100%;min-height:74px;padding:8px 14px;margin:0 0 10px;border:2px solid var(--lin);border-radius:14px;text-align:left}
+.ryad{display:flex;gap:8px;margin:0 0 10px}
+.struna{flex:1;display:grid;grid-template-columns:64px 1fr;align-items:center;min-height:74px;padding:8px 14px;border:2px solid var(--lin);border-radius:14px;text-align:left}
+.smena{width:78px;border:2px solid var(--lin);border-radius:14px;font-size:14px;line-height:1.2;color:var(--ser)}
+.smena b{display:block;font-size:24px;line-height:1.1;color:var(--c)}
 .struna b{font-size:26px}
 .struna span{font-weight:600}
 .struna em{display:flex;align-items:center;height:20px;margin-top:4px}
 .struna i{display:block;background:var(--c);border-radius:4px}
+.struna svg{display:block;fill:var(--c)}
 .struna.igraet{border-color:var(--c);background:var(--c2)}
 #drogni{width:100%;min-height:84px;border-radius:16px;background:var(--c);color:var(--na);font-size:26px;font-weight:700}
 #drogni:disabled{background:var(--c2);color:var(--tekst)}
@@ -54,7 +58,7 @@ li{margin:6px 0}
 <section id="vazhno" hidden><p></p></section>
 
 <div class="vybor" id="sposob" role="group" aria-label="Как назвать струну">
-<button data-v="rost" aria-pressed="true">Сила и длина</button><button data-v="vid" aria-pressed="false">Тик и дррр</button><button data-v="sila" aria-pressed="false">Сила</button>
+<button data-v="oshchup" aria-pressed="true">На ощупь</button><button data-v="rost" aria-pressed="false">Сила и длина</button><button data-v="vid" aria-pressed="false">Тик и дррр</button>
 </div>
 
 <section>
@@ -85,53 +89,83 @@ li{margin:6px 0}
 <script>
 const $ = s => document.querySelector(s), vse = s => [...document.querySelectorAll(s)];
 const IMYA = ['6-я', '5-я', '4-я'], ROD = ['6-й', '5-й', '4-й'];
-const SLOVO = { rost: ['слабо и коротко', 'сильнее и длиннее', 'сильно и долго'], vid: ['дррр', 'тик-дррр', 'тик-тик-дррр'], sila: ['слабо', 'средне', 'сильно'] };
+const SLOVO = { rost: ['слабо и коротко', 'сильнее и длиннее', 'сильно и долго'], vid: ['дррр', 'тик-дррр', 'тик-тик-дррр'] };
 const VREMYA = { medlenno: [90, 120, 350], igra: [60, 65, 200], bystro: [40, 45, 130] };   // тик, пауза, дррр, мс
-const ROST = { medlenno: [150, 400, 700], igra: [100, 250, 450], bystro: [60, 150, 270] };               // один толчок: длина для 6-й, 5-й и 4-й, мс
-const PRO = { rost: 'Один толчок: у 4‑й струны самый сильный и длинный. Силу телефон изображает примерно.',
-              vid: 'Сколько «тик», на столько струн ниже верхней. «Дррр» значит «щипни».',
-              sila: 'Силу телефон изображает примерно: менять её со странички нельзя, поэтому слабая дрожь сделана из коротких толчков.' };
-let sposob = 'rost', skor = 'igra', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
+const ROST = { medlenno: [150, 400, 700], igra: [100, 250, 450], bystro: [60, 150, 270] };  // один толчок: длина для 6-й, 5-й и 4-й, мс
+const TEMP = { medlenno: 1.5, igra: 1, bystro: .6 };
+// виды дрожи на ощупь: sila — сила по ходу толчка от 0 до 1, zub — зубцы: дрожит, молчит, мс
+const VIDY = [
+  { i: 'коротко', ms: 80, sila: [1, 1] }, { i: 'нарастает', ms: 420, sila: [.2, 1] }, { i: 'сильно', ms: 420, sila: [1, 1] },
+  { i: 'трещит', ms: 420, zub: [18, 24] }, { i: 'затихает', ms: 420, sila: [1, .2] }, { i: 'волна', ms: 520, sila: [.2, 1, .2] },
+  { i: 'стучит', ms: 430, zub: [50, 60] }, { i: 'слабо', ms: 420, sila: [.35, .35] }];
+const PRO = { oshchup: 'Одна дрожь, но на ощупь разная. Не нравится: жми «сменить» и подбирай свою.',
+              rost: 'Один толчок: у 4\u2011й струны самый сильный и длинный. Силу телефон изображает примерно.',
+              vid: 'Сколько «тик», на столько струн ниже верхней. «Дррр» значит «щипни».' };
+let nabor = [0, 1, 2], sposob = 'oshchup', skor = 'igra', vopros = null, ochered = [], da = 0, vsego = 0, putal = {}, zv = null, taimery = [];
 const cherez = (ms, f) => taimery.push(setTimeout(f, ms));            // при смене способа все ожидания снимаются
 
 const telefon = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
 const drozhit = () => telefon() && 'vibrate' in navigator && !/Firefox/i.test(navigator.userAgent);
 
-function tolchok(n, ms) {                              // один толчок силой n: 0 слабо, 1 средне, 2 сильно
-  if (n === 2) return [ms];
-  const [est, net] = n === 1 ? [22, 12] : [15, 25], u = [];   // менять силу со странички нельзя: слабее — значит чаще паузы
-  for (let t = 0; t < ms; t += est + net) u.push(est, net);
-  u.pop(); return u;
+function naSile(s, x) { const k = x * (s.length - 1), a = Math.min(Math.floor(k), s.length - 2); return s[a] + (s[a + 1] - s[a]) * (k - a); }
+function poloska(sila, ms) {                           // менять силу со странички нельзя: слабее — значит больше пауз в каждых 36 мс
+  const T = 36, u = [0], shagov = Math.max(1, Math.round(ms / T));
+  if (Math.min(...sila) >= .95) return [ms];
+  for (let k = 0; k < shagov; k++) {
+    const est = Math.max(9, Math.round(T * naSile(sila, shagov > 1 ? k / (shagov - 1) : 1))), net = T - est;
+    if (u.length % 2) u[u.length - 1] += est; else u.push(est);
+    if (net > 3) u.push(net); else u[u.length - 1] += net;
+  }
+  if (u.length % 2 === 0) u.pop();
+  return u;
 }
-function uzor(n) {                                     // толчок, пауза, толчок… в миллисекундах
+function uzor(n) {                                     // дрожит, молчит, дрожит… в миллисекундах
+  if (sposob === 'rost') return poloska([[.4, .4], [.65, .65], [1, 1]][n], ROST[skor][n]);
+  if (sposob === 'oshchup') {
+    const v = VIDY[nabor[n]], ms = Math.round(v.ms * TEMP[skor]), u = [];
+    if (v.sila) return poloska(v.sila, ms);
+    for (let t = 0; t < ms; t += v.zub[0] + v.zub[1]) u.push(...v.zub);
+    u.pop(); return u;
+  }
   const [tik, pauza, drr] = VREMYA[skor], u = [];
-  if (sposob === 'rost') return tolchok(n, ROST[skor][n]);
-  if (sposob === 'sila') return tolchok(n, drr);
   for (let i = 0; i < n; i++) u.push(tik, pauza);
   u.push(drr); return u;
 }
 function zvuk(u, n) {                                  // где дрожи нет, вместо неё жужжание
   zv = zv || new (window.AudioContext || window.webkitAudioContext)(); zv.resume();
-  const o = zv.createOscillator(), g = zv.createGain(), gr = sposob === 'vid' ? .25 : [.04, .12, .35][n]; let t = zv.currentTime + .03;
-  if (sposob !== 'vid') u = [sposob === 'sila' ? VREMYA[skor][2] : ROST[skor][n]];
+  const v = sposob === 'oshchup' ? VIDY[nabor[n]] : sposob === 'rost' ? { sila: [[.2, .2], [.5, .5], [1, 1]][n] } : {}, gromko = .3;
+  const o = zv.createOscillator(), g = zv.createGain(), t0 = zv.currentTime + .03, vsego = u.reduce((a, b) => a + b, 0) / 1000;
   o.type = 'sawtooth'; o.frequency.value = 110; g.gain.setValueAtTime(0, 0);
-  u.forEach((ms, i) => { if (i % 2 === 0) { g.gain.setValueAtTime(gr, t); g.gain.setValueAtTime(0, t + ms / 1000); } t += ms / 1000; });
-  o.connect(g).connect(zv.destination); o.start(); o.stop(t + .05);
+  if (v.sila) { v.sila.forEach((s, k) => k ? g.gain.linearRampToValueAtTime(gromko * s * s, t0 + vsego * k / (v.sila.length - 1)) : g.gain.setValueAtTime(gromko * s * s, t0)); g.gain.setValueAtTime(0, t0 + vsego); }
+  else { let t = t0; u.forEach((ms, k) => { if (k % 2 === 0) { g.gain.setValueAtTime(gromko, t); g.gain.setValueAtTime(0, t + ms / 1000); } t += ms / 1000; }); }
+  o.connect(g).connect(zv.destination); o.start(); o.stop(t0 + vsego + .05);
 }
 function signal(n, potom) {
   const u = uzor(n); if (drozhit()) navigator.vibrate(u); else zvuk(u, n);
   cherez(u.reduce((a, b) => a + b, 0) + 80, potom);
 }
+function risunok(n) {                                  // как дрожит: ширина — время, высота — сила
+  const px = .2, kub = (x, w, h) => `<rect x="${x * px}" y="${10 - h / 2}" width="${w * px}" height="${h}" rx="2"/>`;
+  let tochki = '', ms = 0;
+  if (sposob === 'vid') { const [tik, pauza, drr] = VREMYA[skor]; for (let i = 0; i < n; i++) { tochki += kub(ms, tik, 18); ms += tik + pauza; } tochki += kub(ms, drr, 18); ms += drr; }
+  else {
+    const v = sposob === 'rost' ? { ms: ROST[skor][n], sila: [[.25, .25], [.55, .55], [1, 1]][n] } : VIDY[nabor[n]]; ms = sposob === 'rost' ? v.ms : v.ms * TEMP[skor];
+    if (v.zub) for (let t = 0; t < ms; t += v.zub[0] + v.zub[1]) tochki += kub(t, v.zub[0], 18);
+    else { const x = k => ms * px * k / (v.sila.length - 1); tochki = `<polygon points="${v.sila.map((s, k) => `${x(k)},${10 - 9 * s}`).join(' ')} ${v.sila.map((s, k) => `${x(k)},${10 + 9 * s}`).reverse().join(' ')}"/>`; }
+  }
+  return `<svg width="${Math.ceil(ms * px)}" height="20">${tochki}</svg>`;
+}
+const slovo = n => sposob === 'oshchup' ? VIDY[nabor[n]].i : SLOVO[sposob][n];
+function pochuvstvovat(n) {
+  const k = vse('.struna')[n]; k.classList.add('igraet'); cherez(180, () => signal(n, () => k.classList.remove('igraet')));
+}
 function narisovat() {
-  const [tik, pauza, drr] = VREMYA[skor], px = .2;
-  $('#struny').innerHTML = IMYA.map((s, n) => {
-    const blok = (ms, h) => `<i style="width:${ms * px}px;height:${h}px"></i>`, dyra = `<i style="width:${pauza * px}px;height:0"></i>`;
-    const ris = sposob === 'vid' ? (blok(tik, 18) + dyra).repeat(n) + blok(drr, 18) : blok(sposob === 'sila' ? drr : ROST[skor][n], [5, 11, 20][n]);
-    return `<button class="struna" data-n="${n}"><b>${s}</b><span>${SLOVO[sposob][n]}<em>${ris}</em></span></button>`;
-  }).join('');
-  vse('.struna').forEach(k => k.onclick = () => {
-    if (vopros !== null) return;
-    k.classList.add('igraet'); cherez(180, () => signal(+k.dataset.n, () => k.classList.remove('igraet')));
+  $('#struny').innerHTML = IMYA.map((s, n) => `<div class="ryad"><button class="struna" data-n="${n}"><b>${s}</b><span>${slovo(n)}<em>${risunok(n)}</em></span></button>` +
+    (sposob === 'oshchup' ? `<button class="smena" data-n="${n}" aria-label="Сменить дрожь, ${s} струна"><b>↻</b>сменить</button>` : '') + '</div>').join('');
+  vse('.struna').forEach(k => k.onclick = () => { if (vopros === null) pochuvstvovat(+k.dataset.n); });
+  vse('.smena').forEach(k => k.onclick = () => {
+    const n = +k.dataset.n; do { nabor[n] = (nabor[n] + 1) % VIDY.length; } while (nabor.some((v, m) => m !== n && v === nabor[n]));
+    zanovo(); narisovat(); pochuvstvovat(n);
   });
   $('#pro').textContent = PRO[sposob];
 }
@@ -158,7 +192,7 @@ vse('#otvety button').forEach(k => k.onclick = () => {
   $('#drogni').disabled = false; $('#drogni').textContent = 'Ещё раз'; $('#schet').textContent = `Угадано ${da} из ${vsego}.`;
   if (vsego >= 10) {
     const p = Object.entries(putal).map(([t, c]) => `${t}: ${raz(c)}`).join('; ');
-    $('#skazal').textContent = `Итог: ${da} из 10 (${nazvanie('sposob')}, ${nazvanie('skorost')}). ` + (da >= 9 ? 'Струны не путаются.' : da >= 7 ? 'Почти: попробуй ещё десять.' : 'Путаются: так не годится.');
+    $('#skazal').textContent = `Итог: ${da} из 10 (${sposob === 'oshchup' ? nabor.map(v => VIDY[v].i).join(', ') : nazvanie('sposob')}; ${nazvanie('skorost')}). ` + (da === 10 ? 'Струны не путаются.' : da === 9 ? 'Почти не путаются.' : da >= 7 ? 'Иногда путаются.' : 'Путаются: так не годится.');
     $('#schet').textContent = (p ? p[0].toUpperCase() + p.slice(1) + '. ' : '') + 'Сделай снимок экрана и пришли.'; $('#drogni').textContent = 'Ещё десять';
   }
 });
