@@ -14,7 +14,7 @@ def build():
     def a(n,b): o[n]=me(b)
     for n,s in (("plita","shema2_00"),("nizp","shema2_11"),("tol2","shema2_05"),("tol1","shema2_04"),("sal","shema2_01"),("motg","shema2_02"),("sh8","")):
         if s: a(n,I(s,SH))
-    a("osn",I("osn5"));a("kozhp",I("kozh09b"));a("kozhd",I("kozh10c"))
+    a("osn",I("osn7"));a("kozhp",I("kozh09d"));a("kozhd",I("kozh10d"))
     for n,s in (("motor","pokupnoe_motor_A"),("per","perehodnik_A"),("bokl","bok5l"),("bokp","bok5p"),("val","val_B"),("vt","vtulka_B"),("diskB","platforma_B")):
         b=I(s); 
         if n in("bokl","bokp"): a(n,b); continue

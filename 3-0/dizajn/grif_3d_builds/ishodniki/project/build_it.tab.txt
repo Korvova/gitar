@@ -780,8 +780,28 @@
    ]
   },
   {
-   "title": "Кожухи платформы",
-   "note": "Пока не надевается: приливы под винты по 3 мм упираются в моторы. Кожух не печатать, сначала переделать приливы. Потом восемь винтов М3 x 10 снизу.",
+   "title": "Низ платформы",
+   "note": "Восемь винтов М3 x 10 снизу, прямо в приливы основания. Тянуть без усилия: резьбу винт режет в пластике.",
+   "moves": [
+    {
+     "add": "niz_porozhek",
+     "on": "osn",
+     "from": "-z"
+    },
+    {
+     "add": [
+      "vinty_kozh1",
+      "vinty_kozh2"
+     ],
+     "on": "niz_porozhek",
+     "from": "-z",
+     "by": "screw"
+    }
+   ]
+  },
+  {
+   "title": "Кожухи моторов сверху",
+   "note": "Опустить прямо вниз, провода прижать к полу. По три потайных винта М2 x 6: два с боков, один с торца. Снимается так же, низ разбирать не нужно.",
    "moves": [
     {
      "add": "kozh_porozhek",
@@ -794,18 +814,45 @@
      "from": "+z"
     },
     {
-     "add": "niz_porozhek",
+     "add": "vint_kl1",
      "on": "kozh_porozhek",
-     "from": "-z"
+     "from": "-x",
+     "by": "screw"
     },
     {
-     "add": [
-      "vinty_kozh1",
-      "vinty_kozh2"
-     ],
+     "add": "vint_kp1",
      "on": "kozh_porozhek",
-     "from": "-z",
+     "from": "+x",
      "by": "screw"
+    },
+    {
+     "add": "vint_kt1",
+     "on": "kozh_porozhek",
+     "from": "-y",
+     "by": "screw"
+    },
+    {
+     "add": "vint_kl2",
+     "on": "kozh_deka",
+     "from": "+x",
+     "by": "screw"
+    },
+    {
+     "add": "vint_kp2",
+     "on": "kozh_deka",
+     "from": "-x",
+     "by": "screw"
+    },
+    {
+     "add": "vint_kt2",
+     "on": "kozh_deka",
+     "from": "+z",
+     "by": "screw",
+     "slide": [
+      0,
+      8,
+      0
+     ]
     }
    ]
   },
@@ -1612,8 +1659,6 @@
   "fara_shtifty_l",
   "fara_shtifty_p",
   "fara_kob_l",
-  "fara_kob_p",
-  "kozh_porozhek",
-  "kozh_deka"
+  "fara_kob_p"
  ]
 }

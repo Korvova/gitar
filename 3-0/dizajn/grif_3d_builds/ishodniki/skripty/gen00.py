@@ -9,9 +9,9 @@ ST="1018 steel"
 # имя файла: (step, заголовок, цвет, материал, сдвиг y, комментарий)
 D={
 "plita":("shema2_00","Плита грифа 52 × 2","#aab0ba",'material "1018 steel"\n  made by laser then drill\n  or made by waterjet then drill, material "304 stainless"',SH,"Ладовая разметка нарисована на плите; материал - допущение: сталь"),
-"osnovanie":("osn6","Основание платформы","#9aa0ab",PLA,0,"Пол 1 мм на весь блок: четыре одинаковых держателя кнопок и опоры досок, передние столбики"),
-"kozh_porozhek":("kozh09b","Кожух моторов у порожка","#5d6472",PLA,0,"У кромки прорези под боковины и подрезка под опору доски"),
-"kozh_deka":("kozh10c","Кожух моторов у деки","#5d6472",PLA,0,"У кромки прорези под боковины и ниша под передок четвёртой тележки"),
+"osnovanie":("osn7","Основание платформы","#9aa0ab",PLA,0,"Пол 1 мм на весь блок: четыре одинаковых держателя кнопок и опоры досок, передние столбики; приливы под винты кожухов и низа"),
+"kozh_porozhek":("kozh09d","Кожух моторов у порожка","#5d6472",PLA,0,"У кромки прорези под боковины и подрезка под опору доски; надевается сверху, держат три винта М2 с боков и торца"),
+"kozh_deka":("kozh10d","Кожух моторов у деки","#5d6472",PLA,0,"У кромки прорези под боковины и ниша под передок четвёртой тележки; надевается сверху, держат три винта М2 с боков и торца"),
 "niz_porozhek":("shema2_11","Низ кожуха, выступ под руку","#5d6472",PLA,SH,"Вместе с кожухом обхватывает плиту грифа"),
 "tolkatel_2":("tol2n","Толкатель, часть у платформы","#6d7584",PLA,0,"Паз под жгут перенесён назад, к задней стенке: прежний закрывал мотор"),
 "tolkatel_1":("shema2_04","Толкатель, часть с рейкой","#6d7584",PLA,SH,"Рейка под шестерню привода"),
@@ -55,6 +55,9 @@ D.update({
 "vhod_dip":("vhod_dip","Переключатели напряжения","#d23b34",bought("ABS",""),0,"Выставить до сборки. На 12 В включён только первый"),
 "vhod_dip_r":("vhod_dip_r","Рычажки переключателей","#f2f2f2",bought("ABS",""),0,"На плате триггера"),
 "vhod_klemma":("vhod_klemma","Клеммник VBUS и GND","#5fb35a",bought("ABS",""),0,"Сюда провод питания, VBUS - плюс"),
+"vint_kozh_l":("vint_kozh_l","Винт кожуха М2 × 6, левый","#c8ccd4",bought(ST,"Винт М2 x 6 потайной"),0,"Прямо в прилив основания"),
+"vint_kozh_p":("vint_kozh_p","Винт кожуха М2 × 6, правый","#c8ccd4",bought(ST,"Винт М2 x 6 потайной"),0,"Прямо в прилив основания"),
+"vint_kozh_t":("vint_kozh_t","Винт кожуха М2 × 6, с торца","#c8ccd4",bought(ST,"Винт М2 x 6 потайной"),0,"Прямо в прилив основания"),
 "vhod_vinty":("vhod_vinty","Винты планки М3 × 10","#c8ccd4",bought(ST,"Винты М3 x 10 потайные, 2 шт."),0,"Прямо в пластик бока"),
 "w_pitanie":("w_pitanie","Провод питания от USB-C","#e05a2b",W("Двойной провод 2 x 0,75 мм2"),0,R),
 "fara_plata":("fara_plata","Платки диодов в чашках","#2f7d4f",'material "FR4" (density: 1850 kg/m3)\n  bought\n  designation "Своя платка 8 мм под один SK6812 3535, 2 шт. на фару, заказать"',0,"rough: круглые платки 8 мм под один диод, их ещё надо сделать"),
@@ -153,12 +156,12 @@ part "Винты кронштейна М2 × 5" {
 }
 ''')
 w("vinty_kozhuha",'''partdown 2
-part "Винты кожуха М3 × 10" {
+part "Винты низа платформы М3 × 10" {
   material "1018 steel"
   bought
   designation "Винты М3 x 10, 4 шт."
   color "#c8ccd4"
-  // Снизу сквозь низ кожуха и пол платформы в бобышки кожуха
+  // Снизу сквозь низ платформы в приливы основания
   sketch rod_plan on xy(-6.3) { rods = repeat(circle(d: 3), at: [[-31.4, -25.2], [31.4, -25.2], [-31.4, -13.2], [31.4, -13.2]]) }
   rods = extrude(rod_plan, 10)
   sketch head_plan on xy(-9.3) { heads = repeat(circle(d: 5.5), at: [[-31.4, -25.2], [31.4, -25.2], [-31.4, -13.2], [31.4, -13.2]]) }
@@ -190,7 +193,8 @@ sec("Платформа едет вдоль грифа: 0 - у деки, 174 - �
 use("osn","osnovanie"); J.append('  joint hod_grif = prismatic(plita.hod, osn.hod, same_way: true, limit: 0..174, at: 40)')
 use("shesternya","shesternya"); J.append('  joint j_shesternya = revolute(plita.val, shesternya.val, same_way: true, follows: hod_grif, per_turn: 37.699, at: 21.97 deg)')
 for n in ("tolkatel_2","tolkatel_1","kozh_porozhek","kozh_deka","niz_porozhek"): add(n,n,"osn.base")
-add("vinty_kozh1","vinty_kozhuha","osn.base"); add("vinty_kozh2","vinty_kozhuha","osn.pol2")
+add("vinty_kozh1","vinty_kozhuha","osn.base"); add("vinty_kozh2","vinty_kozhuha","osn.pol2"); 
+for c in "lpt": add("vint_k%s1"%c,"vint_kozh_"+c,"osn.base"); add("vint_k%s2"%c,"vint_kozh_"+c,"osn.pol2")
 flush()
 sec("Приводы: две одинаковые половины, вторая повёрнута на 180 градусов")
 for h,b in ((1,"base"),(2,"pol2")):

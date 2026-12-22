@@ -43,8 +43,12 @@ st("Шлейф в канал толкателя","Два плоских шлей
    ("w_perehod","tolkatel_1","-z"),("w_shlejf","tolkatel_1","-z"),(["kryshka_kanala_1","kryshka_kanala_2"],"tolkatel_1","-z",SN))
 st("Толкатель под плиту","Плита остаётся между основанием и толкателем. Провода провести вниз сквозь паз до того, как поджать.",
    ("tolkatel_1","salazki_privoda","+y"),("tolkatel_2","tolkatel_1","-z"),("osn","tolkatel_2","+z"))
-st("Кожухи платформы","Пока не надевается: приливы под винты по 3 мм упираются в моторы. Кожух не печатать, сначала переделать приливы. Потом восемь винтов М3 x 10 снизу.",
-   ("kozh_porozhek","osn","+z"),("kozh_deka","osn","+z"),("niz_porozhek","kozh_porozhek","-z"),(["vinty_kozh1","vinty_kozh2"],"kozh_porozhek","-z",SC))
+st("Низ платформы","Восемь винтов М3 x 10 снизу, прямо в приливы основания. Тянуть без усилия: резьбу винт режет в пластике.",
+   ("niz_porozhek","osn","-z"),(["vinty_kozh1","vinty_kozh2"],"niz_porozhek","-z",SC))
+st("Кожухи моторов сверху","Опустить прямо вниз, провода прижать к полу. По три потайных винта М2 x 6: два с боков, один с торца. Снимается так же, низ разбирать не нужно.",
+   ("kozh_porozhek","osn","+z"),("kozh_deka","osn","+z"),
+   ("vint_kl1","kozh_porozhek","-x",SC),("vint_kp1","kozh_porozhek","+x",SC),("vint_kt1","kozh_porozhek","-y",SC),
+   ("vint_kl2","kozh_deka","+x",SC),("vint_kp2","kozh_deka","-x",SC),("vint_kt2","kozh_deka","+z",dict(SC,slide=[0,8,0])))
 st("Мотор грифа с шестернёй","Шестерня должна войти в рейку толкателя без распора: платформа едет рукой по всей длине.",("shesternya","motor_grifa","-z"),("motor_grifa","salazki_privoda","+z"))
 st("Накладка на конец грифа",None,("nakonechnik","plita","-y"))
 # ---------- дека
@@ -95,7 +99,7 @@ st("Верх деки на магнитах","Держат 14 пар магни�
    ("butylka_2","korob_1","+z"))
 
 flex=[n for n in os.listdir(P)]
-wires=["w_motory","w_motory2","w_knopki","w_stvol","w_perehod","w_shlejf","w_petlya","w_verh","w_motor_grifa","w_struny","w_pitanie","w_fara_l","w_fara_p","w_fara_v_l","w_fara_v_p","w_zad_l","w_zad_p","w_str_a1","w_str_a2","w_str_b1","w_str_b2","lenta1","lenta2","lenta3","lenta4","fara_shtifty_l","fara_shtifty_p","fara_kob_l","fara_kob_p","kozh_porozhek","kozh_deka"]
+wires=["w_motory","w_motory2","w_knopki","w_stvol","w_perehod","w_shlejf","w_petlya","w_verh","w_motor_grifa","w_struny","w_pitanie","w_fara_l","w_fara_p","w_fara_v_l","w_fara_v_p","w_zad_l","w_zad_p","w_str_a1","w_str_a2","w_str_b1","w_str_b2","lenta1","lenta2","lenta3","lenta4","fara_shtifty_l","fara_shtifty_p","fara_kob_l","fara_kob_p"]
 B=lambda n,note,c=None: dict({"name":n,"note":note},**({"count":c} if c else {}))
 buy=[
  B("SimpleFOC Mini V2 (DRV8316)","Драйверы GB1806. В вики один уже есть, значит докупить 3. Проверить, что держит ваш мотор",4),

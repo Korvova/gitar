@@ -1,10 +1,10 @@
 partdown 2
-part "Винты кожуха М3 × 10" {
+part "Винты низа платформы М3 × 10" {
   material "1018 steel"
   bought
   designation "Винты М3 x 10, 4 шт."
   color "#c8ccd4"
-  // Снизу сквозь низ кожуха и пол платформы в бобышки кожуха
+  // Снизу сквозь низ платформы в приливы основания
   sketch rod_plan on xy(-6.3) { rods = repeat(circle(d: 3), at: [[-31.4, -25.2], [31.4, -25.2], [-31.4, -13.2], [31.4, -13.2]]) }
   rods = extrude(rod_plan, 10)
   sketch head_plan on xy(-9.3) { heads = repeat(circle(d: 5.5), at: [[-31.4, -25.2], [31.4, -25.2], [-31.4, -13.2], [31.4, -13.2]]) }
