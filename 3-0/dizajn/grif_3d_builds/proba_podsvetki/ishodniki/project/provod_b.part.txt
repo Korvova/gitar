@@ -1,0 +1,10 @@
+partdown 2
+part "Провода варианта Б" {
+  material "silicone" (density: 0.0025 g/mm3)
+  bought
+  designation ""
+  color "#2f7fc2"
+  // rough: четыре провода показаны одним жгутом
+  wire = tube(along: [[3.6, 52.9, 18.5], [3.6, 58, 18.5], [10, 64, 18.5], [10, 90, 18.5], [2.6, 94.2, 14], [2.6, 94.2, 2], [2.6, 106, 2]], d: 1.4, bend: 1.5)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

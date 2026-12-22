@@ -1,0 +1,10 @@
+partdown 2
+part "Держатель магнита" {
+  material "PETG"
+  made by print(walls: 4, infill: 100)
+  color "#1b1c1f"
+  // why: деталь из готового модуля без изменений
+  body = import("str_skoba_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [3, 0, 10], z: [1, 0, 0])
+}

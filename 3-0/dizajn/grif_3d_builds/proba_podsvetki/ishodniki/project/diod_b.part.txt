@@ -1,0 +1,11 @@
+partdown 2
+part "Вариант Б: SK6812 3535" {
+  material "ABS"
+  bought
+  designation ""
+  color "#f4f4f4"
+  // rough: высота корпуса 1,9 мм принята, измерить
+  sketch plan on xy(15.8) { led = rect(3.5, 1.9, center: [0, 52.45]) }
+  led = extrude(plan, 3.5)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

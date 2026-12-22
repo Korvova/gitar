@@ -1,0 +1,11 @@
+partdown 2
+part "Провода варианта А" {
+  material "silicone" (density: 0.0025 g/mm3)
+  bought
+  designation ""
+  color "#c23a30"
+  param start: length = 55.4 "Конец ленты"
+  // rough: три провода показаны одним жгутом
+  wire = tube(along: [[0, start, 4.6], [0, 62, 4.6], [0, 89, 4.6], [0, 94, 2], [0, 106, 2]], d: 1.8, bend: 2)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

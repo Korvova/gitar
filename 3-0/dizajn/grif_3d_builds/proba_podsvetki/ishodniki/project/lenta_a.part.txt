@@ -1,0 +1,12 @@
+partdown 2
+part "Вариант А: лента COB 50 мм" {
+  material "silicone" (density: 0.0012 g/mm3)
+  bought
+  designation ""
+  color "#e8f4ff"
+  param start: length = 5.2 "Начало от середины"
+  // rough: толщина 1,5 мм принята, измерить
+  sketch plan on xy(3.65) { strip = rect(2.7, 50, center: [0, start + 25]) }
+  strip = extrude(plan, 1.5)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

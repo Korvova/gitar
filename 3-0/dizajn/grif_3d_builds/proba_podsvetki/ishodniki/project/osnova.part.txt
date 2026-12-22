@@ -1,0 +1,30 @@
+partdown 2
+part "Подставка с модулем" {
+  material "PETG"
+  made by print(walls: 3, infill: 25)
+  color "#1b1c1f"
+  param wide: length = 40 in 38..60 "Ширина плиты"
+  param plate: length = 3 in 2..5 "Толщина плиты"
+  param groove: length = 3 in 2.8..4 "Ширина желоба под ленту"
+  // why: модуль настоящий, иначе тень от датчика будет не та
+  body = import("str_modul_f.step")
+  sketch plan on xy { outline = rect(wide, 206, corner: 3) }
+  foot = extrude(plan, plate, down: true)
+  // Желоб варианта А: дно и две щёчки, две половины по сторонам датчика
+  sketch bed_plan on xy {
+    a = rect(groove + 1.7, 50, center: [0, 30.2])
+    b = rect(groove + 1.7, 50, center: [0, -33.8])
+  }
+  bed = extrude(bed_plan, 7.6)
+  sketch slot_plan on xy(7.6) {
+    a = rect(groove, 52, center: [0, 30.2])
+    b = rect(groove, 52, center: [0, -33.8])
+  }
+  slot_cut = cut(slot_plan, depth: 3.95)
+  // Бортики, которые держат крышки
+  sketch rim_plan on xy { r = repeat(rect(1.2, 46, center: [0, 0]), at: [[15.1, 72.95], [-15.1, 72.95], [15.1, -72.95], [-15.1, -72.95]]) }
+  rim = extrude(rim_plan, 4)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame turned = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame print_bed = place(foot.end, at: [0, 0])
+}

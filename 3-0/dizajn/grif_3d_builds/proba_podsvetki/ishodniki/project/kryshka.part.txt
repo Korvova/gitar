@@ -1,0 +1,28 @@
+partdown 2
+part "Крышка с местом под диод" {
+  material "PETG"
+  made by print(walls: 3, infill: 25)
+  color "#1b1c1f"
+  param half: length = 18 in 18..30 "Половина ширины"
+  // why: 3,4 мм принятый ход струны, 0,3 мм запас
+  param play: length = 3.7 in 3..5 "Запас по бокам струны"
+  sketch plan on xy { outline = rect(2 * half, 50.9, center: [0, 73.05]) }
+  box = extrude(plan, 22.8)
+  bevel = chamfer(edges(box.top), 1.2)
+  sketch room_plan on xy(20.2) { room = rect(2 * half - 4, 46.7, center: [0, 72.95]) }
+  room = cut(room_plan, depth: 20.2)
+  sketch slit_plan on xy(20.2) { slit = rect(2 * (1 + play), 4, center: [0, 48.5]) }
+  slit = cut(slit_plan, depth: 20.2)
+  // Проём под планку модуля шириной 12
+  sketch planka_plan on xy(3.4) { planka = rect(12.8, 4, center: [0, 48.5]) }
+  planka = cut(planka_plan, depth: 3.4)
+  sketch exit_plan on xy(5) { exit = rect(8, 4, center: [0, 97.5]) }
+  exit = cut(exit_plan, depth: 5)
+  // Площадка варианта Б: диод клеится вровень с её нижним краем
+  sketch post_plan on xy(15.8) { post = rect(5, 1.6, center: [0, 54.2]) }
+  post = extrude(post_plan, 5)
+  sketch nook_plan on xy(21) { nook = rect(6.4, 2.9, center: [0, 51.95]) }
+  nook = cut(nook_plan, depth: 21)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(box.top, at: [0, 0])
+}
