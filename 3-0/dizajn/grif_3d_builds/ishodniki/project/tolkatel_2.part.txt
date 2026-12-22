@@ -1,0 +1,10 @@
+partdown 2
+part "Толкатель, часть у платформы" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#6d7584"
+  // Паз под жгут перенесён назад, к задней стенке: прежний закрывал мотор
+  body = import("tolkatel_2_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

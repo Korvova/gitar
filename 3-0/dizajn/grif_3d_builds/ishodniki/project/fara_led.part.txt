@@ -1,0 +1,10 @@
+partdown 2
+part "Диоды ближнего и дальнего света" {
+  material "ABS"
+  bought
+  designation ""
+  color "#f4f8ff"
+  // Из списка git. По одному в чашке, каждый управляется отдельно
+  body = import("fara_led_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

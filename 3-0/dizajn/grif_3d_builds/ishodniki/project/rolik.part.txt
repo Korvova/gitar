@@ -1,0 +1,10 @@
+partdown 2
+part "Ролик ленты" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#d5d8de"
+  // Крутится на трубке столбика
+  body = import("rolik_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

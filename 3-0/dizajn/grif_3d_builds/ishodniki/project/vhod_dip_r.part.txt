@@ -1,0 +1,10 @@
+partdown 2
+part "Рычажки переключателей" {
+  material "ABS"
+  bought
+  designation ""
+  color "#f2f2f2"
+  // На плате триггера
+  body = import("vhod_dip_r_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

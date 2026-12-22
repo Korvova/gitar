@@ -1,0 +1,10 @@
+partdown 2
+part "Чашки фар на держателе" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#c9ccd2"
+  // Обе чашки смотрят вдоль грифа: левая по ходу луча - ближний свет, правая - дальний. На той же детали полка под белую ленту
+  body = import("fara_chashki_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

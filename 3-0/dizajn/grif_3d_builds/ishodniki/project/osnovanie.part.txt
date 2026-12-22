@@ -1,0 +1,34 @@
+partdown 2
+part "Основание платформы" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#9aa0ab"
+  // Пол 1 мм на весь блок: четыре одинаковых держателя кнопок и опоры досок, передние столбики
+  body = import("osnovanie_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame hod = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame dor1 = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame os1 = place(origin: [0, -4.6, 17.75], z: [-1, 0, 0], x: [0, 0, 1])
+  frame put1 = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 0, 1])
+  frame dor2 = place(origin: [0, 14, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame os2 = place(origin: [0, 9.4, 17.75], z: [-1, 0, 0], x: [0, 0, 1])
+  frame put2 = place(origin: [0, 14, 0], z: [-1, 0, 0], x: [0, 0, 1])
+  frame lic2 = place(origin: [0, 14, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame dor3 = place(origin: [0, 28, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame os3 = place(origin: [0, 23.4, 17.75], z: [-1, 0, 0], x: [0, 0, 1])
+  frame put3 = place(origin: [0, 28, 0], z: [-1, 0, 0], x: [0, 0, 1])
+  frame dor4 = place(origin: [0, 42, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame os4 = place(origin: [0, 37.4, 17.75], z: [-1, 0, 0], x: [0, 0, 1])
+  frame put4 = place(origin: [0, 42, 0], z: [-1, 0, 0], x: [0, 0, 1])
+  frame lic4 = place(origin: [0, 42, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame pol2 = place(origin: [0, 42, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame mot_b1 = place(origin: [-40.4, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame mot_b2 = place(origin: [40.4, 42, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame kr_a1 = place(origin: [20.2, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame kr_b1 = place(origin: [-20.2, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame kr_a2 = place(origin: [-20.2, 42, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame kr_b2 = place(origin: [20.2, 42, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame ven_b1 = place(origin: [-40.4, 14, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame ven_b2 = place(origin: [40.4, 28, 0], z: [0, 0, 1], x: [-1, 0, 0])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Крышка канала, часть 1" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#9aa0ab"
+  // Закрывает провода в толкателе
+  body = import("kryshka_kanala_1_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

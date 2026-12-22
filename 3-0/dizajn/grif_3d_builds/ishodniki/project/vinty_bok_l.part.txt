@@ -1,0 +1,10 @@
+partdown 2
+part "Винты боковины, пара 1" {
+  material "1018 steel"
+  bought
+  designation "Винты М2 x 6 потайные, 2 шт."
+  color "#c8ccd4"
+  // Один винт заодно держит столбик ролика
+  body = import("vinty_bok_l_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,9 @@
+partdown 2
+part "Штифты стекла фары" {
+  material "TPU"
+  made by print(walls: 4, infill: 100, layer: 0.12)
+  color "#2b2e35"
+  // Мягкий штифт держит стекло в гнезде, ширину подобрать пробой
+  body = import("fara_shtifty_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

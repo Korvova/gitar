@@ -1,0 +1,10 @@
+partdown 2
+part "Салазки толкателя в деке" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#8d93a0"
+  // В них скользит толкатель
+  body = import("salazki_privoda_f.step", origin: [0, 373.55, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

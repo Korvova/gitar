@@ -1,0 +1,10 @@
+partdown 2
+part "Общий жгут вниз, 29 жил" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "29 проводов диаметром 1 мм"
+  color "#d9534f"
+  // rough: провод в модели жёсткий, путь показан для сборки
+  body = import("w_stvol_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

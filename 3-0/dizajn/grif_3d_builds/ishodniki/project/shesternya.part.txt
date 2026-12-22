@@ -1,0 +1,11 @@
+partdown 2
+part "Шестерня m1, 12 зубьев" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#c9a04a"
+  // Гонит рейку толкателя
+  body = import("shesternya_f.step", origin: [0, 373.55, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame val = place(origin: [13, 171.45, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

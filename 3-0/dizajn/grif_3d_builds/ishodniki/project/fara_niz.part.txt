@@ -1,0 +1,9 @@
+partdown 2
+part "Нижняя светящаяся полоска" {
+  material "PETG"
+  made by print(walls: 5, infill: 100, layer: 0.16)
+  color "#eef3f7"
+  // Молочный PETG, печатается вместе со стеклом
+  body = import("fara_niz_f.stl")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

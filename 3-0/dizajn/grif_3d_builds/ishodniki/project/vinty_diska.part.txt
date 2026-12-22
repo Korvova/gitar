@@ -1,0 +1,10 @@
+partdown 2
+part "Винты диска" {
+  material "1018 steel"
+  bought
+  designation "Винты М2 x 6 потайные, 4 шт."
+  color "#c8ccd4"
+  // Диск к переходнику
+  body = import("vinty_diska_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

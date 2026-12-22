@@ -1,0 +1,10 @@
+partdown 2
+part "Провод фары" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "Четыре жилы 0,08 мм2: 5 В, минус, данные диодов, минус белой ленты"
+  color "#4f9dde"
+  // rough: провод в модели жёсткий, путь показан для сборки
+  body = import("w_fara_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

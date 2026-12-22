@@ -1,0 +1,13 @@
+partdown 2
+part "Винты кронштейна М2 × 5" {
+  material "1018 steel"
+  bought
+  designation "Винты М2 x 5 с цилиндрической головкой, 2 шт."
+  color "#c8ccd4"
+  // Кончик не доходит до плиты грифа 0,5 мм
+  sketch rod_plan on xy(0.5) { rods = repeat(circle(d: 2), at: [[-10.25, -45.95], [5.75, -45.95]]) }
+  rods = extrude(rod_plan, 5.1)
+  sketch head_plan on xy(5.5) { heads = repeat(circle(d: 3.8), at: [[-10.25, -45.95], [5.75, -45.95]]) }
+  heads = extrude(head_plan, 1.3)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

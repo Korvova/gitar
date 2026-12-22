@@ -1,0 +1,10 @@
+partdown 2
+part "Кнопка 6 × 3 × 4,3" {
+  material "ABS"
+  bought
+  designation "Тактовая кнопка 6 x 3 x 4,3 мм, боковая, усилие 160 гс"
+  color "#3f62c4"
+  // Щёлкает, когда доску нажали
+  body = import("knopka_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

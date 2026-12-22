@@ -1,0 +1,10 @@
+partdown 2
+part "Шлейф к плате" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "Конец тех же шлейфов"
+  color "#e8c547"
+  // Приклеен под лотком, загнут на плату
+  body = import("w_verh_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

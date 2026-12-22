@@ -1,0 +1,10 @@
+partdown 2
+part "Мотор хода вдоль грифа" {
+  material "1018 steel"
+  bought
+  designation "LDO-36STH17-1004AHG, круглый NEMA 14"
+  color "#777d88"
+  // Условное тело мотора
+  body = import("motor_grifa_f.step", origin: [0, 373.55, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

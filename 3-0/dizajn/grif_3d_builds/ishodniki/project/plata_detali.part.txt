@@ -1,0 +1,10 @@
+partdown 2
+part "ESP32 и драйверы на плате" {
+  material "ABS"
+  bought
+  designation ""
+  color "#23262d"
+  // rough: условные тела
+  body = import("plata_detali_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

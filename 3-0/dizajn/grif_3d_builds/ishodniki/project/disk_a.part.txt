@@ -1,0 +1,10 @@
+partdown 2
+part "Диск мотора А с квадратом" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#7f8796"
+  // Венец крайней дорожки сидит прямо на нём
+  body = import("disk_a_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Винт венца" {
+  material "1018 steel"
+  bought
+  designation "Винт М2 x 6 потайной"
+  color "#c8ccd4"
+  // Держит венец на квадрате
+  body = import("vint_venca_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

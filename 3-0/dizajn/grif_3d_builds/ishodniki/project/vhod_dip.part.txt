@@ -1,0 +1,10 @@
+partdown 2
+part "Переключатели напряжения" {
+  material "ABS"
+  bought
+  designation ""
+  color "#d23b34"
+  // Выставить до сборки. На 12 В включён только первый
+  body = import("vhod_dip_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

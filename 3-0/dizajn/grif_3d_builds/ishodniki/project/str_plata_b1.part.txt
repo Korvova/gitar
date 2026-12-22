@@ -1,0 +1,10 @@
+partdown 2
+part "Вариант Б: плата диодов у грифа" {
+  material "FR4" (density: 0.00185 g/mm3)
+  bought
+  designation "Только для варианта Б: своя платка 68 x 3,8 мм под 6 диодов"
+  color "#2f7d4f"
+  // rough: плату ещё надо сделать, 68 x 3,8 мм
+  body = import("str_plata_b1_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

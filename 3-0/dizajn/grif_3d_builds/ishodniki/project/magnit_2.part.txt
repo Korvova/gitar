@@ -1,0 +1,10 @@
+partdown 2
+part "Магниты крышки у хвоста" {
+  material "1018 steel"
+  bought
+  designation "Магнит 5 x 2 мм, 4 шт."
+  color "#c8ccd4"
+  // Две пары, полярность проверить до клея
+  body = import("magnit_2_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

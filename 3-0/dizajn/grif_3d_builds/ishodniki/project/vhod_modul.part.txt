@@ -1,0 +1,10 @@
+partdown 2
+part "Плата PD-триггера" {
+  material "FR4"
+  bought
+  designation "PD-триггер USB-C на CH224K (PDSink), 11 x 25,7 мм, с переключателями и клеммником"
+  color "#2467b0"
+  // Модуль, испытанный 30.10.2026. Высоты деталей сняты с фото: сверить штангенциркулем
+  body = import("vhod_modul_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

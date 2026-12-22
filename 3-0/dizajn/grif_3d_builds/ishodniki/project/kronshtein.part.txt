@@ -1,0 +1,10 @@
+partdown 2
+part "Кронштейн мотора" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#8d93a0"
+  // Хвост поднят на приливы: винт М2 × 5 не доходит до плиты грифа; верхние углы срезаны под скосы кожуха
+  body = import("kronshtein_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

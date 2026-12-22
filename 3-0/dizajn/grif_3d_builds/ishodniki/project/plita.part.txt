@@ -1,0 +1,12 @@
+partdown 2
+part "Плита грифа 52 × 2" {
+  material "1018 steel"
+  made by laser then drill
+  or made by waterjet then drill, material "304 stainless"
+  color "#aab0ba"
+  // Ладовая разметка нарисована на плите; материал - допущение: сталь
+  body = import("plita_f.step", origin: [0, 373.55, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame hod = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame val = place(origin: [13, 171.45, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

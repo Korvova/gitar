@@ -1,0 +1,10 @@
+partdown 2
+part "Вариант А: провода у хвоста" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "Три жилы: 5 В, минус, данные"
+  color "#3fa6d0"
+  // rough: провод в модели жёсткий, путь показан для сборки
+  body = import("w_str_a2_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

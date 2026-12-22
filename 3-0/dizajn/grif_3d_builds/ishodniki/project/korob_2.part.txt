@@ -1,0 +1,10 @@
+partdown 2
+part "Короб деки, часть 2" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#8d93a0"
+  // Добавлены отверстия под винты лотка, отверстия и крючки под провода питания и задних огней
+  body = import("korob_2_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

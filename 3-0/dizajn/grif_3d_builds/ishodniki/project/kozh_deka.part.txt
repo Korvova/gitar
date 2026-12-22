@@ -1,0 +1,10 @@
+partdown 2
+part "Кожух моторов у деки" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#5d6472"
+  // У кромки прорези под боковины и ниша под передок четвёртой тележки
+  body = import("kozh_deka_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

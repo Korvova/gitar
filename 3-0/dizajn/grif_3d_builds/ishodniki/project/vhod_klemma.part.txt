@@ -1,0 +1,10 @@
+partdown 2
+part "Клеммник VBUS и GND" {
+  material "ABS"
+  bought
+  designation ""
+  color "#5fb35a"
+  // Сюда провод питания, VBUS - плюс
+  body = import("vhod_klemma_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

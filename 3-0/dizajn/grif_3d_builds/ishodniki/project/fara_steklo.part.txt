@@ -1,0 +1,9 @@
+partdown 2
+part "Стекло фары" {
+  material "PETG"
+  made by print(walls: 5, infill: 100, layer: 0.16)
+  color "#4a525c"
+  // Дымчатый прозрачный PETG. Сетка из git: optika_deki/AMS, L_Smoke
+  body = import("fara_steklo_f.stl")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

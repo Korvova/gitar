@@ -1,0 +1,10 @@
+partdown 2
+part "Лента на роликах" {
+  material "PETG"
+  bought
+  designation ""
+  color "#ff9560"
+  // rough: лента стоит на месте, едет только её замок
+  body = import("lenta_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

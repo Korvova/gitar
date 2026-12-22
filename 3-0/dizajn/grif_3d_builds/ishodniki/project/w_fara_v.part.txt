@@ -1,0 +1,10 @@
+partdown 2
+part "Провода внутри фары" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "Провод 0,08 мм2"
+  color "#4f9dde"
+  // rough: провод в модели жёсткий, путь показан для сборки
+  body = import("w_fara_v_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

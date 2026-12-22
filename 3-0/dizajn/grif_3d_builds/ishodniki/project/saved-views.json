@@ -1,0 +1,1 @@
+{"views": [{"name": "Провода насквозь", "ghost": true}, {"name": "Разрез вдоль", "look": "right", "section": {"axis": "x", "at": 0.47}}, {"name": "Разобрано", "explode": 0.5}]}

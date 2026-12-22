@@ -1,0 +1,10 @@
+partdown 2
+part "Вариант А: лента под струной" {
+  material "silicone" (density: 0.0012 g/mm3)
+  bought
+  designation ""
+  color "#e8f4ff"
+  // rough: толщина ленты 1,5 мм принята
+  body = import("str_kob_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

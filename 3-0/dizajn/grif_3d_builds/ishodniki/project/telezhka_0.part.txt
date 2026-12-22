@@ -1,0 +1,10 @@
+partdown 2
+part "Тележка" {
+  material "PLA"
+  color "#c2a878"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  body = import("telezhka_old.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  // Вдоль этой оси ездит тележка
+  frame rail = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 0, 1])
+}

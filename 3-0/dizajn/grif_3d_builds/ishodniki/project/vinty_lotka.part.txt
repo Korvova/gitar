@@ -1,0 +1,10 @@
+partdown 2
+part "Винты лотка М3 × 8" {
+  material "1018 steel"
+  bought
+  designation "Винты М3 x 8, 2 шт."
+  color "#c8ccd4"
+  // Изнутри в стенки короба
+  body = import("vinty_lotka_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

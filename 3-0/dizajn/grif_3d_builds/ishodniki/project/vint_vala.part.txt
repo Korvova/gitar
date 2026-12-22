@@ -1,0 +1,10 @@
+partdown 2
+part "Винт вала" {
+  material "1018 steel"
+  bought
+  designation "Винт М2 x 6 потайной"
+  color "#c8ccd4"
+  // Стягивает вал с диском
+  body = import("vint_vala_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

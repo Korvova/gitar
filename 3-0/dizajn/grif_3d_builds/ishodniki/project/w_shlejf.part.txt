@@ -1,0 +1,10 @@
+partdown 2
+part "Два шлейфа по 20 жил" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "Плоский шлейф 20 жил шаг 1,27, 2 шт."
+  color "#e8c547"
+  // Лежит в канале толкателя и ездит с ним
+  body = import("w_shlejf_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Колодки и предохранитель на плате" {
+  material "ABS"
+  bought
+  designation "Колодка шлейфа 40, мотор 4, струны 10, питание, предохранитель 5 А, огни 6 шт."
+  color "#e8e8ea"
+  // rough: условные тела
+  body = import("plata_kolodki_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

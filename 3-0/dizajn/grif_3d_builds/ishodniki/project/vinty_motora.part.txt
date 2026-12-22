@@ -1,0 +1,10 @@
+partdown 2
+part "Винты переходника" {
+  material "1018 steel"
+  bought
+  designation "Винты М2 x 6 потайные, 4 шт."
+  color "#c8ccd4"
+  // Переходник к мотору
+  body = import("vinty_motora_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Верх деки, часть 2" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#3a3f4a"
+  // Добавлены отверстия модулей и окно под провода струн
+  body = import("butylka_2_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

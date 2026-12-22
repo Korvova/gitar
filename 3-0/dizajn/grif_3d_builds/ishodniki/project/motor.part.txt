@@ -1,0 +1,10 @@
+partdown 2
+part "Мотор тележки GB1806" {
+  material "1018 steel"
+  bought
+  designation "GB1806 с датчиком AS5600"
+  color "#777d88"
+  // Условное тело мотора
+  body = import("motor_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

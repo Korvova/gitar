@@ -1,0 +1,10 @@
+partdown 2
+part "Вариант А: желоба ленты у хвоста" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#15171b"
+  // Держит ленту под струнами и не пускает свет вбок. На двустороннем скотче
+  body = import("zhelob_2_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

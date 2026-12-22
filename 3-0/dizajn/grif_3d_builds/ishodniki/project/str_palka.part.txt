@@ -1,0 +1,9 @@
+partdown 2
+part "Струна с пружинами" {
+  material "PETG"
+  made by print(walls: 4, infill: 100)
+  color "#f2f2f2"
+  // Готовая деталь из git
+  body = import("str_palka_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

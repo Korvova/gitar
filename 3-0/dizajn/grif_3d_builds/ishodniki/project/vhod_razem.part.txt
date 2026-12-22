@@ -1,0 +1,10 @@
+partdown 2
+part "Гнездо USB-C" {
+  material "1018 steel"
+  bought
+  designation ""
+  color "#c8ccd4"
+  // На плате триггера
+  body = import("vhod_razem_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

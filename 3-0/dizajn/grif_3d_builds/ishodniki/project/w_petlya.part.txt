@@ -1,0 +1,11 @@
+partdown 2
+part "Петля шлейфа" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "Середина тех же шлейфов"
+  color "#e8c547"
+  // rough: петля катится вдвое медленнее платформы; настоящий шлейф гнётся, здесь три жёстких куска внахлёст
+  body = import("w_petlya_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame hod = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+}

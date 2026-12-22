@@ -1,0 +1,10 @@
+partdown 2
+part "Низ кожуха, выступ под руку" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#5d6472"
+  // Вместе с кожухом обхватывает плиту грифа
+  body = import("niz_porozhek_f.step", origin: [0, 373.55, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

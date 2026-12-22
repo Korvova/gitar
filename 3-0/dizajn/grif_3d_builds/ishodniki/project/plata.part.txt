@@ -1,0 +1,10 @@
+partdown 2
+part "Плата управления, условная" {
+  material "FR4" (density: 0.00185 g/mm3)
+  bought
+  designation "Плата управления 60 x 140 мм: ещё не разработана"
+  color "#2f7d4f"
+  // rough: новой платы ещё нет: размер 60,4 x 140 и расстановка - предложение
+  body = import("plata_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

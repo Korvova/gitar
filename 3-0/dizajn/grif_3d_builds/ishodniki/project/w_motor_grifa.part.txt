@@ -1,0 +1,10 @@
+partdown 2
+part "Провода NEMA 14" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "4 провода"
+  color "#8e5bd0"
+  // rough: провод в модели жёсткий, путь показан для сборки
+  body = import("w_motor_grifa_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

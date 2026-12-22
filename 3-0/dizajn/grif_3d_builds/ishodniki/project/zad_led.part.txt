@@ -1,0 +1,10 @@
+partdown 2
+part "Красная лента COB" {
+  material "silicone" (density: 0.0012 g/mm3)
+  bought
+  designation ""
+  color "#ff5a4a"
+  // rough: толщина ленты 1,5 мм принята
+  body = import("zad_led_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

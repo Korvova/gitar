@@ -1,0 +1,10 @@
+partdown 2
+part "Провода кнопок" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "4 сигнала и общий"
+  color "#3f7be0"
+  // rough: провод в модели жёсткий, путь показан для сборки
+  body = import("w_knopki_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

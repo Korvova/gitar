@@ -1,0 +1,83 @@
+{
+ "title": "Провода света",
+ "about": "Куда идёт каждый провод и какого он цвета",
+ "show": "model",
+ "format": "2.118",
+ "headline": "Все огни на 5 В",
+ "look": "top",
+ "faint": [
+  "korob_1",
+  "korob_2",
+  "butylka_1",
+  "butylka_2",
+  "butylka_3",
+  "bok_grif_l",
+  "bok_grif_p",
+  "bok_hvost_l",
+  "bok_hvost_p",
+  "kr_strun_1",
+  "kr_strun_2",
+  "fara_steklo_l",
+  "fara_steklo_p"
+ ],
+ "rows": [
+  {
+   "name": "Фары",
+   "parts": [
+    "w_fara_l",
+    "w_fara_p"
+   ],
+   "color": "blue",
+   "value": "4 жилы, 200 мм",
+   "note": "1 красный 5 В, 2 чёрный минус, 3 зелёный данные, 4 белый минус ленты"
+  },
+  {
+   "name": "Красные полосы",
+   "parts": [
+    "w_zad_l",
+    "w_zad_p"
+   ],
+   "color": "red",
+   "value": "2 жилы, 240 мм",
+   "note": "1 красный 5 В, 2 чёрный управляемый минус"
+  },
+  {
+   "name": "Струны, вариант А",
+   "parts": [
+    "w_str_a1",
+    "w_str_a2"
+   ],
+   "color": "green",
+   "value": "3 жилы, 200 мм",
+   "note": "1 красный 5 В, 2 чёрный минус, 3 зелёный данные"
+  },
+  {
+   "name": "Струны, вариант Б",
+   "parts": [
+    "w_str_b1",
+    "w_str_b2"
+   ],
+   "color": "purple",
+   "value": "3 жилы, 140 мм",
+   "note": "Вместо варианта А, те же цвета и тот же разъём"
+  },
+  {
+   "name": "Питание",
+   "parts": [
+    "w_pitanie"
+   ],
+   "color": "orange",
+   "value": "2 x 0,75 мм2, 230 мм",
+   "note": "Красный VBUS, чёрный GND. На плате сразу предохранитель 5 А"
+  },
+  {
+   "name": "Разъёмы на плате",
+   "parts": [
+    "plata_kolodki"
+   ],
+   "color": "yellow",
+   "value": "6 на огни",
+   "note": "JST SH 1,0 мм. Контакт 1 всегда 5 В"
+  }
+ ]
+}

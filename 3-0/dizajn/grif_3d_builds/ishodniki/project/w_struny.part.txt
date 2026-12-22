@@ -1,0 +1,10 @@
+partdown 2
+part "Провода струн" {
+  material "PVC" (density: 0.003 g/mm3)
+  bought
+  designation "10 жил"
+  color "#3fa66b"
+  // rough: от окна в крышке до платы; под модулями не разведены
+  body = import("w_struny_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

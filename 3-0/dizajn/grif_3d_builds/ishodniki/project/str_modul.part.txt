@@ -1,0 +1,10 @@
+partdown 2
+part "Струнный модуль" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#5d6472"
+  // Готовый модуль из git, датчик 49E. rough: место на деке - примерка
+  body = import("str_modul_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
