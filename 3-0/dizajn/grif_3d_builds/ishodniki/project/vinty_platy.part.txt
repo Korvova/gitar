@@ -1,0 +1,10 @@
+partdown 2
+part "Винты-стопоры платы М2 × 6" {
+  material "1018 steel"
+  bought
+  designation "Винты М2 x 6 с цилиндрической головкой, 2 шт."
+  color "#c8ccd4"
+  // Сверху в лоток, не дают плате выехать из паза
+  body = import("vinty_platy_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

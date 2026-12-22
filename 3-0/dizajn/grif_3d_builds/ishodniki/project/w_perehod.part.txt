@@ -2,9 +2,9 @@ partdown 2
 part "Платка: жгут на шлейф" {
   material "FR4" (density: 0.00185 g/mm3)
   bought
-  designation "Своя платка-переходник: 29 проводов на два шлейфа, заказать"
+  designation "Своя платка perehod_40 из git, 26 x 15 x 1 мм"
   color "#2f7d4f"
-  // rough: условная платка-переходник
+  // 20 прямых дорожек сверху и 20 снизу, шаг 1,27 мм
   body = import("w_perehod_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

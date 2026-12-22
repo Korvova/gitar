@@ -1,0 +1,10 @@
+partdown 2
+part "Винты струнных модулей М3 × 8" {
+  material "1018 steel"
+  bought
+  designation "Винты М3 x 8, 12 шт."
+  color "#c8ccd4"
+  // Прямо в пластик верха деки, резьбу режет сам винт
+  body = import("vinty_modulej_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

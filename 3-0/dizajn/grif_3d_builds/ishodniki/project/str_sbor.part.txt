@@ -1,0 +1,10 @@
+partdown 2
+part "Платка датчиков струн" {
+  material "FR4" (density: 0.00185 g/mm3)
+  bought
+  designation "Своя платка datchiki_strun из git, 67,4 x 6,4 x 1 мм"
+  color "#2f7d4f"
+  // Собирает питание шести датчиков, на плату уходит 8 жил
+  body = import("str_sbor_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

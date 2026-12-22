@@ -1,0 +1,11 @@
+partdown 2
+part "Шторка между досками" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#17191d"
+  // Закрывает провода и моторы. Надета на стенку держателя кнопки, лежит под ходом тележки, зазор 0,24 мм. Печатать лицом на стол
+  body = import("shtorka_1_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [0, 5, 17.2], z: [0, 0, 1])
+}

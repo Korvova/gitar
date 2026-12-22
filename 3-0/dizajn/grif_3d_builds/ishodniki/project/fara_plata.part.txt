@@ -2,9 +2,9 @@ partdown 2
 part "Платки диодов в чашках" {
   material "FR4" (density: 0.00185 g/mm3)
   bought
-  designation "Своя платка 8 мм под один SK6812 3535, 2 шт. на фару, заказать"
+  designation "Своя платка 8 мм: fara_diod_panel5 из git, 2 шт. на фару"
   color "#2f7d4f"
-  // rough: круглые платки 8 мм под один диод, их ещё надо сделать
+  // Спереди диод SK6812MINI 3535, сзади конденсатор 0,1 мкФ и четыре площадки под провода
   body = import("fara_plata_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

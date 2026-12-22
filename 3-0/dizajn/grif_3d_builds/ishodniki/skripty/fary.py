@@ -35,11 +35,11 @@ for k in "bd":
     m=c-d*4.2; zt=m[2]; pl=Plane(origin=(m[0],m[1],-17.5),x_dir=tuple(h),z_dir=(0,0,1))
     der+=pl.location*(Pos(0,0,(zt+17.5)/2-.8)*Box(5.5,4,zt+17.5-1.6)); der+=cy(c,d,4.8,-8,0)
 for k in "bd":
-    c,d=osj(k); der-=cy(c,d,4.1,-5,.5); der-=cy(c,d,2.75,-7,-4); der-=cy(c,d,4.1,-9.5,-6.4)
+    c,d=osj(k); der-=cy(c,d,4.1,-5,.5); der-=cy(c,d,3.1,-7,-4); der-=cy(c,d,4.1,-9.5,-6.4)
 der-=cz(2.3,-11.2,1.53,-20,-15); der-=B(23.9,30,-10,12,-19,-15.9); print("держатель",len(der.solids()),der.is_valid); out("fara_chashki",Compound(fl(der).solids()))
 P_=[];Lq=[]
 for k in "bd":
-    c,d=osj(k); P_+=fl(cy(c,d,4,-7.4,-6.4)).solids(); q=Plane(origin=tuple(c-d*6.4),z_dir=tuple(d)).location*extrude(Rectangle(3.5,3.5),1.1); Lq+=fl(q).solids()
+    c,d=osj(k); pq=Plane(origin=tuple(c-d*7.4),z_dir=tuple(d)).location*(Pos(0,0,-.4)*Box(1.6,.8,.8)); P_+=fl(cy(c,d,4,-7.4,-6.4)).solids()+fl(pq).solids(); q=Plane(origin=tuple(c-d*6.4),z_dir=tuple(d)).location*extrude(Rectangle(3.5,3.5),1.1); Lq+=fl(q).solids()
     out("fara_linza_"+k,fl(cy(c,d,4,-4.9,0)))
 out("fara_plata",Compound(P_)); out("fara_led",Compound(Lq))
 KOB=[B(-14.5,23,6,8.7,-17,-15.5),B(-9,28.5,-7.8,-5.1,-16.15,-14.65)]

@@ -3,7 +3,7 @@ part "Основание платформы" {
   material "PLA"
   made by print(walls: 4, infill: 40, layer: 0.12)
   or made by print(process: "SLS"), material "PA12"
-  color "#9aa0ab"
+  color "#2b2e35"
   // Пол 1 мм на весь блок: четыре одинаковых держателя кнопок и опоры досок, передние столбики; приливы под винты кожухов и низа
   body = import("osnovanie_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])

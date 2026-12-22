@@ -1,5 +1,5 @@
 partdown 2
-part "Вариант А: желоба ленты у хвоста" {
+part "Желоба ленты у хвоста" {
   material "PLA"
   made by print(walls: 4, infill: 40, layer: 0.12)
   or made by print(process: "SLS"), material "PA12"

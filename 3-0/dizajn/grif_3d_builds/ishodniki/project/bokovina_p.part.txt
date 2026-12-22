@@ -3,8 +3,9 @@ part "Боковина, сторона 2" {
   material "PLA"
   made by print(walls: 4, infill: 40, layer: 0.12)
   or made by print(process: "SLS"), material "PA12"
-  color "#8f97a6"
-  // Зеркальная по дыркам досок; винты стоят в других местах
+  color "#2b2e35"
+  // Как сторона 1, винты стоят в других местах. Печатать наружной стороной на стол, без поддержек
   body = import("bokovina_p_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [26.9, 21, 10], z: [1, 0, 0])
 }

@@ -1,0 +1,10 @@
+partdown 2
+part "Винты платки датчиков М2 × 4" {
+  material "1018 steel"
+  bought
+  designation "Винты М2 x 4, 2 шт."
+  color "#c8ccd4"
+  // В полочки окна верха деки
+  body = import("vinty_sbor_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

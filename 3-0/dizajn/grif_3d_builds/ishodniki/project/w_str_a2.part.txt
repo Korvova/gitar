@@ -1,5 +1,5 @@
 partdown 2
-part "Вариант А: провода у хвоста" {
+part "Провода подсветки у хвоста" {
   material "PVC" (density: 0.003 g/mm3)
   bought
   designation "Три жилы: 5 В, минус, данные"

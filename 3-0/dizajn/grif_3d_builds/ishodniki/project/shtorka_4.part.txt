@@ -1,0 +1,11 @@
+partdown 2
+part "Шторка у кожуха" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#17191d"
+  // То же для четвёртой доски. Печатать лицом на стол
+  body = import("shtorka_4_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [0, 5, 17.2], z: [0, 0, 1])
+}

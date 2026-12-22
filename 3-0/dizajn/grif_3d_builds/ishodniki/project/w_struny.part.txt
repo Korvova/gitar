@@ -2,9 +2,9 @@ partdown 2
 part "Провода струн" {
   material "PVC" (density: 0.003 g/mm3)
   bought
-  designation "10 жил"
+  designation "8 жил 0,05 мм2, 120 мм, разъём JST SH 8 контактов"
   color "#3fa66b"
-  // rough: от окна в крышке до платы; под модулями не разведены
+  // rough: петля под декой, чтобы снять верх. В жизни петля свободная
   body = import("w_struny_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

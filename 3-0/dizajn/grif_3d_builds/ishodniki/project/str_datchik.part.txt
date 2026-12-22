@@ -1,0 +1,10 @@
+partdown 2
+part "Датчик Холла струны" {
+  material "ABS"
+  bought
+  designation "SS49E, корпус TO-92"
+  color "#22252b"
+  // Лежит в туннеле модуля надписью вверх, ножки вниз
+  body = import("str_datchik_f.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

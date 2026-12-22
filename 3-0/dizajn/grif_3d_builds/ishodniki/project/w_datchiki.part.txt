@@ -1,10 +1,10 @@
 partdown 2
-part "Вариант Б: провода у грифа" {
+part "Провода датчиков струн" {
   material "PVC" (density: 0.003 g/mm3)
   bought
-  designation "Три жилы: 5 В, минус, данные"
-  color "#d08a3f"
+  designation "Жила 0,05 мм2 по 30 мм, 18 шт."
+  color "#3fa66b"
   // rough: провод в модели жёсткий, путь показан для сборки
-  body = import("w_str_b1_f.step")
+  body = import("w_datchiki_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

@@ -1,0 +1,11 @@
+partdown 2
+part "Бок деки у грифа, левый" {
+  material "PLA"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+  color "#a9754f"
+  // Настоящая печатная деталь из git, detal_00: гнездо фары и канал провода. Печатать внутренней гранью на стол, с поддержками
+  body = import("bok_grif_l_f.stl")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [-40.4, 300, -10], z: [1, 0, 0])
+}

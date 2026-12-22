@@ -2,9 +2,9 @@ partdown 2
 part "ESP32 и драйверы на плате" {
   material "ABS"
   bought
-  designation ""
+  designation "Два модуля ESP32-WROOM-32, 4 драйвера моторов, TMC2209, преобразователь Pololu D24V50F5"
   color "#23262d"
-  // rough: условные тела
+  // rough: условные тела. Преобразователь 20,3 x 17,8 x 8,9 мм, зазор до верха деки 0,9 мм
   body = import("plata_detali_f.step")
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

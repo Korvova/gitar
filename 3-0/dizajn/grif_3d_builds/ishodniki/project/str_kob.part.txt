@@ -1,5 +1,5 @@
 partdown 2
-part "Вариант А: лента под струной" {
+part "Лента под струной" {
   material "silicone" (density: 0.0012 g/mm3)
   bought
   designation ""
