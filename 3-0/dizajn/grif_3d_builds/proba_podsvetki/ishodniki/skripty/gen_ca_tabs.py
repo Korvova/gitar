@@ -1,20 +1,24 @@
 import json; P="cad-ca75/project/"
-def pluck(t,s,lm0,lm,col,fl="#1c8cff"):
-    r=[{"t":t,"for":.04,"light":s,"lm":lm,"color":col,"button":"Щипнуть"}]
+# кнопка висит на цветном кружке в стороне от струны, чтобы подпись её не закрывала
+def pluck(t,s,lm0,lm,col,pult,name,fl="#1c8cff"):
+    r=[{"t":t,"for":.04,"change":pult,"scale":.8,"button":name,"hand":False},{"t":t,"for":.04,"light":s,"lm":lm,"color":col},{"t":t+.5,"for":.2,"change":pult,"scale":1,"hand":False}]
     for i,x in enumerate((3,-2.4,1.8,-1.2,.6,0)):
         for p in("struna","skoba"): r.append({"t":round(t+.02+.08*i,2),"for":.08,"change":p,"shift":[x,0,0],"hand":False})
     return r+[{"t":t+1.5,"for":1,"light":s,"lm":lm0,"color":fl}]
 flex=["struna","struna_r","struna_ch","w_a1","w_a2","w_b1","w_b2","lenta_1","lenta_2","diod_1","diod_2"]
 spare={"struna_r":"frosted","struna_ch":"frosted"}
 D=lambda f:{"fixed":True,"flexible":flex,"finish":{**spare,"struna":f}}
-base={"seconds":7,"room":{"size":[1600,1600,1400],"at":[0,0],"color":"#4a4f58"},"floor":{"material":"walnut"},"camera":{"from":[58,42],"at":[8,0,8],"span":235}}
-def sc(title,f,on,lm0,extra={}):
-    L={"s":{"on":on,"lm":lm0,"color":"#1c8cff"}}
+base={"seconds":7,"room":{"size":[1600,1600,1400],"at":[0,0],"color":"#5a6270"},"floor":{"material":"walnut"},"camera":{"from":[58,42],"at":[28,-13,5],"span":255}}
+PR={"plafon":{"at":[0,0,800],"shapes":[{"box":[600,600,10],"color":"#ffffff"}],"fixed":True},
+ "pult_g":{"at":[45,-88,0],"shapes":[{"cylinder":[8,3],"color":"#35e0ff"}],"fixed":True},"pult_y":{"at":[100,-1,0],"shapes":[{"cylinder":[8,3],"color":"#ffc23a"}],"fixed":True}}
+def sc(title,f,on,lm0,svet,extra={}):
+    L={"s":{"on":on,"lm":lm0,"color":"#1c8cff"},"komnata":{"on":"plafon","lm":"svet","color":"#86acff","toward":[0,0,-1],"beam":120}}
     if on[0][0]=="d": L["s"].update(toward=[0,-1,0],beam=120)
-    return {"title":title,**base,"design":D(f),"lights":L,**extra,"steps":pluck(1,"s",lm0,lm0*10,"#35e0ff")+pluck(4,"s",lm0,lm0*10,"#ffc23a")}
-mat={"props":{"mat":{"on":"struna","at":[0,0,18.95],"turn":[-90,0,0],"shapes":[{"prism":[[-.05,-49],[.05,-49],[1,0],[.05,49],[-.05,49],[-1,0]],"width":.4,"finish":"frosted","color":"#ffffff","ghost":True}]}}}
-json.dump({"title":"Проба света","about":"Одна струна в тёмной комнате: снизу и с торцов. Включите Show light","show":"world","format":"2.118","physics":6,"result":"illustrated","scenes":[
- sc("А, снизу","frosted",["lenta_1","lenta_2"],1),sc("Б, прозрачная","lens",["diod_1","diod_2"],.3,mat),sc("Б, обычный PETG","frosted",["diod_1","diod_2"],.3)]},open(P+"try_it.tab.txt","w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
+    return {"title":title,**base,"design":D(f),"lights":L,"props":{**PR,**extra},"sliders":[{"name":"Свет в комнате","id":"svet","range":[0,4*svet],"value":svet,"step":svet/10,"unit":"lm"}],
+      "steps":pluck(1,"s",lm0,lm0*10,"#35e0ff","pult_g","Щипнуть, голубой")+pluck(4,"s",lm0,lm0*10,"#ffc23a","pult_y","Щипнуть, жёлтый")}
+mat={"mat":{"on":"struna","at":[0,0,18.95],"turn":[-90,0,0],"shapes":[{"prism":[[-.05,-49],[.05,-49],[1,0],[.05,49],[-.05,49],[-1,0]],"width":.4,"finish":"frosted","color":"#ffffff","ghost":True}]}}
+json.dump({"title":"Проба света","about":"Одна струна в полутёмной комнате: снизу и с торцов. Включите Show light","show":"world","format":"2.118","physics":6,"result":"illustrated","scenes":[
+ sc("А, снизу","frosted",["lenta_1","lenta_2"],1,20),sc("Б, прозрачная","lens",["diod_1","diod_2"],.3,8,mat),sc("Б, обычный PETG","frosted",["diod_1","diod_2"],.3,8)]},open(P+"try_it.tab.txt","w",encoding="utf-8"),ensure_ascii=False,separators=(",",":"))
 st=lambda t,n,**k:{"title":t,"note":n,**k}
 mv=lambda *m:{"moves":list(m)}
 json.dump({"title":"Сборка","about":"Купить, напечатать, собрать пробу А, потом пробу Б","show":"build","format":"2.118",
