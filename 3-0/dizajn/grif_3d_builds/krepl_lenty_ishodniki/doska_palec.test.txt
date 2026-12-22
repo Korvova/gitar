@@ -1,0 +1,56 @@
+{
+ "title": "Доска: палец 3 кг (edited)",
+ "format": "2.118",
+ "target": 2,
+ "body": "doska_a",
+ "dependsOn": [
+  "telezhka_a",
+  "stend_a"
+ ],
+ "partMaterial": "PLA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1agpjit2566275729:0dq0w,10vao,25ffj,7799c,b8mwe kho8y 3xqby 0.0239 81600 22.7 0 -32.5 7.7,fikoi,i6pbi,ko88p,msmcz,nhq8r,pp1cl,sqfpw,uvray 9v6t3 zynus 0.000435 592 0 0 0.3 21.3,wgzza,z3m0c",
+  "touchedWhenRun": [1,0.92,0.91]
+ },
+ "partBox": [
+  [-25.8,-6.25,10.01],
+  [25.8,2.21,21.38]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 5,
+ "clamps": [
+  {
+   "name": "Под тележкой",
+   "faces": [
+    "body flat [0,-0.03,1] from [-24.01,-4.93,21.14] to [24.01,1.89,21.38] 0t7z-5uij-100-18bp"
+   ],
+   "between": {
+    "x": [-4.25,4.25]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Ось слева",
+   "faces": [
+    "body convex [1,0,0] from [-25.45,-6.25,16.1] to [-21.5,-2.95,19.4] 0t7z-4f4l-178-ctqe-88qm"
+   ],
+   "newtons": [0,0,15],
+   "supports": false
+  },
+  {
+   "name": "Ось справа",
+   "faces": [
+    "body convex [1,0,0] from [21.5,-6.25,16.1] to [25.45,-2.95,19.4] 0t7z-f7li-178-5gxr-cbze"
+   ],
+   "newtons": [0,0,11],
+   "supports": false
+  }
+ ],
+ "original": {
+  "mark": 1431547056,
+  "setup": "{\"title\":\"Доска: палец 3 кг\",\"target\":2,\"partBox\":[[-25.8,-6.25,10.01],[25.8,2.21,21.38]],\"partUp\":[0,0,1],\"down\":[0,0,-1],\"clamps\":[{\"name\":\"Под тележкой\",\"faces\":[\"body flat [0,-0.03,1] from [-24.01,-4.93,21.14] to [24.01,1.89,21.38] 0t7z-5uij-100-18bp\"],\"between\":{\"x\":[-4.25,4.25]}}],\"forces\":[{\"name\":\"Ось слева\",\"faces\":[\"body convex [1,0,0] from [-25.45,-6.25,16.1] to [-21.5,-2.95,19.4] 0t7z-4f4l-178-ctqe-88qm\"],\"newtons\":[0,0,15],\"supports\":false},{\"name\":\"Ось справа\",\"faces\":[\"body convex [1,0,0] from [21.5,-6.25,16.1] to [25.45,-2.95,19.4] 0t7z-f7li-178-5gxr-cbze\"],\"newtons\":[0,0,15],\"supports\":false}],\"others\":\"dpy94dp2566275729:0dq0w,25ffj,7799c,b8mwe kho8y 3xqby 0.0239 81600 22.7 0 -32.5 7.7,i6pbi,ko88p,msmcz,nhq8r,pp1cl,sqfpw,uvray 9v6t3 zynus 0.000435 592 0 0 0.3 21.3,wgzza,z3m0c\",\"touchedWhenRun\":[1,0.92,0.91],\"format\":\"2.118\"}"
+ }
+}

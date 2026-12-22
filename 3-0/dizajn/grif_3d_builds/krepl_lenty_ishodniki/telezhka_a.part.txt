@@ -1,0 +1,31 @@
+partdown 2
+part "А: тележка без винта" {
+  material "PLA"
+  color "#c2a878"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+
+  param half_w: length = 4.25 in 3.5..4.25 "Половина ширины тележки"
+  param peg_half: length = 1.7 in 1.4..2 "Половина ширины штырька ленты"
+  param play: length = 0.15 in 0.05..0.4 "Зазор штырька на сторону"
+
+  // Крыша, перёд и передний крючок: крючок заходит под скос доски, поэтому перёд не поднимается
+  sketch side_plan on yz {
+    outline = polygon([[-6.17, 21.1], [-6.24, 23.11], [-5.35, 24], [6.31, 24], [6.78, 19.55], [3.2, 19.4], [2.9, 19.1], [1.5, 19.05], [1.5, 19.42], [2.58, 20.5], [2.5, 20.9], [2.43, 21.4], [-5.27, 21.13]])
+  }
+  body = extrude(side_plan, 2 * half_w, both: true)
+
+  // Задний зуб - как у нынешней тележки, под заднюю кромку доски
+  sketch tooth_plan on yz {
+    outline = polygon([[-6.18, 21.4], [-6.08, 18.65], [-5.66, 18.66], [-4.48, 19.94], [-4.49, 20.38], [-5.24, 20.35], [-5.27, 21.4]])
+  }
+  tooth = extrude(tooth_plan, 6, both: true)
+
+  // Карман под штырёк ленты: открыт вниз и вперёд, сверху 2,8 мм сплошной крыши
+  sketch pocket_plan on xz(-1) {
+    outline = rect(2 * (peg_half + play), 3.7, center: [0, 19.35])
+  }
+  pocket = cut(pocket_plan, depth: 8)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(body.top, at: [0, 0])
+}

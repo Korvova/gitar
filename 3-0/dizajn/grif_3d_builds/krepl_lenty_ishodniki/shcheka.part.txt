@@ -1,0 +1,11 @@
+partdown 2
+part "Боковина (половина)" {
+  material "PLA"
+  color "#8f97a6"
+  made by print(walls: 3, infill: 20)
+  // Настоящая боковина блока, отрезана по середине между дорожками
+  body = import("bokovina_levaya.step")
+  sketch off_plan on xy(-1) { outline = rect(6, 20, center: [-25, 17]) }
+  half = cut(off_plan, both: true, depth: 60)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

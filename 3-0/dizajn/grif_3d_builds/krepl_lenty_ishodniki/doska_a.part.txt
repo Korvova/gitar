@@ -1,0 +1,20 @@
+partdown 2
+part "А: доска со скосом" {
+  material "PLA"
+  color "#64a978"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  or made by print(process: "SLS"), material "PA12"
+
+  param edge: length = 20.4 in 20.2..20.8 "Высота, где начинается скос"
+
+  // Доска из блока на две тележки, без изменений
+  body = import("doska_old.step")
+  // Скос 45 градусов снизу у передней кромки: сюда заходит крючок тележки
+  sketch bevel_plan on yz {
+    outline = polygon([[2.2, edge], [3, edge + 0.8], [3, 18.5], [0.3, 18.5]])
+  }
+  bevel = cut(bevel_plan, both: true, depth: 60)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [0, -1.5, 21.262], z: [0, -0.03, 1])
+  frame hinge = place(origin: [0, -4.6, 17.75], z: [-1, 0, 0], x: [0, 0, 1])
+}

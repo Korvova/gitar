@@ -1,0 +1,48 @@
+{
+ "title": "Б: Работа 1,3 Н",
+ "format": "2.118",
+ "target": 2,
+ "body": "pechat_b",
+ "dependsOn": [
+  "telezhka_b"
+ ],
+ "partMaterial": "PETG",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1agpjit2566275729:0dq0w,10vao,25ffj,7799c,b8mwe,fikoi,i6pbi,kbv6k,msmcz,nhq8r tw6ml 7sonu 0.000687 1300 17 56.7 84.7 23.1,pp1cl,sqfpw,uvray,wgzza,z3m0c"
+ },
+ "partBox": [
+  [-2.4,-2.5,0],
+  [115.8,5.5,4.56]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 3600,
+ "allowances": [
+  {
+   "name": "нагрузка повторяется много раз",
+   "strength": 0.33
+  }
+ ],
+ "clamps": [
+  {
+   "name": "Полоса ленты",
+   "faces": [
+    "strip flat [0,0,-1] from [-2.4,-2.5,0] to [115.8,5.5,0] 0t7z-lpm3-51-@zm9j"
+   ],
+   "between": {
+    "x": [80,101]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Стенка кармана",
+   "faces": [
+    "peg flat [-1,0,0] from [111.9,3.1,0.6] to [111.9,4.5,2.36] 0t7z-kx01-100-sre6-hyr3-@1ne6"
+   ],
+   "through": [111.8,3.8,0.3],
+   "newtons": [1.3,0,0]
+  }
+ ]
+}

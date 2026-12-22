@@ -1,0 +1,14 @@
+partdown 2
+part "Лента: звено" {
+  material "PETG"
+  color "#ff9560"
+  bought
+  designation ""
+  // Перемычка и по половине отверстия 2,3 x 2 с каждой стороны
+  sketch plan on xy(-0.2) { outline = rect(4.019, 5) - repeat(rect(1.15, 2), at: [[-1.455, 0], [1.455, 0]]) }
+  body = extrude(plan, 0.4)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  // Ось ролика, вокруг которой звено поворачивается
+  frame centr = place(origin: [0, 0, -5.14], z: [0, -1, 0], x: [-1, 0, 0])
+  frame rels = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 0, 1])
+}

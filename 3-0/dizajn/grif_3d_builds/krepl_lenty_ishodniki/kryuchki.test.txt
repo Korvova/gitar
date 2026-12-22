@@ -1,0 +1,52 @@
+{
+ "title": "Поддели вверх 10 Н",
+ "format": "2.118",
+ "target": 2,
+ "body": "telezhka_a",
+ "dependsOn": [
+  "doska_a"
+ ],
+ "partMaterial": "PLA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1agpjit2566275729:0dq0w,10vao,25ffj,7799c,b8mwe,fikoi,i6pbi,kbv6k q8cdd y3d37 0.00139 4960 0 0 -2 15.7,ko88p,msmcz,nhq8r,pp1cl,sqfpw,wgzza,z3m0c",
+  "touchedWhenRun": [1,1,1,0]
+ },
+ "partBox": [
+  [-4.25,-6.24,18.65],
+  [4.25,6.78,24]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "clamps": [
+  {
+   "name": "Крючок 1",
+   "faces": [
+    "body flat [0,-0.71,0.71] from [1.85,1.5,19.42] to [4.25,2.58,20.5] 0t7z-xghk-141-9hzz-a30q-@hsde"
+   ]
+  },
+  {
+   "name": "Крючок 2",
+   "faces": [
+    "body flat [0,-0.71,0.71] from [-4.25,1.5,19.42] to [-1.85,2.58,20.5] 0t7z-nq4e-141-qx8a-a30q-@hsde"
+   ]
+  },
+  {
+   "name": "Зуб",
+   "faces": [
+    "tooth flat [0,-0.04,1] from [-3,-5.24,20.35] to [3,-4.49,20.38] 0t7z-lpm3-100-@atj2"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Вверх",
+   "faces": [
+    "body flat [0,0,1] from [-4.25,-5.35,24] to [4.25,6.31,24] 0t7z-lpm3-100-@kxdk"
+   ],
+   "spot": [0,5,24],
+   "newtons": [0,0,10]
+  }
+ ]
+}

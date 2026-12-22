@@ -1,0 +1,47 @@
+{
+ "title": "Палец 3 кг (edited)",
+ "format": "2.118",
+ "target": 2,
+ "body": "telezhka_a",
+ "dependsOn": [
+  "doska_a"
+ ],
+ "partMaterial": "PLA",
+ "partMade": {
+  "formedBy": "",
+  "others": "d1agpjit2566275729:0dq0w,10vao,25ffj,7799c,b8mwe,fikoi,i6pbi,kbv6k q8cdd y3d37 0.00139 4960 0 0 -2 15.7,ko88p,msmcz,nhq8r,pp1cl,sqfpw,wgzza,z3m0c",
+  "touchedWhenRun": [1,0]
+ },
+ "partBox": [
+  [-4.25,-6.24,18.65],
+  [4.25,6.78,24]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 5,
+ "clamps": [
+  {
+   "name": "Лежит на доске",
+   "faces": [
+    "body flat [0,0.04,-1] from [-4.25,-5.27,21.13] to [4.25,2.43,21.4] 0t7z-6432-100-tyam-90iw-@up7c"
+   ],
+   "between": {
+    "y": [-5,2.2]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Палец",
+   "faces": [
+    "body flat [0,0,1] from [-4.25,-5.35,24] to [4.25,6.31,24] 0t7z-lpm3-100-@kxdk"
+   ],
+   "spot": [0,5,24],
+   "newtons": [0,26.6330987,-117.007171]
+  }
+ ],
+ "original": {
+  "mark": 593310276,
+  "setup": "{\"title\":\"Палец 3 кг\",\"target\":2,\"partBox\":[[-4.25,-6.24,18.65],[4.25,6.78,24]],\"partUp\":[0,0,1],\"down\":[0,0,-1],\"clamps\":[{\"name\":\"Лежит на доске\",\"faces\":[\"body flat [0,0.04,-1] from [-4.25,-5.27,21.13] to [4.25,2.43,21.4] 0t7z-6432-100-tyam-90iw-@up7c\"],\"between\":{\"y\":[-5,2.2]}}],\"forces\":[{\"name\":\"Палец\",\"faces\":[\"body flat [0,0,1] from [-4.25,-5.35,24] to [4.25,6.31,24] 0t7z-lpm3-100-@kxdk\"],\"spot\":[0,5,24],\"newtons\":[0,0,-30]}],\"others\":\"dwirghf424626974:0dq0w,25ffj,7799c,b8mwe,i6pbi,kbv6k q8cdd y3d37 0.00139 4960 0 0 -2 15.7,ko88p,msmcz,nhq8r,pp1cl,sqfpw,wgzza,z3m0c\",\"touchedWhenRun\":[1,0],\"format\":\"2.118\"}"
+ }
+}

@@ -1,0 +1,30 @@
+partdown 2
+part "А: лента для печати" {
+  material "PETG"
+  color "#ff9560"
+  made by print(walls: 8, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param pitch: length = 4.05 in 4.03..4.08 "Шаг отверстий"
+  param extra: length = 0 in -0.3..0.6 "Добавка к длине (0 как сейчас)"
+  let long = 28 * pitch + extra
+  // Полоса ленты; середина стыка - в x = 0 и x = long
+  sketch strip_plan on xy { outline = rect(long + 3, 5, center: [long / 2, 0]) }
+  strip = extrude(strip_plan, 0.4)
+  // Ушко А с отверстием
+  sketch ear_a_plan on xy { outline = polygon([[-2.6, 2.4], [-2.6, 6.1], [-2.1, 6.6], [2.1, 6.6], [3, 5.6], [4.5, 4.4], [6.5, 3.35], [8.5, 2.8], [11, 2.5], [11, 2.4]]) - rect(3.64, 2.64, center: [0, 4.4]) + rect(4.1, 5, center: [0.55, 0]) }
+  ear_a = extrude(ear_a_plan, 0.4)
+  // Ушко Б и штырёк
+  sketch ear_b_plan on xy { outline = polygon([[long + 2.6, 2.4], [long + 2.6, 6.1], [long + 2.1, 6.6], [long - 2.1, 6.6], [long - 3, 5.6], [long - 4.5, 4.4], [long - 6.5, 3.35], [long - 8.5, 2.8], [long - 11, 2.5], [long - 11, 2.4]]) }
+  ear_b = extrude(ear_b_plan, 0.4)
+  // Утолщение только под штырьком: иначе ушко ломается на ступеньке
+  sketch pad_plan on xy(0.4) { outline = polygon([[long + 2.6, 2.6], [long + 2.6, 6.1], [long + 2.1, 6.6], [long - 2.1, 6.6], [long - 2.6, 6], [long - 2.6, 2.6]]) }
+  pad = extrude(pad_plan, 0.2)
+  sketch peg_plan on pad.top { outline = rect(3.4, 2.4, center: [long, 4.4]) }
+  peg = extrude(peg_plan, 2.26)
+  peg_lead = chamfer(edges(peg.end), 0.4)
+  // Отверстия под зубья венца, у обоих кончиков - половинки
+  sketch tooth_plan on xy(5) { h = repeat(rect(2.3, 2), at: row(from: [-pitch / 2, 0], to: [long + pitch / 2, 0], count: 30)) }
+  teeth = cut(tooth_plan)
+  frame base = place(origin: [long / 2, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [long / 2, 0, 0], z: [0, 0, -1])
+}

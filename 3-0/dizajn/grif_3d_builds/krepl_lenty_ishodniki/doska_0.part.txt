@@ -1,0 +1,11 @@
+partdown 2
+part "Сейчас: доска" {
+  material "PLA"
+  color "#64a978"
+  made by print(walls: 4, infill: 40, layer: 0.12)
+  body = import("doska_old.step")
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame hinge = place(origin: [0, -4.6, 17.75], z: [-1, 0, 0], x: [0, 0, 1])
+  // Вдоль этой оси ездит тележка
+  frame rail = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 0, 1])
+}

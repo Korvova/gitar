@@ -1,0 +1,9 @@
+partdown 2
+part "Сейчас: винт М2 × 5" {
+  material "304 stainless"
+  bought
+  designation "DIN 965 M2 x 5"
+  sketch half on xz { h = polygon([[0, 17.1], [0.8, 17.1], [0.8, 20.9], [1.9, 21.84], [1.9, 22.09], [0, 22.09]]) }
+  body = revolve(half, axis: y)
+  frame base = place(origin: [0, -4.6, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,31 @@
+partdown 2
+part "А: лента на месте" {
+  material "PETG"
+  color "#ff9560"
+  bought
+  designation "Та же лента, что лежит плоской рядом"
+  let r = 4.94
+  let t = 0.4
+  // Кольцо: лента, согнутая вокруг венца и ролика
+  sketch ring_plan on xz(-2.5) { outline = slot(from: [-20.2, 12.5], to: [20.2, 12.5], width: 2 * (r + t)) - slot(from: [-20.2, 12.5], to: [20.2, 12.5], width: 2 * r) }
+  ring = extrude(ring_plan, 5)
+  // Верхний слой в нахлёсте
+  sketch lap_plan on xz(-2.5) { outline = polygon([[-1.5, 17.83], [6, 17.83], [3, 18.24], [-1.5, 18.24]]) }
+  lap = extrude(lap_plan, 5)
+  // Отверстия под зубья венца
+  sketch tooth_plan on xy(30) { h = repeat(rect(2.3, 2), at: row(from: [-18.225, 0], to: [18.225, 0], count: 10)) }
+  teeth = cut(tooth_plan)
+  // Ушко Б (нижнее): на нём стоит штырёк
+  sketch ear_b_plan on xy(17.44) { outline = polygon([[2.6, 2.4], [2.6, 6.1], [2.1, 6.6], [-2.1, 6.6], [-3, 5.6], [-4.5, 4.4], [-6.5, 3.35], [-8.5, 2.8], [-11, 2.5], [-11, 2.4]]) }
+  ear_b = extrude(ear_b_plan, 0.4)
+  // Утолщение только под штырьком: иначе ушко ломается на ступеньке
+  sketch pad_plan on xy(17.84) { outline = polygon([[2.6, 2.6], [2.6, 6.1], [2.1, 6.6], [-2.1, 6.6], [-2.6, 6], [-2.6, 2.6]]) }
+  pad = extrude(pad_plan, 0.2)
+  sketch peg_plan on xy(17.5) { outline = rect(3.4, 2.4, center: [0, 4.4]) }
+  peg = extrude(peg_plan, 2.8)
+  peg_lead = chamfer(edges(peg.end), 0.4)
+  // Ушко А (верхнее): надето отверстием на штырёк
+  sketch ear_a_plan on xy(18.04) { outline = polygon([[-2.6, 2.4], [-2.6, 6.1], [-2.1, 6.6], [2.1, 6.6], [3, 5.6], [4.5, 4.4], [6.5, 3.35], [8.5, 2.8], [11, 2.5], [11, 2.4]]) - rect(3.64, 2.64, center: [0, 4.4]) }
+  ear_a = extrude(ear_a_plan, 0.4)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,25 @@
+partdown 2
+part "Сейчас: лента" {
+  material "PETG"
+  color "#ff9560"
+  bought
+  designation "Та же лента, что лежит плоской рядом"
+  let r = 4.94
+  let t = 0.4
+  // Кольцо: лента, согнутая вокруг венца и ролика
+  sketch ring_plan on xz(-2.5) { outline = slot(from: [-20.2, 12.5], to: [20.2, 12.5], width: 2 * (r + t)) - slot(from: [-20.2, 12.5], to: [20.2, 12.5], width: 2 * r) }
+  ring = extrude(ring_plan, 5)
+  // Верхний слой в нахлёсте
+  sketch lap_plan on xz(-2.5) { outline = polygon([[-1.5, 17.83], [6, 17.83], [3, 18.24], [-1.5, 18.24]]) }
+  lap = extrude(lap_plan, 5)
+  // Отверстия под зубья венца
+  sketch tooth_plan on xy(30) { h = repeat(rect(2.3, 2), at: row(from: [-18.225, 0], to: [18.225, 0], count: 10)) }
+  teeth = cut(tooth_plan)
+  // Два ушка под винт
+  sketch ear_plan on xy(17.44) { outline = polygon([[1.5, 2.4], [1.5, 6.3], [-1.5, 6.3], [-2.6, 3.8], [-7, 2.4]]) + polygon([[-1.5, 2.4], [-1.5, 6.3], [1.5, 6.3], [2.6, 3.8], [7, 2.4]]) }
+  ears = extrude(ear_plan, 0.8)
+  sketch peg_plan on xy(18) { outline = rect(3, 3.05, center: [0, 4.775]) }
+  peg = extrude(peg_plan, 2.24)
+  screw = hole(peg.end, at: [0, 4.6], d: 1.7)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

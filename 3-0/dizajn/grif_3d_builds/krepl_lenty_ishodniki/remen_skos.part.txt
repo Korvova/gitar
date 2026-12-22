@@ -1,0 +1,12 @@
+partdown 2
+part "Лента: скос к ушку" {
+  material "PETG"
+  color "#ff9560"
+  bought
+  designation ""
+  param h: length = 4 "Докуда доходит скос"
+  // Кусочек плавного скоса сбоку от ленты
+  sketch plan on xy(-0.2) { outline = rect(1.98, h - 2.52, center: [0, (h + 2.52) / 2]) }
+  body = extrude(plan, 0.4)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
