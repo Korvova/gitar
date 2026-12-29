@@ -2,7 +2,7 @@
 import sys,json,subprocess,glob,os; import numpy as np, soundfile as sf
 from scipy.signal import butter,sosfilt,lfilter; from pathlib import Path; from PIL import Image,ImageDraw,ImageFont
 R=Path(__file__).resolve().parent.parent; F=sys.argv[1]; SR=44100; rng=np.random.default_rng(3)
-n=int((R/f'kadry/{F}/n.txt').read_text()); D=n/24; TOT=D+4.2; N=int(TOT*SR); mx=np.zeros((N,2)); vo=np.zeros((N,2)); mus=np.zeros((N,2))
+n=int((R/f'kadry/{F}/n.txt').read_text()); D=n/24; TOT=D+(9.0 if F=='legenda' else 4.2); N=int(TOT*SR); mx=np.zeros((N,2)); vo=np.zeros((N,2)); mus=np.zeros((N,2))
 def bp(x,lo=None,hi=None):
     if lo: x=sosfilt(butter(2,lo,'hp',fs=SR,output='sos'),x,axis=0)
     if hi: x=sosfilt(butter(2,hi,'lp',fs=SR,output='sos'),x,axis=0)
@@ -140,6 +140,96 @@ if F=='tabor':      # «Цыганочка», народная, своя ара�
         q=r_.uniform(0,9.0); add(mx,click(),q,r_.uniform(.15,.6)*tab(q),r_.uniform(-.5,.5))
     add(mx,crowd(6.2),2.6,.13); add(mx,whoosh(1.2),6.6,.5)
     V(24,.35); V(25,8.9); V(26,end-.55)
+def nyl(m,d=1.8,g=.5): return ks(m,d,.32,.9985)*g        # мягкая нейлоновая струна
+if F=='zhelanie':
+    muz(0,2.6,.2); add(mx,bp(whoosh(.6),400,3000),2.55,.9); add(mx,env(bp(nz(2.6),2500,8000),.3,1.2),3.0,.012)
+    for j,m in enumerate((57,64,69,72,76)): add(mus,bell(m+12,2.2),4.0+.12*j,.12,(j-2)*.2)
+    add(mx,click(),4.56,.9); add(mx,rev(1.2),4.55,.55); play(6.0,A,10.6,.85); play(10.55,A+4.55,None,.42,150,5000,.1); add(mx,thump(),9.45,.35)
+    add(mx,bp(nz(.35),2500,9000)*np.exp(-tt(.35)*7),11.45,.5); add(mx,bp(whoosh(.45),400,3000),12.45,1.0); V(27,.45); V(28,end-.25)
+if F=='palec':
+    for k in range(7):                       # каждый взмах пальцем — нота, из них потом вырастает песня
+        t=.72*k if k<4 else 2.5+.72*(k-4)
+        add(mx,bp(whoosh(.28),900,6000),t,.5); add(mus,bell((69,72,76,81,57,60,64)[k]+(0 if k<4 else 12),1.2),t+.1,.32); add(mus,nyl((45,45,52,45,41,41,48)[k],1.2),t+.1,.3)
+    q=tt(2.6); add(mus,env(np.sin(2*np.pi*55*q)*.5+np.sin(2*np.pi*82.4*q)*.25,.8,.3),5.0,.45); add(mx,click(),5.35,1); add(mx,rev(1.9),5.4,.75); play(7.75,A); V(29,.35); V(30,2.95); V(31,end+.55)
+if F=='shkaf':
+    for t in(.35,.95,1.7,2.3,3.0): add(mx,bp(nz(.12),200,2200)*np.exp(-tt(.12)*40),t,.7,.4)
+    for t,m,d in((.0,40,.3),(.5,43,.3),(1.0,46,.3),(1.5,45,.3),(2.0,40,.3),(2.5,43,.3),(3.0,46,.4)): add(mus,ks(m,d+.2,.3,.985),t,.5); add(mus,ks(m+12,d,.4,.98),t+.25,.25)
+    add(mx,click(),3.62,.9); add(mus,bell(88,1.2),3.62,.25); add(mus,ks(39,1.6,.2,.99),4.6,.5)
+    # «К Элизе», Бетховен, своя лёгкая аранжировка
+    E8=.21; t0=5.6; ML=[76,75,76,75,76,71,74,72,69,0,0,60,64,69,71,0,0,64,68,71,72,0,0,64,76,75,76,75,76,71,74,72,69,0,0,60,64,69,71,0,0,64,72,71,69]
+    BS={8:(45,52,57),14:(40,52,56),20:(45,52,57),32:(45,52,57),38:(40,52,56),44:(45,52,57,64)}
+    for i,m in enumerate(ML):
+        if m: add(mus,nyl(m,1.5),t0+i*E8,1.35,.1)
+    for i,c_ in BS.items():
+        for j,m in enumerate(c_): add(mus,nyl(m,2.2),t0+(i+j)*E8,.8,-.2)
+    add(mx,door()*1.0,9.95,.7,.3); add(mx,door(),10.35,.9,.3); add(mx,whoosh(.8),10.5,.9,.3)
+    for t,g in((11.2,1.7),(11.28,1.2),(11.45,.7)): add(mx,thump(),t,g,.2)
+    q=tt(.9); add(mx,bp(nz(.9),60,900)*np.exp(-q*6),11.2,1.0,.2); r_=np.random.default_rng(4); [add(mx,bell(r_.uniform(84,100),.25),11.4+r_.uniform(0,1.0),.06,.3) for _ in range(9)]
+    V(32,.45,1.25); V(33,end+.55)
+if F=='vremya':      # «Зелёные рукава», народная, своя аранжировка для одной гитары
+    U=.335; MM=[(0,69,1),(1,72,2),(3,74,1),(4,76,1.5),(5.5,77,.5),(6,76,1),(7,74,2),(9,71,1),(10,67,1.5),(11.5,69,.5),(12,71,1),(13,72,2),(15,69,1),(16,69,1.5),(17.5,68,.5),(18,69,1),(19,71,2),(21,68,1),(22,64,2),(24,69,1),(25,72,2),(27,74,1),(28,76,1.5),(29.5,77,.5),(30,76,1),(31,74,2),(33,71,1),(34,67,1.5),(35.5,69,.5),(36,71,1)]
+    HB=[(1,45,52,60),(4,45,52,60),(7,43,50,59),(10,43,50,59),(13,41,48,57),(16,41,48,57),(19,40,52,56),(22,40,52,56),(25,45,52,60),(28,45,52,60),(31,43,50,59),(34,43,50,59)]
+    def T_(b): return .25+b*U
+    for b,m,l in MM:
+        if T_(b)<12.0: add(mus,nyl(m,2.0),T_(b),1.3,.08); 7.3<T_(b)<12 and add(mus,bell(m+12,1.4),T_(b),.1,.4)
+    for h in HB:
+        if T_(h[0])<12.0:
+            for j,m in enumerate(h[1:]): add(mus,nyl(m,2.2),T_(h[0]+j),.75,-.15)
+    for t in(3.6,4.85,6.1,7.35): add(mx,whoosh(.9)[::-1],t-.75,.5); add(mus,bell(93,1.2),t,.1)
+    for k in range(9): add(mx,click(),.4+.8*k*(1-.03*k),.3,.3)
+    q=tt(3.4); cr=bp(np.sin(2*np.pi*4300*q)*(np.sin(2*np.pi*22*q)>0)*(np.sin(2*np.pi*1.7*q)>-.2),3000,6000); add(mx,env(cr,.5,.5),7.4,.035)
+    for j,m in enumerate((45,52,57,60,64,69)): add(mus,ks(m,4.5,.35,.9994),12.2+.07*j,.85,(j-2.5)*.1)      # последний аккорд
+    for j,m in enumerate((69,72,76)): add(mus,nyl(m,2.5),15.9+.42*j,.9)
+    V(34,.5); V(35,end+.25)
+if F=='legenda':      # трейлер: свой оркестр — низкие струнные, хор, барабаны, удары
+    import legenda_slova as LS
+    def saw(m,d,c=5): q=tt(d); return sum(((q*f0(m)*(1+.0035*(i-c//2))+i*.37)%1)*2-1 for i in range(c))/c
+    def strg(ms,t,d,g,a=.25,hi=2200): [add(mus,env(bp(saw(m,d+.25),50,hi),a,.3),t,g,(j%3-1)*.35) for j,m in enumerate(ms)]
+    def hor(ms,t,d,g,a=.5):          # хор «а-а»: пила через форманты
+        for j,m in enumerate(ms):
+            q=tt(d+.5); v=f0(m)*(1+.006*np.sin(2*np.pi*(4.6+.3*j)*q+j)); x=((np.cumsum(v)/SR)%1)*2-1; x=x+(((np.cumsum(v)*1.004)/SR+.3)%1)*2-1; x=sum(sosfilt(butter(2,(f*.88,f*1.12),'bp',fs=SR,output='sos'),x)*k for f,k in((680,1),(1120,.75),(2600,.28),(3400,.12))); add(mus,env(x,a,.5),t,g,(j%3-1)*.55)
+    def taiko(): q=tt(1.1); return np.sin(2*np.pi*(52*q+1.7*(1-np.exp(-q*22))))*np.exp(-q*4.6)+bp(nz(1.1),60,900)*np.exp(-q*26)*.6
+    def udar(t,g=1.): add(mus,taiko(),t,1.35*g); add(mus,taiko(),t+.018,.8*g,.3); add(mx,bp(nz(1.8),40,500)*np.exp(-tt(1.8)*3.2),t,.42*g); add(mus,env(bp(saw(26,1.6),30,300),.005,.8),t,.55*g)
+    def rise(t0,t1,g): d=t1-t0; q=tt(d)/d; add(mx,(bp(nz(d),400,7000)*.5+np.sin(2*np.pi*np.cumsum(90+500*q**2)/SR)*.25)*q**2.4,t0,g)
+    # 1 шестерни: гул, тиканье, один голос хора
+    strg((38,45),0,5,.5,1.2,700); hor((62,),1.6,3.4,.10,1.2); udar(.05,.7)
+    for k in range(20): add(mx,click(),.25*k+.1,.45 if k%2 else .75,.4*(-1)**k); add(mx,bell(40+(k%4)*3,.3),.25*k+.1,.10,.3)
+    # 2 зал: орган-струнные, капли
+    udar(5,.8); strg((38,45,53),5,2.3,.42,.4,900); strg((36,43,51),7.3,2.3,.42,.3,900); hor((57,65),5.3,4.0,.09,1.)
+    for t,m in((5.4,74),(6.3,77),(7.5,72),(8.4,75)): add(mus,bell(m,2.2),t,.2,.4)
+    add(mx,click(),8.86,1.4); add(mx,bp(nz(.12),500,2600)*np.exp(-tt(.12)*45),8.88,.9)
+    # 3 гроза: топот, барабаны, гром
+    for t,g in((9.95,1.),(11.95,1.1),(13.45,.9)): q=tt(3.2); add(mx,bp(nz(3.2),35,380)*np.exp(-q*1.3)*(1+.5*np.sin(2*np.pi*3.1*q)),t+.06,.85*g); add(mx,bp(nz(.25),1500,8000)*np.exp(-tt(.25)*22),t,.45*g)
+    add(mx,env(bp(nz(4.7),1500,8000),.3,.3),9.6,.055); strg((38,45,50),9.6,2.3,.45,.15,1300); strg((34,46,53),11.9,1.15,.5,.1,1500); strg((36,48,55),13.05,1.15,.55,.1,1700); hor((62,65,69),11.9,1.15,.14,.2); hor((64,67,72),13.05,1.1,.17,.2)
+    for k in range(int(4.6/.1875)): (k%8 in(0,3,6)) and add(mus,taiko(),9.6+.1875*k,.42+.02*k); add(mx,thump(),9.6+.29*k,.16) if 9.6+.29*k<14.1 else None
+    # 4 ящик: тишина, крышка, нарастание, фары
+    udar(14.2,1.); add(mx,door(),14.55,.9); rise(14.6,16.15,.8); strg((50,57,62,66),14.7,1.45,.3,.9,2600); hor((62,66,69,74),14.9,1.25,.2,.9)
+    udar(16.15,1.5); add(mx,rev(1.4),16.15,.7); add(mx,click(),16.15,1.2); hor((62,65,69,74,77),16.15,1.4,.3,.05); strg((38,50,57,62,69),16.15,1.4,.42,.03,3200)
+    # 5 нарезка: полный состав, гитара ведёт
+    b=.375; HR=[((38,50,57,62,65),74),((34,46,53,58,65),77),((41,53,60,65,69),76),((36,48,55,60,64),72),((38,50,57,62,65),74),((34,46,58,62,65),77),((36,48,55,64,67),79)]
+    RF=[0,12,7,12,3,12,7,12]
+    for i,(ch,top) in enumerate(HR):
+        t=17.6+i*1.0; strg(ch,t,1.0,.40,.02,3000); hor([m+12 for m in ch[1:4]],t,1.0,.21,.05); udar(t,.85)
+        for e in range(8): add(mus,dist(ch[0]+12 if ch[0]<40 else ch[0],.12,(0,7,12),7),t+e*.125,.42 if e%2 else .6); add(mus,hat(),t+e*.125,.5)
+        for e,g in((0,1),(3,.8),(4,.6),(6,1)): add(mus,taiko(),t+e*.125,.7*g)
+        add(mus,snare(),t+.5,.9)
+        for e in range(4): m=top+[0,-2,-5,3][e]; add(mus,dist(m,.3,(0,12),5),t+.25*e,.32,.25)
+    k=17.6
+    for f,a,q in LS.CUT: add(mx,whoosh(.3),max(0,k-.15),.6); k+=q/24
+    rise(22.6,24.5,.9); udar(24.55,1.6)
+    # 6 тишина и одна нота
+    for j,m in enumerate((50,)): add(mus,ks(m,2.9,.5,.9996),26.05,1.5)
+    add(mus,ks(62,2.6,.4,.9995),26.06,.5,.3); add(mus,ks(50,2.0,.2,.9996),26.4,.3,-.5)
+    # 7 золотые слова: удар на каждое, под ними растёт хор
+    W_,te=LS.times(); CHS=[(38,45,50),(34,41,46),(41,48,53),(36,43,48)]
+    for i,(a,b_,n_,_) in enumerate(W_):
+        g=i/len(W_); c_=CHS[i%4]; udar(a,1.0+.5*g); strg([m+12*(j>0) for j,m in enumerate(c_)],a,b_-a,.22+.22*g,.02,900+2200*g); hor([m+24 for m in c_[:2+(i>6)]],a,b_-a,.07+.14*g,.1); V(n_,a+.10,1.1,.95)
+        q=a+.375
+        while q<b_-.05: add(mus,taiko(),q,.28+.35*g); (i>5) and add(mus,taiko(),q+.1875,.2+.2*g); q+=.375
+    rise(W_[-3][0],W_[-1][1],.9)
+    udar(end+.15,1.7); hor((50,57,62,66,69,74),end+.15,3.6,.26,.05); strg((38,50,57,62,66),end+.15,3.6,.40,.03,2600); V(42,end+1.0)
+    udar(end+5.0,1.2); strg((26,38,45),end+5.0,3.2,.4,.02,500); add(mus,ks(50,3,.5,.9996),end+7.5,.8)
+    V(36,.9,1.05,.94); V(37,5.6,1.05,.94); V(38,10.5,1.1,.94); V(43,end+5.35,1.15,.86)
 # голос
 import librosa
 for i,t,g,sp in VO:
@@ -151,7 +241,7 @@ for i,t,g,sp in VO:
     print(f'фраза {i}: {t:.2f}–{t+len(x)/SR:.2f}')
 vo0=vo.copy()
 def svod(vo):
-    e=np.abs(vo).max(1); k=int(.06*SR); e=np.convolve(e,np.ones(k)/k,'same'); du=1-(.82 if F in('koncert','tabor') else .62)*np.clip(e/.05,0,1); w=int(.12*SR); du=np.convolve(np.pad(du,w,'edge'),np.ones(w)/w,'same')[w:-w]
+    e=np.abs(vo).max(1); k=int(.06*SR); e=np.convolve(e,np.ones(k)/k,'same'); du=1-(.82 if F in('koncert','tabor','shkaf','vremya','legenda') else .62)*np.clip(e/.05,0,1); w=int(.12*SR); du=np.convolve(np.pad(du,w,'edge'),np.ones(w)/w,'same')[w:-w]
     fade=np.minimum(1,(N-np.arange(N))/(1.0*SR)); o=(mus*.62*du[:,None]+mx*.55*du[:,None])*fade[:,None]+vo*1.55; o=np.tanh(o*1.1); o=o/np.abs(o).max()*.93
     return o
 o=svod(vo0); tih=svod(vo0*0)
@@ -173,13 +263,18 @@ for i in range(int(round(TOT*24))):
         z=t-D; al=lambda a: min(1,max(0,(z-a)/.35))
         if al(.2): c=int(255*al(.2)); d.text((W/2,S(455)),'GuitarCar',font=f(S(82)),fill=(c,c,c),anchor='mm')
         if al(.9):
-            a,b=(SL.split('|')+[''])[:2]; ft=f(S(38)); wa=d.textlength(a,font=ft); wb=d.textlength(b,font=ft); x=(W-wa-wb)/2; q=al(.9)
+            a,b=(SL.split('|')+[''])[:2]; ft=f(S(38)); ft=f(int(S(38)*min(1,W*.9/d.textlength(a+b,font=ft)))); wa=d.textlength(a,font=ft); wb=d.textlength(b,font=ft); x=(W-wa-wb)/2; q=al(.9)
             d.text((x,S(545)),a,font=ft,fill=tuple(int(v*q) for v in(235,235,235)),anchor='lm'); d.text((x+wa,S(545)),b,font=ft,fill=tuple(int(v*q) for v in(255,122,46)),anchor='lm')
         d.text((W/2,S(672)),'Прототип. Гитара-тренажёр в разработке',font=f(S(15),0),fill=(130,130,130),anchor='mm')
         if z<.25: im=Image.blend(Image.new('RGB',im.size),im,z/.25)
-        if z>3.9: im=Image.blend(im,Image.new('RGB',im.size),min(1,(z-3.9)/.3))
+        if F=='legenda' and z>4.55:      # «Скоро. В твоих руках»
+            im=Image.new('RGB',im.size); d=ImageDraw.Draw(im); g_=ImageFont.truetype('C:/Windows/Fonts/palab.ttf',S(84)); h_=ImageFont.truetype('C:/Windows/Fonts/palab.ttf',S(46))
+            for a_,s_,y_,f_ in((5.0,'СКОРО',310,g_),(6.2,'В ТВОИХ РУКАХ',410,h_)):
+                q=max(0,min(1,(z-a_)/.25))*min(1,max(0,(8.8-z)/.6)); d.text((W/2,S(y_)),s_,font=f_,fill=tuple(int(v*q) for v in(240,190,96)),anchor='mm')
+            q=min(1,max(0,(8.8-z)/.6)); d.text((W/2,S(672)),'Прототип. Гитара-тренажёр в разработке',font=f(S(15),0),fill=(int(130*q),)*3,anchor='mm')
+        elif z>(4.2 if F=='legenda' else 3.9): im=Image.blend(im,Image.new('RGB',im.size),min(1,(z-(4.2 if F=='legenda' else 3.9))/.3))
     im.save(K/f'{i:04d}.jpg',quality=94)
-go=R/'gotovo'; go.mkdir(exist_ok=True); names=dict(babushka='01_Babushka',klub='02_Klub_zabytyh_gitar',avtoshkola='03_Avtoshkola',kot='04_Kot',dush='05_Dush',bethoven='06_Bethoven',lift='07_Lift',tasamaya='08_Ta_samaya',koncert='06_Koncert',tabor='09_Tabor')
+go=R/'gotovo'; go.mkdir(exist_ok=True); names=dict(babushka='01_Babushka',klub='02_Klub_zabytyh_gitar',avtoshkola='03_Avtoshkola',kot='04_Kot',dush='05_Dush',bethoven='06_Bethoven',lift='07_Lift',tasamaya='08_Ta_samaya',koncert='06_Koncert',tabor='09_Tabor',zhelanie='10_Zhelanie',palec='11_Odin_palec',shkaf='12_Shkaf',vremya='13_Vremya_nazad',legenda='14_Legenda')
 dst=go/f'GuitarCar_{names[F]}.mp4'; subprocess.run(['ffmpeg','-v','error','-y','-framerate','24','-i',str(K/'%04d.jpg'),'-i',str(out/f'{F}.wav'),'-c:v','libx264','-crf','18','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',str(dst)],check=True)
 print(dst.name,round(dst.stat().st_size/1e6,1),'МБ',round(TOT,2),'с')
 

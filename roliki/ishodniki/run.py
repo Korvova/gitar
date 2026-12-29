@@ -5,7 +5,7 @@ a=sys.argv[sys.argv.index('--')+1:]; film=a[0]; w=int(a[2]) if len(a)>2 else 128
 c=lib.setup(w,w*9//16); F=importlib.import_module('f_'+film); shots=F.build(c)
 n=round(shots[-1][1]*24); fr=range(n) if a[1]=='all' else [int(x) for x in a[1].split(',')]
 out=R.parent/('kadry' if a[1]=='all' else 'proba')/film; out.mkdir(parents=True,exist_ok=True)
-(out/'n.txt').write_text(str(n)); import json; (out/'ins.json').write_text(json.dumps([[s[0],s[1],*s[3]] for s in shots if isinstance(s[2],str)])); (out/'sub.json').write_text(json.dumps([F.SUB,F.SLOGAN],ensure_ascii=False),encoding='utf-8'); last=None; import os
+(out/'n.txt').write_text(str(n)); import json; (out/'ins.json').write_text(json.dumps([[s[0],s[1],*s[3]] for s in shots if isinstance(s[2],str) and s[2]!='kadry'])); (out/'sub.json').write_text(json.dumps([F.SUB,F.SLOGAN],ensure_ascii=False),encoding='utf-8'); last=None; import os
 if os.environ.get('REV'): fr=reversed(fr)   # второй процесс навстречу первому
 for f in fr:
     p=out/('%04d.jpg'%f)
